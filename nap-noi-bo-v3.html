@@ -132,7 +132,7 @@ main{margin-top:0;padding-top:14px;max-width:1410px}.page-head{align-items:flex-
  .scroll{overflow:visible}.scroll table,.scroll table tbody{display:block;min-width:0;width:100%}.scroll table thead{position:absolute;clip:rect(0,0,0,0);clip-path:inset(50%);height:1px;width:1px;overflow:hidden}.scroll table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--edge);border-radius:10px;margin:8px 0;padding:3px 5px;gap:3px 4px}.scroll table tbody td{white-space:normal;overflow-wrap:anywhere;text-align:left;padding:6px 6px;font-size:14px;border:0;border-radius:5px}.scroll table tbody td:first-child{grid-column:1/-1;font-weight:800;color:#075731;background:#ecf8eb;padding:7px 7px}.scroll table tbody td:not(:first-child)::before{content:attr(data-label);display:block;font-size:12px;line-height:1.23;color:#416353;font-weight:650;margin-bottom:3px}.photo-dialog{width:96vw}.photo-page{padding:7px}.photo-actions{padding:9px}
 }
 
-[hidden]{display:none!important}.field input{max-width:100%}input[type=text],#modelSearch{padding:6px;margin-inline:.4rem;border:1px solid #bdd2c6;border-radius:7px}</style></head><body><div class="shell"><aside><div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path fill="currentColor" d="M12 21h24l-2 14c-.3 2-1.4 3-3 3H17c-1.6 0-2.7-1-3-3l-2-14Z"/><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="m17 21 5-8m9 8-5-8"/><path stroke="#fff140" stroke-width="2.4" d="M21 26v6m6-6v6"/></svg></span><div><strong>BÁCH HÓA XANH</strong><small>Báo cáo vận hành khu vực</small></div></div><div class="side-label">BÁO CÁO NỘI BỘ</div><nav id="nav" aria-label="Các báo cáo"></nav><div class="side-foot"><span>CHỈ ĐỌC TRÊN MÁY ANH</span><p>Không gửi file hoặc số liệu lên GitHub. Tải lại trang sẽ xóa dữ liệu phiên hiện tại.</p></div></aside><main><header class="page-head"><div><div class="hero-brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path fill="currentColor" d="M12 21h24l-2 14c-.3 2-1.4 3-3 3H17c-1.6 0-2.7-1-3-3l-2-14Z"/><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="m17 21 5-8m9 8-5-8"/><path stroke="#fff140" stroke-width="2.4" d="M21 26v6m6-6v6"/></svg></span><span>BÁCH HÓA XANH</span></div><h1 id="title">Nạp báo cáo</h1><p id="subtitle"></p></div><div class="head-actions"><span id="badge" class="badge"></span><button class="primary" id="savePhoto" type="button" hidden>Lưu ảnh báo cáo</button><button class="quiet" id="jumpLoad" type="button" hidden>Nạp file mới</button></div></header><p class="privacyNote">Báo cáo vận hành khu vực · File chỉ được xử lý trên thiết bị đang dùng.</p><label class="mobile-select">Báo cáo<select id="mobileNav"></select></label><div id="captureStatus" role="status" aria-live="polite"></div><section class="toolbar" id="toolbar" aria-label="Bộ lọc"><label>Cửa hàng<select id="shop"></select></label><label>Ngày chốt<select id="day"></select></label><button id="reset" class="quiet" type="button">Đặt lại bộ lọc</button></section><div class="report-meta"><div id="legend" hidden><span class="good">Dương / vượt mốc</span><span class="bad">Âm / dưới mốc</span><span class="neutral">Không đổi / thiếu số</span></div><div id="loadNote" role="status" hidden></div></div><div id="panel" role="region" aria-label="Nội dung báo cáo"></div><footer>Giữ nguyên các tiêu đề cột khi xuất. Không commit file báo cáo lên GitHub.</footer></main></div><dialog id="photoDialog" class="photo-dialog" aria-labelledby="photoTitle"><div class="photo-actions"><div class="photo-top"><h2 id="photoTitle">Ảnh báo cáo để gửi LINE</h2><form method="dialog"><button class="quiet">Đóng</button></form></div><div class="buttons"><button class="primary" id="imageSave" type="button">Lưu PNG</button><button class="quiet" id="imageShare" type="button" hidden>Chia sẻ ảnh…</button><button class="quiet" id="imagePrev" type="button">Ảnh trước</button><button class="quiet" id="imageNext" type="button">Ảnh sau</button></div><p id="imageLabel"></p><p id="photoStatus" role="status"></p></div><div class="photo-page"><img id="pngPreview" alt="Bản xem trước ảnh báo cáo"></div></dialog><script>const BI=new TextDecoder('utf-8');
+[hidden]{display:none!important}.field input{max-width:100%}input[type=text],#modelSearch{padding:6px;margin-inline:.4rem;border:1px solid #bdd2c6;border-radius:7px}</style></head><body><div class="shell"><aside><div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path fill="currentColor" d="M12 21h24l-2 14c-.3 2-1.4 3-3 3H17c-1.6 0-2.7-1-3-3l-2-14Z"/><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="m17 21 5-8m9 8-5-8"/><path stroke="#fff140" stroke-width="2.4" d="M21 26v6m6-6v6"/></svg></span><div><strong>BÁCH HÓA XANH</strong><small>Báo cáo vận hành khu vực</small></div></div><div class="side-label">BÁO CÁO NỘI BỘ</div><nav id="nav" aria-label="Các báo cáo"></nav><div class="side-foot"><span>CHỈ ĐỌC TRÊN MÁY ANH</span><p>Không gửi file hoặc số liệu lên GitHub. Có thể tự lưu bộ gần nhất trong trình duyệt này.</p></div></aside><main><header class="page-head"><div><div class="hero-brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path fill="currentColor" d="M12 21h24l-2 14c-.3 2-1.4 3-3 3H17c-1.6 0-2.7-1-3-3l-2-14Z"/><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="m17 21 5-8m9 8-5-8"/><path stroke="#fff140" stroke-width="2.4" d="M21 26v6m6-6v6"/></svg></span><span>BÁCH HÓA XANH</span></div><h1 id="title">Nạp báo cáo</h1><p id="subtitle"></p></div><div class="head-actions"><span id="badge" class="badge"></span><button class="primary" id="savePhoto" type="button" hidden>Lưu ảnh báo cáo</button><button class="quiet" id="jumpLoad" type="button" hidden>Nạp file mới</button></div></header><p class="privacyNote">Báo cáo vận hành khu vực · Số liệu không đồng bộ qua GitHub. Chỉ bật tự lưu trên thiết bị tin cậy.</p><label class="mobile-select">Báo cáo<select id="mobileNav"></select></label><div id="captureStatus" role="status" aria-live="polite"></div><section class="toolbar" id="toolbar" aria-label="Bộ lọc"><label>Cửa hàng<select id="shop"></select></label><label>Ngày chốt<select id="day"></select></label><button id="reset" class="quiet" type="button">Đặt lại bộ lọc</button></section><div class="report-meta"><div id="legend" hidden><span class="good">Dương / vượt mốc</span><span class="bad">Âm / dưới mốc</span><span class="neutral">Không đổi / thiếu số</span></div><div id="loadNote" role="status" hidden></div></div><div id="panel" role="region" aria-label="Nội dung báo cáo"></div><footer>Giữ nguyên các tiêu đề cột khi xuất. Không commit file báo cáo lên GitHub.</footer></main></div><dialog id="photoDialog" class="photo-dialog" aria-labelledby="photoTitle"><div class="photo-actions"><div class="photo-top"><h2 id="photoTitle">Ảnh báo cáo để gửi LINE</h2><form method="dialog"><button class="quiet">Đóng</button></form></div><div class="buttons"><button class="primary" id="imageSave" type="button">Lưu PNG</button><button class="quiet" id="imageShare" type="button" hidden>Chia sẻ ảnh…</button><button class="quiet" id="imagePrev" type="button">Ảnh trước</button><button class="quiet" id="imageNext" type="button">Ảnh sau</button></div><p id="imageLabel"></p><p id="photoStatus" role="status"></p></div><div class="photo-page"><img id="pngPreview" alt="Bản xem trước ảnh báo cáo"></div></dialog><script>const BI=new TextDecoder('utf-8');
 function xml(s=''){return s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi,(m,k)=>k[0]==='#'?String.fromCodePoint(k[1].toLowerCase()==='x'?parseInt(k.slice(2),16):Number(k.slice(1))):({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"}[k]??m));}
 function attr(s,k){const m=new RegExp('(?:^|\\s)'+k+'\\s*=\\s*["\\x27]([^"\\x27]*)["\\x27]').exec(s);return m?xml(m[1]):'';}
 function onlyText(s){return [...s.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(x=>xml(x[1])).join('');}
@@ -301,13 +301,99 @@ function build(results){
  return {...grouped,audits,errors:[...errors],shops:shopMap,dates};
 }
 
+const vault=(()=>{
+ const name='bhx-dashboard-local-v1',store='current', key=(typeof location!=='undefined'?location.pathname:'dashboard').replace(/\/+/g,'/');
+ let pending;
+ function db(){
+  if(!globalThis.indexedDB)return Promise.reject(Error('Trình duyệt không cho lưu dữ liệu trên thiết bị.'));
+  if(!pending)pending=new Promise((ok,no)=>{
+   const req=indexedDB.open(name,1);
+   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(store))req.result.createObjectStore(store);};
+   req.onsuccess=()=>{const d=req.result;d.onversionchange=()=>{d.close();pending=null;};ok(d);};
+   req.onerror=()=>no(req.error||Error('Không mở được kho lưu.'));
+   req.onblocked=()=>no(Error('Đóng tab dashboard khác rồi thử lại.'));
+  }).catch(e=>{pending=null;throw e;});
+  return pending;
+ }
+ async function read(){
+  const d=await db();
+  return new Promise((ok,no)=>{
+   const t=d.transaction(store,'readonly'), q=t.objectStore(store).get(key);
+   q.onsuccess=()=>ok(q.result??null); q.onerror=()=>no(q.error);
+  });
+ }
+ async function write(value){
+  const d=await db();
+  return new Promise((ok,no)=>{
+   const t=d.transaction(store,'readwrite');
+   t.oncomplete=()=>ok();
+   t.onabort=t.onerror=()=>no(t.error||Error('Không ghi được bộ dữ liệu.'));
+   t.objectStore(store).put(value,key);
+  });
+ }
+ return {read,write};
+})();
+let autoSave=true, savedReport=null, keepStatus='Đang kiểm tra bản đã lưu…', restoreDone=false;
+const coveredKinds=['sales','industry','model','stock','waste','fresh','target','promo'];
+const canArchive=(value,prior)=>{
+ if(!value?.dates?.length||!(value.shops instanceof Map))return 'Thiếu báo cáo doanh thu có ngày chốt.';
+ if(value.errors?.length||value.audits.some(r=>r.n===0))return 'Có file chưa đọc được hoặc dữ liệu xung đột.';
+ if(prior?.data?.dates?.at(-1)>value.dates.at(-1))return 'Ngày chốt cũ hơn bộ đã lưu.';
+ const missing=coveredKinds.filter(k=>prior?.data?.[k]?.length&&!value[k]?.length);
+ if(missing.length)return 'Bộ mới thiếu nguồn đã có: '+missing.map(k=>kinds[k]).join(', ')+'.';
+ return '';
+};
+function archiveText(){
+ if(!autoSave)return 'Tự lưu đang tắt. Bộ dữ liệu đang xem sẽ mất khi đóng trang.';
+ if(savedReport)return 'Đã lưu trên thiết bị · Ngày chốt '+when(savedReport.data.dates.at(-1))+' · '+new Date(savedReport.savedAt).toLocaleString('vi-VN')+'.';
+ return 'Tự lưu đang bật. Chưa có bộ dữ liệu lưu trên thiết bị này.';
+}
+async function archive(next){
+ if(!autoSave)return ' Tự lưu đang tắt.';
+ const fail=canArchive(next,savedReport);
+ if(fail){keepStatus=fail+' Không ghi đè bản đã lưu.';return ' '+keepStatus;}
+ const record={data:next,savedAt:Date.now()};
+ try{await vault.write({schema:1,auto:true,report:record});savedReport=record;keepStatus=archiveText();return ' Đã tự lưu trên thiết bị.';}
+ catch(e){keepStatus='Không tự lưu được. '+e.message;return ' '+keepStatus;}
+}
+async function disableOrEnable(flag){
+ try{
+  await vault.write({schema:1,auto:flag,report:flag?savedReport:null});
+  autoSave=flag;if(!flag)savedReport=null;
+  keepStatus=archiveText();
+  if(flag&&source)await archive(source);
+ }catch(e){keepStatus='Không đổi được cài đặt lưu: '+e.message;}
+}
+async function clearArchived(){
+ try{
+  await vault.write({schema:1,auto:autoSave,report:null});savedReport=null;source=null;date='';shop='';modelAligned=false;loadNote='';
+  keepStatus='Đã xóa dữ liệu trên thiết bị này. '+(autoSave?'Lần nạp kế tiếp sẽ tự lưu.':'Tự lưu đang tắt.');
+ }catch(e){source=null;date='';shop='';modelAligned=false;loadNote='';keepStatus='Đã xóa phiên đang xem, nhưng chưa xóa được bản lưu: '+e.message;}
+}
+async function restoreReport(){
+ try{
+  const row=await vault.read();
+  if(row?.schema===1){
+   autoSave=row.auto!==false;
+   const entry=row.report;
+   if(autoSave&&entry?.data?.shops instanceof Map&&entry.data?.dates?.length){
+    savedReport=entry;
+    if(!source){source=entry.data;date=source.dates.at(-1);shop='';view='overview';loadNote='Đã mở lại bộ dữ liệu lưu trên thiết bị này.';}
+   }
+  }
+  keepStatus=archiveText();
+ }catch(e){keepStatus='Chưa truy cập được bản lưu. '+e.message;}
+ finally{restoreDone=true;render();}
+}
+
+
 const $$=id=>document.getElementById(id), fmt=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:0}), detail=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>v==null?'—':fmt.format(v), qty=v=>v==null?'—':detail.format(v), pct=x=>x==null?'—':detail.format(x*100)+'%';
 const rate=(a,b)=>b>0?a/b:null, sum=(a,k='value')=>a.reduce((m,r)=>m+(r[k]??0),0), when=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'—';
 let source=null,shop='',date='',view='input',modelAligned=false,busy=false, loadNote='';
 const tabs={input:'Nạp báo cáo',overview:'Tổng quan',target:'Target tháng',rsm:'RSM theo ngày',industry:'Ngành hàng',models:'Bán và tồn',waste:'Hủy Fresh',fresh:'Lãi Fresh'};
-const subtitles={input:'Chọn các file .xlsx gốc trong một lượt. Dữ liệu chỉ nằm trong phiên trình duyệt này.',overview:'Doanh thu chưa VAT, số bill và kết quả lũy kế.',target:'Dùng chỉ tiêu chính thức hoặc minh họa 110% khi có đủ doanh thu tháng trước.',rsm:'Đối chiếu cùng thứ theo tuần và theo tháng.',industry:'Tổng hợp doanh thu nhóm hàng theo từng ngày và siêu thị.',models:'Ghép mã siêu thị, Model và đơn vị trước khi so bán với tồn.',waste:'Hủy trong ngày và lũy kế. Tỷ lệ dùng doanh thu ngành cùng kỳ.',fresh:'Tổng hợp lãi Fresh từ báo cáo hiệu quả bán, không phải LNTT.'};
+const subtitles={input:'Chọn các file .xlsx gốc trong một lượt. Dữ liệu chỉ xử lý và lưu trong trình duyệt này, không gửi lên GitHub.',overview:'Doanh thu chưa VAT, số bill và kết quả lũy kế.',target:'Dùng chỉ tiêu chính thức hoặc minh họa 110% khi có đủ doanh thu tháng trước.',rsm:'Đối chiếu cùng thứ theo tuần và theo tháng.',industry:'Tổng hợp doanh thu nhóm hàng theo từng ngày và siêu thị.',models:'Ghép mã siêu thị, Model và đơn vị trước khi so bán với tồn.',waste:'Hủy trong ngày và lũy kế. Tỷ lệ dùng doanh thu ngành cùng kỳ.',fresh:'Tổng hợp lãi Fresh từ báo cáo hiệu quả bán, không phải LNTT.'};
 const datejs=s=>new Date(s+'T00:00:00Z'), iso=d=>d.toISOString().slice(0,10);
 const dShift=(s,a)=>{const d=datejs(s);d.setUTCDate(d.getUTCDate()+a);return iso(d);};
 const boundary=s=>{const d=datejs(s);return {prevStart:iso(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1))),prevEnd:iso(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),0))),days:new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()};};
@@ -331,7 +417,7 @@ function box(t,html,note=''){return '<section class="box"><h2>'+esc(t)+'</h2>'+(
 function cards(xs){return '<div class="cards">'+xs.map(([t,v,n,c=''])=>'<div class="card '+esc(c)+'"><span class="eyebrow">'+esc(t)+'</span><b>'+esc(v)+'</b><span class="mini">'+esc(n)+'</span></div>').join('')+'</div>'; }
 function input(){
  const status=source?table(['File','Loại báo cáo','Số dòng đọc','Ghi chú'],source.audits.map(r=>[r.name,r.source,money(r.n),r.error||'Đã đọc']),'Kiểm tra từng file'):'<p>Chưa nạp file. Dashboard không chứa số liệu thật mặc định.</p>';
- return box('Chọn 7 file Excel báo cáo','<label class="field">Các file .xlsx <input id="pick" type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><span>Trong Windows, giữ Ctrl hoặc Shift để chọn nhiều file. Mỗi lần nạp, chọn lại bộ file anh muốn dùng cho kỳ mới.</span></label><p id="status" role="status" aria-live="polite"></p><button class="quiet" id="clear">Xóa dữ liệu khỏi phiên này</button>','Tối đa 20 file mỗi lượt. Nhận loại file theo tiêu đề cột; không tự suy ra ý nghĩa file mới.')+
+ return box('Chọn 7 file Excel báo cáo','<label class="field">Các file .xlsx <input id="pick" type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><span>Trong Windows, giữ Ctrl hoặc Shift để chọn nhiều file. Mỗi lần nạp, chọn lại bộ file anh muốn dùng cho kỳ mới.</span></label><p id="status" role="status" aria-live="polite"></p><div class="buttons"><label><input type="checkbox" id="toggleSave" '+(autoSave?'checked':'')+'> Tự lưu bộ dữ liệu trên thiết bị này</label><button class="quiet" id="clear" type="button">Xóa dữ liệu đã lưu</button></div><p id="keepStatus" role="status" aria-live="polite">'+esc(keepStatus)+'</p>','Tối đa 20 file mỗi lượt. Nhận loại file theo tiêu đề cột; không tự suy ra ý nghĩa file mới.')+
  box('Tình trạng dữ liệu',status+(source?.errors?.length?'<ul>'+source.errors.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''),'Chấp nhận file doanh thu siêu thị của hai kỳ cùng lúc. Các nguồn chưa nhận diện sẽ được báo riêng.')+
  box('Các loại file đã nhận diện','<ul>'+Object.values(kinds).map(k=>'<li>'+esc(k)+'</li>').join('')+'</ul>','Bộ 7 file hiện tại gồm 2 file Doanh thu siêu thị (kỳ này và kỳ trước), cộng 5 file chi tiết. Target và danh sách KM là nguồn tùy chọn.');
 }
@@ -429,21 +515,25 @@ function render(){
  sync();
  $$('panel').innerHTML=view==='input'?input():!source||!date?box('Chưa có báo cáo doanh thu','<p>Nạp ít nhất một file Doanh thu theo siêu thị để xác định ngày và danh sách cửa hàng.</p>'):views[view]();
  if(view==='input'){
-  $$('clear').onclick=()=>{source=null;date='';shop='';modelAligned=false;loadNote='';render();};
+  for(const k of ['pick','clear','toggleSave'])$$(k).disabled=!restoreDone||busy;
+  $$('clear').onclick=async()=>{if(busy)return;if(savedReport&&typeof confirm==='function'&&!confirm('Xóa bộ đã lưu trên trình duyệt này? Các file Excel gốc vẫn giữ nguyên.'))return;busy=true;for(const k of ['pick','clear','toggleSave'])$$(k).disabled=true;await clearArchived();busy=false;render();};
+  $$('toggleSave').onchange=async e=>{if(busy)return;busy=true;for(const k of ['pick','clear','toggleSave'])$$(k).disabled=true;await disableOrEnable(e.target.checked);busy=false;render();};
   $$('pick').onchange=async e=>{
-   if(busy)return;const fs=[...e.target.files];if(!fs.length)return;
+   if(busy||!restoreDone)return;const fs=[...e.target.files];if(!fs.length)return;
    const stat=$$('status');busy=true;
-   e.target.disabled=true;$$('clear').disabled=true;
+   e.target.disabled=true;$$('clear').disabled=true;$$('toggleSave').disabled=true;
    stat.textContent='Đang đọc '+fs.length+' file trên máy anh…';
    try{
     const next=await readBatch(fs);
     if(!next.audits.some(x=>x.n>0))throw Error('Không có file nào đọc được. '+next.audits.map(x=>x.name+': '+x.error).join(' | '));
     source=next;date=next.dates.at(-1)||'';shop='';modelAligned=false;
     const skipped=next.audits.filter(r=>r.n===0).length;
-    loadNote='Đã đọc '+next.audits.filter(r=>r.n>0).length+' nguồn.'+(skipped?' Có '+skipped+' file chưa nhận diện; mở Nạp báo cáo để kiểm tra.':' Mở Nạp báo cáo để xem chi tiết từng file.');
+    const saved=await archive(next);
+    loadNote='Đã đọc '+next.audits.filter(r=>r.n>0).length+' nguồn.'+(skipped?' Có '+skipped+' file chưa nhận diện; mở Nạp báo cáo để kiểm tra.':'')+saved;
+    busy=false;
     view=date?'overview':'input';render();scrollTop();
     if(view==='input')$$('status').textContent=loadNote+' Chưa có file Doanh thu theo siêu thị để chọn ngày.';
-   }catch(err){stat.textContent=err.message;stat.classList.add('fail');e.target.disabled=false;if($$('clear'))$$('clear').disabled=false;}
+   }catch(err){stat.textContent=err.message;stat.classList.add('fail');e.target.disabled=false;if($$('clear'))$$('clear').disabled=false;if($$('toggleSave'))$$('toggleSave').disabled=false;}
    finally{busy=false;}
   };
  }
@@ -461,6 +551,7 @@ $$('reset').onclick=()=>{shop='';date=source?.dates?.at(-1)||'';render();};
 $$('mobileNav').innerHTML=[...Object.entries(tabs).filter(([k])=>k!=='input'),['input',tabs.input]].map(([k,t])=>'<option value="'+k+'">'+esc(t)+'</option>').join('');
 $$('mobileNav').onchange=e=>{if(busy){$$('mobileNav').value=view;return;}view=e.target.value;render();scrollTop();};
 render();
+const restoreTask=restoreReport();
 
 const brandTitle='BÁCH HÓA XANH';
 const dashboardTitle='Báo cáo vận hành khu vực';
