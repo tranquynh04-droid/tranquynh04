@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Dashboard vận hành mẫu, chỉ dùng dữ liệu giả lập."><title>Dashboard BHX | Bản thử</title><link href="./style.css" rel="stylesheet"></head>
+<body>
+<a class="skip" href="#main">Bỏ qua điều hướng</a>
+<div class="shell">
+<aside>
+<div class="brand"><span class="mark" aria-hidden="true">B</span><div><strong>Vận hành khu vực</strong><small>Dashboard BHX</small></div></div>
+<div class="side-label">BÁO CÁO MẪU</div>
+<nav id="nav" aria-label="Các báo cáo"></nav>
+<div class="side-foot"><span>BẢN THỬ • SỐ GIẢ</span><p>Không kết nối Power BI, SharePoint hay hệ thống công ty.</p></div>
+</aside>
+<main id="main">
+<div class="notice"><strong>DỮ LIỆU GIẢ LẬP</strong><span>Không có tên cửa hàng, mã hàng hay số kinh doanh thật.</span></div>
+<header class="page-head"><div><div class="overline">KHU VỰC MINH HỌA</div><h1 id="title">Tổng quan vận hành</h1><p id="subtitle"></p></div><span id="badge" class="badge"></span></header>
+<section class="toolbar" aria-label="Bộ lọc"><label>Cửa hàng<select id="shop"><option value="">Tất cả cửa hàng</option></select></label><label>Ngày chốt<select id="day"></select></label><button id="reset" class="quiet" type="button">Đặt lại bộ lọc</button></section>
+<div id="panel" tabindex="-1" role="region" aria-label="Nội dung báo cáo"></div>
+<footer>Dashboard minh họa bằng dữ liệu giả. Không dùng để ra quyết định kinh doanh.</footer>
+</main>
+</div>
+<script type="module" src="./app.js"></script></body></html>
