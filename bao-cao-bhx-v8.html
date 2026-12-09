@@ -816,7 +816,7 @@ const money=v=>v==null?'—':fmt.format(v), qty=v=>v==null?'—':detail.format(v
 const rate=(a,b)=>b>0?a/b:null, sum=(a,k='value')=>a.reduce((m,r)=>m+(r[k]??0),0), when=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'—';
 let source=null,shop='',date='',view='input',modelAligned=false,busy=false, loadNote='';
 const tabs={input:'Nạp báo cáo',overview:'Tổng quan',target:'Target tháng',rsm:'RSM theo ngày',industry:'Ngành hàng',models:'Bán và tồn',waste:'Hủy Fresh',fresh:'Lãi gộp Fresh',clearStock:'Clear tồn',shrink:'Mất mát kiểm kê',alerts:'Cảnh báo'};
-const subtitles={input:'Chọn các file .xlsx gốc trong một lượt. Excel được đọc tại máy. Dùng mục Sao lưu có mật khẩu nếu muốn mở lại từ GitHub.',overview:'Doanh thu chưa VAT, số bill và kết quả lũy kế.',target:'Dùng chỉ tiêu chính thức hoặc minh họa 110% khi có đủ doanh thu tháng trước.',rsm:'Đối chiếu cùng thứ theo tuần và theo tháng.',industry:'Tổng hợp doanh thu nhóm hàng theo từng ngày và siêu thị.',models:'Ghép mã siêu thị, Model và đơn vị trước khi so bán với tồn.',waste:'Hủy trong ngày và lũy kế. Tỷ lệ dùng doanh thu ngành cùng kỳ.',fresh:'Lãi gộp ngày, lũy kế, dự kiến, và mặt hàng âm. Không phải LNTT.',clearStock:'Chênh lệch có dấu; không đánh đồng với hủy hay kiểm kê.',shrink:'Chi tiết kiểm kê theo báo cáo riêng.',alerts:'Ưu tiên lãi Fresh âm, hủy cao, tồn âm và chênh lệch lớn.'};
+const subtitles={input:'Chọn các file .xlsx gốc trong một lượt. Excel được đọc tại máy. Dùng mục Sao lưu có mật khẩu nếu muốn mở lại từ GitHub.',overview:'Doanh thu chưa VAT, số bill và kết quả lũy kế.',target:'Dùng chỉ tiêu chính thức hoặc target tạm = doanh thu tháng trước ×120% khi có đủ doanh thu tháng trước.',rsm:'Đối chiếu cùng thứ theo tuần và theo tháng.',industry:'Tổng hợp doanh thu nhóm hàng theo từng ngày và siêu thị.',models:'Ghép mã siêu thị, Model và đơn vị trước khi so bán với tồn.',waste:'Hủy trong ngày và lũy kế. Tỷ lệ dùng doanh thu ngành cùng kỳ.',fresh:'Lãi gộp ngày, lũy kế, dự kiến, và mặt hàng âm. Không phải LNTT.',clearStock:'Chênh lệch có dấu; không đánh đồng với hủy hay kiểm kê.',shrink:'Chi tiết kiểm kê theo báo cáo riêng.',alerts:'Ưu tiên lãi Fresh âm, hủy cao, tồn âm và chênh lệch lớn.'};
 const datejs=s=>new Date(s+'T00:00:00Z'), iso=d=>d.toISOString().slice(0,10);
 const dShift=(s,a)=>{const d=datejs(s);d.setUTCDate(d.getUTCDate()+a);return iso(d);};
 const boundary=s=>{const d=datejs(s);return {prevStart:iso(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1))),prevEnd:iso(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),0))),days:new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()};};
@@ -847,6 +847,7 @@ function input(){
 }
 const million=v=>v==null?'—':detail.format(v/1e6)+' tr';
 const smallDay=d=>d.slice(8,10)+'/'+d.slice(5,7);
+const TARGET_UPLIFT=1.2; // Target tạm tháng này = kết quả tháng trước ×120% (theo yêu cầu QL khu vực 09/12/2026)
 function overviewTarget(k,day){
  const m=day.slice(0,7), {prevStart,prevEnd,days}=boundary(day), rows=by(source.sales,k);
  const g=source.target.find(r=>r.shop===k&&r.month===m);if(g)return g.value;
@@ -854,7 +855,7 @@ function overviewTarget(k,day){
  const start=began>prevStart?began:prevStart,n=start<=prevEnd?Math.round((datejs(prevEnd)-datejs(start))/864e5)+1:0;
  const past=rows.filter(r=>inRange(r,start,prevEnd));
  if(!n||past.length!==n||sum(past)<=0)return null;
- return (began>prevStart?sum(past)/n*days:sum(past))*1.1;
+ return (began>prevStart?sum(past)/n*days:sum(past))*TARGET_UPLIFT;
 }
 function overviewChart(rows,chosenDate){
  const first=chosenDate.slice(0,7)+'-01',n=Number(chosenDate.slice(8)),series=Array.from({length:n},(_,i)=>{
@@ -928,12 +929,12 @@ function target(){
  const rr=shown().map(k=>{
   const a=by(source.sales,k),shopOpen=source.shops.get(k)?.open||'',start=shopOpen>prevStart?shopOpen:prevStart;
   const prev=a.filter(r=>inRange(r,start,prevEnd)), expected=start<=prevEnd?Math.round((datejs(prevEnd)-datejs(start))/864e5)+1:0;
-  const actual=by(mtd(source.sales),k),vd=sum(actual),off=source.target.find(r=>r.shop===k&&r.month===date.slice(0,7)), estimated=expected>0&&prev.length===expected?(shopOpen>prevStart?sum(prev)/expected*days:sum(prev))*1.1:null;
+  const actual=by(mtd(source.sales),k),vd=sum(actual),off=source.target.find(r=>r.shop===k&&r.month===date.slice(0,7)), estimated=expected>0&&prev.length===expected?(shopOpen>prevStart?sum(prev)/expected*days:sum(prev))*TARGET_UPLIFT:null;
   const t=off?.value??estimated,proj=actual.length===n?vd/n*days:null;
   const gap=t!=null&&proj!=null?proj-t:null;
-  return [label(k),money(t),off?'Target giao':t?'Minh họa ×110%':'Thiếu nguồn',money(actual.length?vd:null),vs100(rate(vd,t>0?t*n/days:null)),money(proj),vs100(rate(proj,t)),cc(signMoney(gap),color(gap)),money(t!=null&&days>n?Math.max(0,t-vd)/(days-n):null)];
+  return [label(k),money(t),off?'Target giao':t?(shopOpen>prevStart?'Tạm: BQ ngày T.trước ×'+days+' ngày ×120%':'Tạm: T.trước ×120%'):'Thiếu DT đủ tháng trước',money(actual.length?vd:null),vs100(rate(vd,t>0?t*n/days:null)),money(proj),vs100(rate(proj,t)),cc(signMoney(gap),color(gap)),money(t!=null&&days>n?Math.max(0,t-vd)/(days-n):null)];
  });
- return box('Tiến độ tháng',table(['Siêu thị','Target tháng','Nguồn target','Doanh thu LK','% HT LK','Dự kiến tháng','% HT dự kiến','Chênh target','Cần bán/ngày'],rr,'Theo dõi target'),'Không dùng file 01–07 làm cả tháng. Shop mở giữa tháng trước: dùng bình quân ngày đủ kỳ × số ngày tháng này ×110%.');
+ return box('Tiến độ tháng',table(['Siêu thị','Target tháng','Nguồn target','Doanh thu LK','% HT LK','Dự kiến tháng','% HT dự kiến','Chênh target','Cần bán/ngày'],rr,'Theo dõi target'),'Không dùng file 01–07 làm cả tháng. Chưa có target giao thì dùng target tạm = doanh thu cả tháng trước ×120%. Shop mở giữa tháng trước: bình quân ngày từ khai trương × số ngày tháng này ×120%. Cần nạp file Doanh thu theo siêu thị đủ cả tháng trước.');
 }
 function industry(){
  const data=mtd(source.industry.filter(x=>!shop||x.shop===shop)),d=data.filter(r=>r.date===date),k=[...new Set(data.map(x=>x.group))];
