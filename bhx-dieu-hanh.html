@@ -1,5 +1,5 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>BHX | Điều hành khu vực Hoàng Quỳnh</title>
 <style>
 :root{--g:#00843d;--gd:#0b3d23;--y:#ffd400;--r:#c62828;--o:#c77c00;--bg:#eef7f0;--mut:#5d6b63}
@@ -35,6 +35,7 @@ a.dl{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cu
 .btn2{border:0;border-radius:8px;background:var(--g);color:#fff;padding:8px 14px;font:inherit;cursor:pointer}.search input{width:100%;font:inherit;padding:9px 12px;border:1px solid #bcd3c4;border-radius:10px;margin:2px 0 6px}.steps{margin:0 0 8px;padding-left:20px}.steps li{margin:3px 0}
 .tag.t-stop{background:var(--r)}.tag.t-fix{background:var(--o)}.tag.t-more{background:#0a7a3a}.tag.t-ok{background:#8a9a90}.bar1 button.ghost{background:#fff}
 #tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;scrollbar-width:none;background:var(--gd);position:sticky;top:0;z-index:6;box-shadow:0 2px 6px #0003}#tabs[hidden]{display:none}#tabs button{flex:none;border:0;border-radius:18px;padding:7px 14px;font:inherit;font-weight:600;background:#ffffff26;color:#fff;cursor:pointer;white-space:nowrap}#tabs button[aria-pressed=true]{background:var(--y);color:var(--gd)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row input{flex:1 1 200px;font:inherit;padding:9px 12px;border:1px solid #bcd3c4;border-radius:10px}.cloud{border-left-color:var(--y);background:#fffbe6}a.btn2.link{display:inline-block;text-decoration:none}code{background:#eef3ef;padding:1px 5px;border-radius:4px}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:10px}
 @media (max-width:600px){.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{padding:8px 10px}#dlg{padding:0}.dlg-in{max-height:100vh;height:100vh;border-radius:0}header{position:static}body{font-size:14px}.kpi b{font-size:19px}td,th{padding:6px}header h1{font-size:18px}#when{margin-left:0}}
 </style></head><body>
@@ -320,7 +321,7 @@ const SNAP_GROUPS=['Cá / Hải sản','Thịt','Trứng','Rau','Trái cây nh�
 
 let src=null, shop='', view='tq';
 const TABS=[['tq','Doanh thu'],['nh','Ngành hàng'],['fr','Fresh lãi/lỗ'],['fq','Fresh nhập hàng'],['sp','Sản phẩm'],['kk','Kiểm kê'],['nap','Nạp dữ liệu']];
-function showTab(v){view=v;document.querySelectorAll('#app [data-t]').forEach(x=>x.hidden=x.dataset.t!==v);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));window.scrollTo(0,0);}
+function showTab(v){view=v;document.querySelectorAll('#app [data-t]').forEach(x=>x.hidden=x.dataset.t!=='always'&&x.dataset.t!==v);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));window.scrollTo(0,0);}
 const DB={name:'bhx-dieu-hanh-v1',store:'s',key:'current'};
 function idb(){return new Promise((ok,no)=>{const q=indexedDB.open(DB.name,1);q.onupgradeneeded=()=>q.result.createObjectStore(DB.store);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
 async function saveLocal(v){try{const d=await idb();await new Promise((ok,no)=>{const t=d.transaction(DB.store,'readwrite');t.objectStore(DB.store).put(v,DB.key);t.oncomplete=ok;t.onerror=()=>no(t.error);});return true;}catch(e){return false;}}
@@ -460,7 +461,7 @@ function chart(daily){
 }
 
 function render(){
- if(!src){$('app').innerHTML='<section class="card empty"><h2>Chưa có dữ liệu</h2><p>Bấm <b>Nạp file Excel</b> và chọn cả bộ file trong một lượt: Doanh thu theo siêu thị (tháng này và tháng trước), Doanh thu ngành hàng, Doanh thu theo Model, BC tồn theo model, Lãi gộp Fresh, Kiểm kê chi tiết. File được đọc ngay trên máy, không gửi đi đâu.</p></section>';return;}
+ if(!src){$('tabs').hidden=true;$('app').innerHTML=(cloudInfo&&!cloudInfo.error?cloudOpenBox('Có dữ liệu online chốt <b>'+dmy(cloudInfo.end)+'</b>. Nhập mật khẩu để xem trên máy này.'):'')+'<section class="card empty"><h2>Chưa có dữ liệu</h2><p>Bấm <b>Nạp file Excel</b> và chọn cả bộ file trong một lượt: Doanh thu theo siêu thị (tháng này và tháng trước), Doanh thu ngành hàng, Doanh thu theo Model, BC tồn theo model, Lãi gộp Fresh, Kiểm kê chi tiết. File được đọc ngay trên máy, không gửi đi đâu.</p></section>';wireCloud();return;}
  const R=compute(src,shop);window.__R=R;
  $('shopSel').innerHTML='<option value="">Cả khu vực ('+R.shops.length+' shop)</option>'+R.shops.map(s=>'<option value="'+s.id+'"'+(s.id===shop?' selected':'')+'>'+s.id+' · '+esc(s.name)+'</option>').join('');
  $('when').textContent='Chốt '+dmy(R.end);
@@ -521,11 +522,12 @@ sTop+='<section data-t="tq" class="card"><h2>3 việc cần xử lý trước</h
   '<p class="note">Sức bán = SL bán lũy kế ÷ '+R.n+' ngày (file Model không có ngày từng dòng; kỳ lấy theo DT siêu thị, tổng DT Model khớp DT lũy kế). Đủ bán = tồn ÷ sức bán/ngày. '+VN.format(dead)+' mã có tồn nhưng chưa bán trong kỳ; '+VN.format(negStock)+' mã tồn âm (cần kiểm sổ). Hàng Fresh quay vòng hằng ngày nên không xét số ngày tồn; quyết định nhập Fresh xem mục lãi gộp ở trên.</p></section>';
  // 8. Kiểm kê
  if(R.short.length||R.shrinkBy.some(x=>x.thua))h+='<section data-t="kk" class="card"><h2>Kiểm kê (không phải hủy)</h2>'+tbl(['Siêu thị','Tiền thiếu','Tiền thừa','Thiếu ròng'],R.shrinkBy.map(x=>[esc(x.name),'<span class="neg">'+dong(x.thieu)+'</span>',dong(x.thua),'<span class="'+(x.thieu-x.thua>0?'neg':'pos')+'">'+dong(x.thieu-x.thua)+'</span>']))+'<p class="note">Thiếu = tồn sổ lớn hơn kiểm đếm; thừa = ngược lại. Thiếu ròng dương (đỏ) là mất hàng.</p>'+tbl(['Mặt hàng thiếu lớn nhất','Siêu thị','Ngày','Tồn sổ / đếm','Tiền thiếu'],R.short.slice(0,8).map(r=>[esc(r.label),esc(shortName(R.shops.find(s=>s.id===r.shop)?.name)),dmy(r.date),VN2.format(r.stock)+' / '+VN2.format(r.counted),'<span class="neg">'+dong(r.value)+'</span>']))+'</section>';
- h+=sourcesGuide(R);
+ h+=cloudSaveBox()+sourcesGuide(R);
+ if(cloudInfo&&!cloudInfo.error&&cloudInfo.created>(src._created||'')&&cloudInfo.end>=R.end)h=cloudOpenBox('Có dữ liệu online mới hơn (chốt <b>'+dmy(cloudInfo.end)+'</b>, lưu lúc '+new Date(cloudInfo.created).toLocaleString('vi-VN')+'). Nhập mật khẩu để cập nhật.')+h;
  $('app').innerHTML=h;
  $('tabs').innerHTML=TABS.map(([v,l])=>'<button type="button" data-v="'+v+'">'+l+'</button>').join('');$('tabs').hidden=false;
  showTab(view);
- wireApp(R);
+ wireApp(R);wireCloud();
 }
 
 /* ---------- Ảnh PNG gửi LINE ---------- */
@@ -563,7 +565,7 @@ async function onFiles(list){
   try{next=await readBatch(list);}catch(e){
    if(e.stockChoices){next=await readBatch(list,{stockChoice:e.stockChoices[0].name});st.dataset.warn='Có hai file tồn cùng mốc; đang dùng '+e.stockChoices[0].name+'.';}else throw e;}
   if(!next.sales.length)throw Error('Thiếu file Doanh thu theo siêu thị. Hãy chọn lại cả bộ file.');
-  src=next;shop='';const ok=await saveLocal(next);
+  next._created=new Date().toISOString();src=next;shop='';const ok=await saveLocal(next);
   const read=next.audits.filter(a=>a.n>0).length,bad=next.audits.filter(a=>!a.n);
   st.textContent='Đã đọc '+read+' nguồn'+(bad.length?', '+bad.length+' file chưa nhận diện':'')+'. '+(ok?'Đã lưu trên máy này.':'')+(st.dataset.warn||'');
   render();
@@ -576,8 +578,9 @@ window.addEventListener('DOMContentLoaded',async()=>{
  $('app').addEventListener('click',onDrill);$('dlgBody').addEventListener('click',onDrill);$('dlgX').onclick=closeDetail;$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDetail();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail();});
  $('guide').onclick=()=>{if(src)showTab('nap');};
  $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)showTab(b.dataset.v);});
- const saved=await loadLocal();if(saved){src=saved;$('status').textContent='Đang xem bộ dữ liệu đã lưu trên máy này.';}
+ const saved=await loadLocal();if(saved){src=saved;$('status').textContent='Đang xem bộ dữ liệu đã lưu trên máy này (chốt '+dmy(saved.dates?.at(-1))+').';}
  render();
+ if(location.protocol==='https:'){await peekCloud();if(cloudInfo&&!cloudInfo.error&&(!src||cloudInfo.created>(src._created||'')))render();}
 });
 
 /* ---------- Xem chi tiết (bấm để mở) ---------- */
@@ -688,5 +691,62 @@ function sourcesGuide(R){
  return '<section data-t="nap" class="card" id="nap"><h2>Nạp dữ liệu: cần gửi file gì</h2><ol class="steps"><li>Mỗi lần cập nhật, xuất các file có dấu ★ (cùng ngày chốt).</li><li>Gửi cả bộ vào dự án để Claude xử lý, hoặc tự bấm <b>Nạp file Excel</b> và chọn tất cả file trong một lượt (tối đa 20). Không nạp riêng một file vì dữ liệu cũ sẽ không tự ghép.</li><li>Nếu có hai file tồn trùng mốc, chỉ chọn một bản đúng kỳ.</li></ol>'+
   tbl(['','File cần xuất','Dùng để','Kỳ cần','Lượt nạp này'],rows)+
   '<details><summary class="h3">Chi tiết các file đã đọc</summary>'+tbl(['File','Loại','Số dòng','Ghi chú'],S.audits.map(a=>[esc(a.name),esc(a.source),VN.format(a.n),esc(a.error||'Đã đọc')]))+'</details></section>';
+}
+
+/* ---------- Lưu online có mật khẩu (mã hóa trên máy, file đặt trên GitHub) ---------- */
+const CLOUD_FILE='bhx-dieu-hanh-data.enc.json', CLOUD_TAG='bhx-dieu-hanh-enc', ROUNDS=600000, MAXP=60*1024*1024;
+const UPLOAD_URL='https://github.com/tranquynh04-droid/tranquynh04/upload/main';
+const enc=new TextEncoder(), dec=new TextDecoder();
+function cryptoOk(){if(!globalThis.crypto?.subtle||!globalThis.CompressionStream)throw Error('Trình duyệt này chưa hỗ trợ mã hóa. Hãy mở bằng Chrome, Edge hoặc Safari bản mới qua link https.');}
+const b64=x=>{let s='';for(let i=0;i<x.length;i+=16384)s+=String.fromCharCode(...x.subarray(i,i+16384));return btoa(s);};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function gz(bytes,inv){const st=new Blob([bytes]).stream().pipeThrough(inv?new DecompressionStream('gzip'):new CompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer());}
+async function keyOf(pass,salt,use){const k=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ROUNDS,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,[use]);}
+async function seal(S,pass){
+ cryptoOk();const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const body=await gz(enc.encode(JSON.stringify({...S,shops:[...S.shops]})));
+ const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyOf(pass,salt,'encrypt'),body));
+ return JSON.stringify({format:CLOUD_TAG,v:1,end:S.dates.at(-1)||'',created:S._created||new Date().toISOString(),s:b64(salt),n:b64(iv),c:b64(c)});
+}
+async function unseal(text,pass){
+ cryptoOk();let p;try{p=JSON.parse(text);}catch{throw Error('File lưu online bị hỏng.');}
+ if(p.format!==CLOUD_TAG)throw Error('Đây không phải file lưu của trang điều hành.');
+ let plain;try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(p.n)},await keyOf(pass,unb64(p.s),'decrypt'),unb64(p.c));}catch{throw Error('Sai mật khẩu.');}
+ const S=JSON.parse(dec.decode(await gz(new Uint8Array(plain),true)));S.shops=new Map(S.shops);S._created=p.created;
+ for(const k of ['sales','industry','model','stock','waste','fresh','target','promo','freshSnap','freshSku','clearStock','shrink','audits'])if(!Array.isArray(S[k]))S[k]=[];
+ if(!S.sales.length)throw Error('File lưu online không có doanh thu.');return S;
+}
+async function fetchCloud(){
+ if(location.protocol!=='https:')throw Error('Mở trang bằng link GitHub (https) để đọc dữ liệu online.');
+ const r=await fetch(CLOUD_FILE+'?t='+Date.now(),{cache:'no-store',credentials:'omit'});
+ if(r.status===404)throw Error('Chưa có dữ liệu online. Trên máy đã nạp file, vào tab Nạp dữ liệu → Lưu online.');
+ if(!r.ok)throw Error('Không tải được dữ liệu online (lỗi '+r.status+').');
+ const t=await r.text();if(t.length>MAXP)throw Error('File dữ liệu online quá lớn.');return t;
+}
+let cloudInfo=null;
+async function peekCloud(){try{const t=await fetchCloud();const p=JSON.parse(t);cloudInfo={end:p.end,created:p.created,text:t};}catch(e){cloudInfo={error:e.message};}return cloudInfo;}
+function cloudOpenBox(msg){
+ return '<section class="card cloud" data-t="always"><h2>Mở dữ liệu online</h2><p>'+msg+'</p><form id="cloudOpen" class="row" autocomplete="off"><input id="cloudPass" type="password" placeholder="Mật khẩu dữ liệu" autocomplete="current-password" required><button class="btn2" type="submit">Mở dữ liệu</button></form><p id="cloudMsg" class="note"></p></section>';
+}
+function cloudSaveBox(){
+ return '<section class="card" data-t="nap" id="luu"><h2>Lưu online để mở trên nhiều máy</h2>'+
+ '<ol class="steps"><li>Đặt một mật khẩu (ít nhất 12 ký tự), nhập 2 lần rồi bấm <b>Tạo file lưu online</b>. Máy sẽ tải về file <code>'+CLOUD_FILE+'</code>. Số liệu được mã hóa ngay trên máy, không ai đọc được nếu không có mật khẩu.</li>'+
+ '<li>Bấm <b>Mở trang tải lên GitHub</b>, kéo file vừa tải vào, rồi bấm nút xanh <b>Commit changes</b>.</li>'+
+ '<li>Đợi khoảng 2 phút. Trên điện thoại hoặc máy khác, mở link trang này, nhập mật khẩu là xem được.</li>'+
+ '<li>Mỗi lần có số mới: nạp file Excel trên máy này rồi làm lại bước 1–2. Máy khác sẽ báo có số mới.</li></ol>'+
+ '<form id="cloudSave" class="row" autocomplete="off"><input id="sp1" type="password" placeholder="Mật khẩu (≥ 12 ký tự)" autocomplete="new-password" minlength="12" required><input id="sp2" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="12" required><button class="btn2" type="submit">Tạo file lưu online</button></form>'+
+ '<p><a class="btn2 link" href="'+UPLOAD_URL+'" target="_blank" rel="noopener">Mở trang tải lên GitHub</a></p>'+
+ '<p id="saveMsg" class="note">Không gửi mật khẩu qua chat hay LINE. Quên mật khẩu thì chỉ cần nạp lại Excel và tạo file mới. Kho GitHub đang công khai: chỉ file đã mã hóa được đưa lên, không đưa file Excel.</p></section>';
+}
+function wireCloud(){
+ const f=$('cloudOpen');if(f)f.onsubmit=async e=>{e.preventDefault();const m=$('cloudMsg');m.textContent='Đang mở…';m.className='note';
+  try{const t=cloudInfo?.text||await fetchCloud();const S=await unseal(t,$('cloudPass').value);src=S;shop='';await saveLocal(S);$('status').textContent='Đã mở dữ liệu online, chốt '+dmy(S.dates.at(-1))+'. Đã lưu trên máy này.';cloudInfo=null;render();}
+  catch(err){m.textContent=err.message;m.className='note neg';}};
+ const g=$('cloudSave');if(g)g.onsubmit=async e=>{e.preventDefault();const m=$('saveMsg'),a=$('sp1').value,b=$('sp2').value;
+  if(a.length<12){m.textContent='Mật khẩu cần ít nhất 12 ký tự.';m.className='note neg';return;}if(a!==b){m.textContent='Hai lần nhập mật khẩu chưa khớp.';m.className='note neg';return;}
+  m.textContent='Đang mã hóa…';m.className='note';
+  try{const t=await seal(src,a);const u=URL.createObjectURL(new Blob([t],{type:'application/json'}));const x=document.createElement('a');x.href=u;x.download=CLOUD_FILE;document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(u);x.remove();},3000);
+   $('sp1').value=$('sp2').value='';m.innerHTML='<b class="pos">Đã tạo file '+CLOUD_FILE+' (chốt '+dmy(src.dates.at(-1))+').</b> Bước tiếp: bấm <b>Mở trang tải lên GitHub</b>, kéo file vào và bấm <b>Commit changes</b>.';}
+  catch(err){m.textContent=err.message;m.className='note neg';}};
 }
 </script></body></html>
