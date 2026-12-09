@@ -4,7 +4,7 @@
 <style>
 :root{--g:#00843d;--gd:#0b3d23;--y:#ffd400;--r:#c62828;--o:#c77c00;--bg:#eef7f0;--mut:#5d6b63}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#13261b}
-header{background:var(--g);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;box-shadow:0 2px 6px #0003}
+header{background:var(--g);color:#fff;padding:14px 16px}
 header h1{margin:0;font-size:20px;color:var(--y);letter-spacing:.5px}header .sub{font-size:13px;opacity:.9}
 .bar1{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .bar1 select,.bar1 label.btn,.bar1 button{font:inherit;border:0;border-radius:8px;padding:7px 12px;background:#fff;color:var(--gd);cursor:pointer;min-height:36px}
@@ -34,11 +34,12 @@ a.dl{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cu
 #dlg{position:fixed;inset:0;background:#0007;z-index:20;display:flex;justify-content:center;align-items:flex-start;padding:24px 10px}#dlg[hidden]{display:none}.dlg-in{background:#fff;border-radius:14px;max-width:1000px;width:100%;max-height:calc(100vh - 48px);display:flex;flex-direction:column;overflow:hidden}.dlg-h{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--g);color:#fff;padding:12px 16px;font-size:17px}.dlg-h button{border:0;border-radius:8px;background:var(--y);padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}#dlgBody{overflow:auto;padding:12px 16px 20px}#dlgBody h3{margin:16px 0 4px;color:var(--gd);font-size:15.5px}body.noscroll{overflow:hidden}
 .btn2{border:0;border-radius:8px;background:var(--g);color:#fff;padding:8px 14px;font:inherit;cursor:pointer}.search input{width:100%;font:inherit;padding:9px 12px;border:1px solid #bcd3c4;border-radius:10px;margin:2px 0 6px}.steps{margin:0 0 8px;padding-left:20px}.steps li{margin:3px 0}
 .tag.t-stop{background:var(--r)}.tag.t-fix{background:var(--o)}.tag.t-more{background:#0a7a3a}.tag.t-ok{background:#8a9a90}.bar1 button.ghost{background:#fff}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;scrollbar-width:none;background:var(--gd);position:sticky;top:0;z-index:6;box-shadow:0 2px 6px #0003}#tabs[hidden]{display:none}#tabs button{flex:none;border:0;border-radius:18px;padding:7px 14px;font:inherit;font-weight:600;background:#ffffff26;color:#fff;cursor:pointer;white-space:nowrap}#tabs button[aria-pressed=true]{background:var(--y);color:var(--gd)}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:10px}
 @media (max-width:600px){.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{padding:8px 10px}#dlg{padding:0}.dlg-in{max-height:100vh;height:100vh;border-radius:0}header{position:static}body{font-size:14px}.kpi b{font-size:19px}td,th{padding:6px}header h1{font-size:18px}#when{margin-left:0}}
 </style></head><body>
 <header><h1>BÁCH HÓA XANH · Điều hành khu vực</h1><div class="sub">Hoàng Quỳnh – 18307 · 4 siêu thị · <a href="bao-cao-bhx-v8.html" style="color:#fff">Mở bản chi tiết v8</a></div>
-<div class="bar1"><label class="btn" for="pick">Nạp file Excel</label><input id="pick" type="file" multiple accept=".xlsx"><select id="shopSel" aria-label="Chọn siêu thị"><option value="">Cả khu vực</option></select><button id="png" type="button">Lưu ảnh gửi LINE</button><button id="guide" type="button" class="ghost">Cần gửi file gì?</button><span id="when"></span></div></header>
+<div class="bar1"><label class="btn" for="pick">Nạp file Excel</label><input id="pick" type="file" multiple accept=".xlsx"><select id="shopSel" aria-label="Chọn siêu thị"><option value="">Cả khu vực</option></select><button id="png" type="button">Lưu ảnh gửi LINE</button><button id="guide" type="button" class="ghost">Cần gửi file gì?</button><span id="when"></span></div></header><nav id="tabs" hidden></nav>
 <p id="status" class="status">Chọn cả bộ file trong một lượt (tối đa 20). Excel được đọc trên máy, không gửi lên mạng.</p>
 <main id="app"></main><div id="dlg" hidden role="dialog" aria-modal="true"><div class="dlg-in"><div class="dlg-h"><b id="dlgT"></b><button id="dlgX" type="button">Đóng ✕</button></div><div id="dlgBody"></div></div></div><footer>Báo cáo nội bộ · Số liệu từ file Excel gốc · Ngưỡng cảnh báo để rà soát, không phải quy định BHX</footer>
 <script>const BI=new TextDecoder('utf-8');
@@ -317,7 +318,9 @@ function freshFamily(text){
 const FRESH_ORDER=['Thịt','Cá / Hải sản','Rau','Trái cây','Trứng'];
 const SNAP_GROUPS=['Cá / Hải sản','Thịt','Trứng','Rau','Trái cây nhập khẩu','Trái cây tập trung'];
 
-let src=null, shop='';
+let src=null, shop='', view='tq';
+const TABS=[['tq','Doanh thu'],['nh','Ngành hàng'],['fr','Fresh lãi/lỗ'],['fq','Fresh nhập hàng'],['sp','Sản phẩm'],['kk','Kiểm kê'],['nap','Nạp dữ liệu']];
+function showTab(v){view=v;document.querySelectorAll('#app [data-t]').forEach(x=>x.hidden=x.dataset.t!==v);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));window.scrollTo(0,0);}
 const DB={name:'bhx-dieu-hanh-v1',store:'s',key:'current'};
 function idb(){return new Promise((ok,no)=>{const q=indexedDB.open(DB.name,1);q.onupgradeneeded=()=>q.result.createObjectStore(DB.store);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
 async function saveLocal(v){try{const d=await idb();await new Promise((ok,no)=>{const t=d.transaction(DB.store,'readwrite');t.objectStore(DB.store).put(v,DB.key);t.oncomplete=ok;t.onerror=()=>no(t.error);});return true;}catch(e){return false;}}
@@ -463,12 +466,12 @@ function render(){
  $('when').textContent='Chốt '+dmy(R.end);
  const t=R.tot;let h='';
  // 1. Kết luận
-let sTop='<section class="card hero"><h2>Kết luận hôm nay</h2><ol class="concl">'+conclusions(R).map(x=>'<li>'+x+'</li>').join('')+'</ol></section>';
+let sTop='<section data-t="tq" class="card hero"><h2>Kết luận hôm nay</h2><ol class="concl">'+conclusions(R).map(x=>'<li>'+x+'</li>').join('')+'</ol></section>';
  // 2. Việc cần làm
  const acts=actions(R);
-sTop+='<section class="card"><h2>3 việc cần xử lý trước</h2>'+(acts.length?'<ol class="acts">'+acts.map(a=>'<li class="'+a.cls+'"><div><span class="tag">'+a.tag+'</span> <b>'+esc(a.shop)+'</b> · '+esc(a.what)+'</div><div class="num">'+a.num+'</div><div class="chk">Kiểm tra: '+esc(a.check)+'</div></li>').join('')+'</ol>':'<p class="muted">Chưa có điểm bất thường vượt ngưỡng.</p>')+'<p class="note">Xếp theo số tiền ảnh hưởng. Ngưỡng do dashboard đặt để rà soát, không phải quy định BHX. Không cắt cả nhóm chỉ vì LG âm.</p></section>';
+sTop+='<section data-t="tq" class="card"><h2>3 việc cần xử lý trước</h2>'+(acts.length?'<ol class="acts">'+acts.map(a=>'<li class="'+a.cls+'"><div><span class="tag">'+a.tag+'</span> <b>'+esc(a.shop)+'</b> · '+esc(a.what)+'</div><div class="num">'+a.num+'</div><div class="chk">Kiểm tra: '+esc(a.check)+'</div></li>').join('')+'</ol>':'<p class="muted">Chưa có điểm bất thường vượt ngưỡng.</p>')+'<p class="note">Xếp theo số tiền ảnh hưởng. Ngưỡng do dashboard đặt để rà soát, không phải quy định BHX. Không cắt cả nhóm chỉ vì LG âm.</p></section>';
  // 3. Doanh thu
- h+='<section class="card"><h2>Doanh thu lũy kế và cùng kỳ</h2><div class="kpis">'+
+ h+='<section data-t="tq" class="card"><h2>Doanh thu lũy kế và cùng kỳ</h2><div class="kpis">'+
   kpi('Doanh thu lũy kế',tr(t.lk),'01–'+R.end.slice(8,10)+'/'+R.ym.slice(5)+' · chưa VAT')+
   kpi('So cùng kỳ T'+R.pm[1],'<span class="'+cls(t.g)+'">'+pcs(t.g)+'</span>',t.compN?t.compN+'/'+t.viewN+' shop đủ hai kỳ':'Chưa có cùng kỳ')+
   kpi('Đạt mục tiêu +20% cùng kỳ','<span class="'+(t.paceRate==null?'':t.paceRate>=1?'pos':'neg')+'">'+pc(t.paceRate)+'</span>',t.compP?'Mốc: '+tr(t.compP*TARGET_UPLIFT):'—')+
@@ -482,13 +485,13 @@ sTop+='<section class="card"><h2>3 việc cần xử lý trước</h2>'+(acts.le
  h+=sTop;
  // 4. Fresh vs FMCG & ngành hàng
  const mcp=R.indTot-R.freshLK;
- h+='<section class="card"><h2>Fresh và FMCG</h2><p class="note" style="margin-top:0">Bấm tên ngành hàng để xem từng shop, từng ngày và sản phẩm bán tốt / chưa tốt.</p><div class="split"><div class="bar"><span style="width:'+(R.indTot?R.freshLK/R.indTot*100:0)+'%"></span></div><p><b class="fr">Fresh '+tr(R.freshLK)+' · '+pc(R.freshLK/R.indTot)+'</b> &nbsp; <b>FMCG '+tr(mcp)+' · '+pc(mcp/R.indTot)+'</b></p></div>'+
+ h+='<section data-t="nh" class="card"><h2>Fresh và FMCG</h2><p class="note" style="margin-top:0">Bấm tên ngành hàng để xem từng shop, từng ngày và sản phẩm bán tốt / chưa tốt.</p><div class="split"><div class="bar"><span style="width:'+(R.indTot?R.freshLK/R.indTot*100:0)+'%"></span></div><p><b class="fr">Fresh '+tr(R.freshLK)+' · '+pc(R.freshLK/R.indTot)+'</b> &nbsp; <b>FMCG '+tr(mcp)+' · '+pc(mcp/R.indTot)+'</b></p></div>'+
  tbl(['Ngành hàng','Loại','DT lũy kế','Tỷ trọng','DT ngày '+dm(R.end)].concat(R.indRows.some(g=>g.prev!=null)?['So cùng kỳ']:[]),R.indRows.map(g=>['<a class="dl" data-d="ind:'+esc(g.group)+'">'+esc(g.group)+'</a>',g.fresh?'<span class="pill fr">Fresh</span>':'<span class="pill">FMCG</span>',tr(g.lk),pc(g.lk/R.indTot),tr(g.day)].concat(R.indRows.some(x=>x.prev!=null)?[g.prev?c(g.lk/g.prev-1,pcs):'—']:[])))+
  (R.indRows.some(g=>g.prev!=null)?'':'<p class="note">Muốn so ngành hàng với cùng kỳ, nạp thêm file Doanh thu ngành hàng của tháng trước.</p>')+'</section>';
  // 5. Fresh LG
  if(R.lg.n){
   const shopsLG=R.shops.filter(s=>R.snapShops.includes(s.id));
-  h+='<section class="card"><h2>Fresh: lãi hay lỗ (lãi gộp)</h2><div class="kpis">'+kpi('LG Fresh lũy kế','<span class="'+cls(R.lg.profit)+'">'+trs(R.lg.profit)+'</span>',R.lg.negShops+'/'+R.lg.n+' shop âm')+kpi('LG ngày','<span class="'+cls(R.lg.day)+'">'+trs(R.lg.day)+'</span>','Theo ngày trong file')+kpi('LG dự kiến tháng','<span class="'+cls(R.lg.proj)+'">'+trs(R.lg.proj)+'</span>','Ngoại suy của file nguồn')+'</div>'+
+  h+='<section data-t="fr" class="card"><h2>Fresh: lãi hay lỗ (lãi gộp)</h2><div class="kpis">'+kpi('LG Fresh lũy kế','<span class="'+cls(R.lg.profit)+'">'+trs(R.lg.profit)+'</span>',R.lg.negShops+'/'+R.lg.n+' shop âm')+kpi('LG ngày','<span class="'+cls(R.lg.day)+'">'+trs(R.lg.day)+'</span>','Theo ngày trong file')+kpi('LG dự kiến tháng','<span class="'+cls(R.lg.proj)+'">'+trs(R.lg.proj)+'</span>','Ngoại suy của file nguồn')+'</div>'+
   tbl(['Nhóm \\ Siêu thị'].concat(shopsLG.map(s=>esc(s.name)),['Khu vực']),SNAP_GROUPS.map(g=>[ '<a class="dl" data-d="fresh:|'+g+'">'+g+'</a>'].concat(shopsLG.map(s=>{const x=R.lgCell(s.id,g);return x?'<a class="dl '+cls(x.profit)+' big" data-d="fresh:'+s.id+'|'+g+'">'+trs(x.profit)+'</a><small class="sub">ngày '+dongs(x.day)+(x.sell?' · bán '+pc(x.sell[1]):'')+'</small>':'—';}),[(()=>{const G=R.lgGroups.find(x=>x.group===g);return '<span class="'+cls(G.profit)+' big">'+trs(G.profit)+'</span><small class="sub">'+G.neg+'/'+G.n+' shop âm</small>';})()])).concat([[ '<b>Tổng Fresh</b>'].concat(shopsLG.map(s=>{const x=R.lgCell(s.id,'Tổng Fresh');return x?'<b class="'+cls(x.profit)+'">'+trs(x.profit)+'</b>':'—';}),['<b class="'+cls(R.lg.profit)+'">'+trs(R.lg.profit)+'</b>'])]))+
   '<p class="note">Bấm vào số để xem từng mặt hàng. Số lớn: LG lũy kế. Dòng nhỏ: LG ngày và % bán được. Nguồn: tab ST, bản xuất '+dmy(R.lg.date)+'. Lãi gộp không phải LNTT; ngày xuất file không chắc là ngày chốt LG.</p></section>';
  }
@@ -497,11 +500,11 @@ sTop+='<section class="card"><h2>3 việc cần xử lý trước</h2>'+(acts.le
  const stop=by('stop').sort((a,b)=>a.profit-b.profit), fix=by('fix').sort((a,b)=>a.profit-b.profit), more=by('more').sort((a,b)=>b.profit-a.profit);
  const skuRow=r=>['<b>'+esc(r.label)+'</b><small class="sub">'+esc(r.group)+(r.kind?' · '+esc(r.kind):'')+'</small>',esc(r.shopName),c(r.day,dongs),c(r.profit,dongs),pc(r.sellLK),dong(r.buyLK)+' / '+dong(r.priceLK),esc(r.why)+'<small class="sub">'+esc(r.check)+'</small>'];
  const skuHead=['Mặt hàng','Siêu thị','LG ngày','LG lũy kế','% bán được','Giá mua / bán TB','Lý do · kiểm tra'];
- if(R.fsku.length)h+='<section class="card"><h2>Fresh: nên dừng, giữ hay nhập thêm?</h2><div class="kpis">'+kpi('Cân nhắc giảm/dừng nhập','<span class="neg">'+stop.length+'</span>','LG âm, bán được dưới '+pc(T.slowSell))+kpi('Giữ, sửa giá / hao hụt','<span class="warn">'+fix.length+'</span>','LG âm nhưng vẫn bán được')+kpi('Có thể nhập thêm','<span class="pos">'+more.length+'</span>','LG ≥ '+tr(T.freshGoodSku)+', bán được ≥ '+pc(T.fastSell))+'</div>'+
-  '<details open><summary class="h3 neg">Cân nhắc giảm hoặc tạm dừng nhập ('+stop.length+')</summary>'+tbl(skuHead,stop.slice(0,25).map(skuRow))+'</details>'+
-  '<details open><summary class="h3 warn">Giữ, nhưng sửa giá / KM / hao hụt ('+fix.length+')</summary>'+tbl(skuHead,fix.slice(0,25).map(skuRow))+'</details>'+
-  '<details><summary class="h3 pos">Bán tốt, có thể nhập thêm ('+more.length+')</summary>'+tbl(skuHead,more.slice(0,25).map(skuRow))+'</details>'+
-  '<p class="note">Nguồn: tab TOP/BOTTOM 20 LGOP (mỗi shop chỉ có 20 mã tốt nhất và 20 mã kém nhất mỗi nhóm). "% bán được" và giá lấy cột lũy kế (cột giữa trong 3 cột của file). Ngưỡng: lỗ từ '+dong(-T.freshLossSku)+' đ, bán được dưới '+pc(T.slowSell)+' là bán chậm. Trước khi dừng nhập: đối chiếu nhập, tồn bán được, hủy, giá vốn và giá bán/KM.'+(R.hasWaste?'':' Chưa có file Hủy hàng nên chưa ghép tiền hủy.')+'</p></section>';
+ if(R.fsku.length)h+='<section data-t="fq" class="card"><h2>Fresh: nên dừng, giữ hay nhập thêm?</h2><div class="kpis">'+kpi('Cân nhắc giảm/dừng nhập','<span class="neg">'+stop.length+'</span>','LG âm, bán được dưới '+pc(T.slowSell))+kpi('Giữ, sửa giá / hao hụt','<span class="warn">'+fix.length+'</span>','LG âm nhưng vẫn bán được')+kpi('Có thể nhập thêm','<span class="pos">'+more.length+'</span>','LG ≥ '+tr(T.freshGoodSku)+', bán được ≥ '+pc(T.fastSell))+'</div>'+
+  '<details open><summary class="h3 neg">Cân nhắc giảm hoặc tạm dừng nhập ('+stop.length+')</summary>'+tbl(skuHead,stop.slice(0,15).map(skuRow))+'</details>'+
+  '<details><summary class="h3 warn">Giữ, nhưng sửa giá / KM / hao hụt ('+fix.length+')</summary>'+tbl(skuHead,fix.slice(0,15).map(skuRow))+'</details>'+
+  '<details><summary class="h3 pos">Bán tốt, có thể nhập thêm ('+more.length+')</summary>'+tbl(skuHead,more.slice(0,15).map(skuRow))+'</details>'+
+  '<p class="note">Mỗi danh sách hiện 15 mã lỗ/lãi nhiều nhất; bấm nhóm ở tab Fresh lãi/lỗ để xem đủ. Bấm tiêu đề để mở/đóng danh sách. Nguồn: tab TOP/BOTTOM 20 LGOP (mỗi shop chỉ có 20 mã tốt nhất và 20 mã kém nhất mỗi nhóm). "% bán được" và giá lấy cột lũy kế (cột giữa trong 3 cột của file). Ngưỡng: lỗ từ '+dong(-T.freshLossSku)+' đ, bán được dưới '+pc(T.slowSell)+' là bán chậm. Trước khi dừng nhập: đối chiếu nhập, tồn bán được, hủy, giá vốn và giá bán/KM.'+(R.hasWaste?'':' Chưa có file Hủy hàng nên chưa ghép tiền hủy.')+'</p></section>';
  // 7. Sản phẩm bán tốt / chưa tốt
  const M=R.models;
  const top=[...M].sort((a,b)=>b.value-a.value).slice(0,15);
@@ -511,15 +514,17 @@ sTop+='<section class="card"><h2>3 việc cần xử lý trước</h2>'+(acts.le
  const soldSet=new Set(M.filter(m=>m.sold>0).map(m=>m.shop+'|'+m.model));const dead=src.stock.filter(r=>(!shop||r.shop===shop)&&r.stock>0&&!soldSet.has(r.shop+'|'+r.model)).length;
  const mRow=(r,extra)=>['<b>'+esc(r.label)+'</b><small class="sub">'+(r.fam?'<span class="pill fr">Fresh</span> ':'')+esc(r.group||r.ind)+'</small>',esc(shortName(R.shops.find(s=>s.id===r.shop)?.name||r.shop)),VN2.format(r.sold)+' '+esc(r.unit),tr(r.value),r.stock==null?'—':r.stock<0?'<span class="neg">'+VN2.format(r.stock)+' (tồn âm)</span>':VN2.format(r.stock),r.cover==null?'—':VN1.format(r.cover)+' ngày'].concat(extra?[extra(r)]:[]);
  const mHead=['Sản phẩm','Siêu thị','SL bán LK','DT LK','Tồn','Đủ bán'];
- h+='<section class="card"><h2>Sản phẩm bán tốt và chưa tốt</h2><div class="search"><input id="q" type="search" placeholder="Tìm tên sản phẩm hoặc mã Model…" autocomplete="off"><div id="qres"></div></div>'+
+ h+='<section data-t="sp" class="card"><h2>Sản phẩm bán tốt và chưa tốt</h2><div class="search"><input id="q" type="search" placeholder="Tìm tên sản phẩm hoặc mã Model…" autocomplete="off"><div id="qres"></div></div>'+
   '<details open><summary class="h3">Bán chạy nhất (DT lũy kế)</summary>'+tbl(mHead,top.map(r=>mRow(r)))+'</details>'+
-  '<details open><summary class="h3 warn">FMCG bán chạy nhưng tồn dưới '+T.coverLow+' ngày bán: cân nhắc nhập thêm ('+low.length+')</summary>'+tbl(mHead,low.map(r=>mRow(r)))+'</details>'+
+  '<details><summary class="h3 warn">FMCG bán chạy nhưng tồn dưới '+T.coverLow+' ngày bán: cân nhắc nhập thêm ('+low.length+')</summary>'+tbl(mHead,low.map(r=>mRow(r)))+'</details>'+
   '<details><summary class="h3 neg">FMCG tồn trên '+T.coverHigh+' ngày bán: chậm, cân nhắc giảm nhập / đẩy bán</summary>'+tbl(mHead.concat(['Tồn ước tính']),slow.map(r=>mRow(r,x=>tr(x.stockVal))))+'</details>'+
   '<p class="note">Sức bán = SL bán lũy kế ÷ '+R.n+' ngày (file Model không có ngày từng dòng; kỳ lấy theo DT siêu thị, tổng DT Model khớp DT lũy kế). Đủ bán = tồn ÷ sức bán/ngày. '+VN.format(dead)+' mã có tồn nhưng chưa bán trong kỳ; '+VN.format(negStock)+' mã tồn âm (cần kiểm sổ). Hàng Fresh quay vòng hằng ngày nên không xét số ngày tồn; quyết định nhập Fresh xem mục lãi gộp ở trên.</p></section>';
  // 8. Kiểm kê
- if(R.short.length||R.shrinkBy.some(x=>x.thua))h+='<section class="card"><h2>Kiểm kê (không phải hủy)</h2>'+tbl(['Siêu thị','Tiền thiếu','Tiền thừa','Thiếu ròng'],R.shrinkBy.map(x=>[esc(x.name),'<span class="neg">'+dong(x.thieu)+'</span>',dong(x.thua),'<span class="'+(x.thieu-x.thua>0?'neg':'pos')+'">'+dong(x.thieu-x.thua)+'</span>']))+'<p class="note">Thiếu = tồn sổ lớn hơn kiểm đếm; thừa = ngược lại. Thiếu ròng dương (đỏ) là mất hàng.</p>'+tbl(['Mặt hàng thiếu lớn nhất','Siêu thị','Ngày','Tồn sổ / đếm','Tiền thiếu'],R.short.slice(0,8).map(r=>[esc(r.label),esc(shortName(R.shops.find(s=>s.id===r.shop)?.name)),dmy(r.date),VN2.format(r.stock)+' / '+VN2.format(r.counted),'<span class="neg">'+dong(r.value)+'</span>']))+'</section>';
+ if(R.short.length||R.shrinkBy.some(x=>x.thua))h+='<section data-t="kk" class="card"><h2>Kiểm kê (không phải hủy)</h2>'+tbl(['Siêu thị','Tiền thiếu','Tiền thừa','Thiếu ròng'],R.shrinkBy.map(x=>[esc(x.name),'<span class="neg">'+dong(x.thieu)+'</span>',dong(x.thua),'<span class="'+(x.thieu-x.thua>0?'neg':'pos')+'">'+dong(x.thieu-x.thua)+'</span>']))+'<p class="note">Thiếu = tồn sổ lớn hơn kiểm đếm; thừa = ngược lại. Thiếu ròng dương (đỏ) là mất hàng.</p>'+tbl(['Mặt hàng thiếu lớn nhất','Siêu thị','Ngày','Tồn sổ / đếm','Tiền thiếu'],R.short.slice(0,8).map(r=>[esc(r.label),esc(shortName(R.shops.find(s=>s.id===r.shop)?.name)),dmy(r.date),VN2.format(r.stock)+' / '+VN2.format(r.counted),'<span class="neg">'+dong(r.value)+'</span>']))+'</section>';
  h+=sourcesGuide(R);
  $('app').innerHTML=h;
+ $('tabs').innerHTML=TABS.map(([v,l])=>'<button type="button" data-v="'+v+'">'+l+'</button>').join('');$('tabs').hidden=false;
+ showTab(view);
  wireApp(R);
 }
 
@@ -569,7 +574,8 @@ window.addEventListener('DOMContentLoaded',async()=>{
  $('shopSel').onchange=e=>{shop=e.target.value;render();};
  $('png').onclick=png;
  $('app').addEventListener('click',onDrill);$('dlgBody').addEventListener('click',onDrill);$('dlgX').onclick=closeDetail;$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDetail();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail();});
- $('guide').onclick=()=>{const n=$('nap');if(n)n.scrollIntoView({behavior:'smooth'});};
+ $('guide').onclick=()=>{if(src)showTab('nap');};
+ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)showTab(b.dataset.v);});
  const saved=await loadLocal();if(saved){src=saved;$('status').textContent='Đang xem bộ dữ liệu đã lưu trên máy này.';}
  render();
 });
@@ -649,7 +655,7 @@ function onDrill(e){
  const a=e.target.closest('[data-d]');if(!a)return;e.preventDefault();
  const R=window.__R,[k,...rest]=a.dataset.d.split(':'),v=rest.join(':');
  if(k==='shop')detailShop(R,v);
- else if(k==='filter'){closeDetail();shop=v;render();window.scrollTo(0,0);}
+ else if(k==='filter'){closeDetail();shop=v;view='tq';render();}
  else if(k==='ind')detailInd(R,v);
  else if(k==='fresh'){const [s,g]=v.split('|');detailFresh(R,s,g);}
 }
@@ -679,7 +685,7 @@ function sourcesGuide(R){
   ['','Báo cáo hiệu quả bán Fresh siêu thị','Doanh thu và LN Fresh theo ngành','Tháng này (file phải có dòng số liệu)',opt(S.fresh.length,S.fresh.length?'Có':'Chưa có')],
   ['','Target chính thức theo shop','Thay target tạm ×120%','Tháng này',opt(S.target.length,S.target.length?'Có':'Chưa có, đang dùng ×120%')]
  ];
- return '<section class="card" id="nap"><h2>Nạp dữ liệu: cần gửi file gì</h2><ol class="steps"><li>Mỗi lần cập nhật, xuất các file có dấu ★ (cùng ngày chốt).</li><li>Gửi cả bộ vào dự án để Claude xử lý, hoặc tự bấm <b>Nạp file Excel</b> và chọn tất cả file trong một lượt (tối đa 20). Không nạp riêng một file vì dữ liệu cũ sẽ không tự ghép.</li><li>Nếu có hai file tồn trùng mốc, chỉ chọn một bản đúng kỳ.</li></ol>'+
+ return '<section data-t="nap" class="card" id="nap"><h2>Nạp dữ liệu: cần gửi file gì</h2><ol class="steps"><li>Mỗi lần cập nhật, xuất các file có dấu ★ (cùng ngày chốt).</li><li>Gửi cả bộ vào dự án để Claude xử lý, hoặc tự bấm <b>Nạp file Excel</b> và chọn tất cả file trong một lượt (tối đa 20). Không nạp riêng một file vì dữ liệu cũ sẽ không tự ghép.</li><li>Nếu có hai file tồn trùng mốc, chỉ chọn một bản đúng kỳ.</li></ol>'+
   tbl(['','File cần xuất','Dùng để','Kỳ cần','Lượt nạp này'],rows)+
   '<details><summary class="h3">Chi tiết các file đã đọc</summary>'+tbl(['File','Loại','Số dòng','Ghi chú'],S.audits.map(a=>[esc(a.name),esc(a.source),VN.format(a.n),esc(a.error||'Đã đọc')]))+'</details></section>';
 }
