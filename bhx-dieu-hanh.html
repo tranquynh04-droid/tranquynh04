@@ -368,7 +368,7 @@ function compute(S,shopId){
   const a=cur.filter(r=>inShop(r)&&r.date===ym+'-'+dd), b=prev.filter(r=>inShop(r)&&r.date===pym+'-'+dd);
   daily.push({d:dd,cur:a.length?sum(a.map(r=>r.value)):null,prev:b.length?sum(b.map(r=>r.value)):null});}
 
- // Ngành hàng: Fresh vs MCP
+ // Ngành hàng: Fresh vs FMCG
  const ind=S.industry.filter(r=>inShop(r)&&r.date.startsWith(ym)&&r.date<=end);
  const indPrev=S.industry.filter(r=>inShop(r)&&r.date.startsWith(pym)&&+r.date.slice(8,10)<=n);
  const groups=new Map();
@@ -480,10 +480,10 @@ sTop+='<section class="card"><h2>3 việc cần xử lý trước</h2>'+(acts.le
   lamp(s.paceRate,1,0.9)+'<a class="dl" data-d="shop:'+s.id+'">'+esc(s.name)+'</a><small class="sub">'+s.id+'</small>',tr(s.lk),s.pLK!=null?tr(s.pLK):'<span class="muted">'+(s.openPrev>1?'Mở '+dm(s.open):'—')+'</span>',c(s.g,pcs),'<span class="'+(s.paceRate==null?'':s.paceRate>=1?'pos':'neg')+'">'+pc(s.paceRate)+'</span>',s.target!=null?tr(s.target)+'<small class="sub">'+esc(s.tNote)+'</small>':'<span class="muted">'+esc(s.tNote)+'</span>',pc(s.tRate),s.need!=null?tr(s.need):'—']))+
  '<p class="note">"Đạt +20%" = DT lũy kế ÷ (DT cùng kỳ tháng trước × 120%). Target tháng = DT cả tháng trước × 120%; shop khai trương giữa tháng trước dùng bình quân ngày × '+R.monthDays+' ngày × 120% (mấy ngày khai trương thường bán cao, cần xem lại). Tăng trưởng khu vực chỉ tính trên shop đủ hai kỳ.</p></section>';
  h+=sTop;
- // 4. Fresh vs MCP & ngành hàng
+ // 4. Fresh vs FMCG & ngành hàng
  const mcp=R.indTot-R.freshLK;
- h+='<section class="card"><h2>Fresh và MCP</h2><p class="note" style="margin-top:0">Bấm tên ngành hàng để xem từng shop, từng ngày và sản phẩm bán tốt / chưa tốt.</p><div class="split"><div class="bar"><span style="width:'+(R.indTot?R.freshLK/R.indTot*100:0)+'%"></span></div><p><b class="fr">Fresh '+tr(R.freshLK)+' · '+pc(R.freshLK/R.indTot)+'</b> &nbsp; <b>MCP '+tr(mcp)+' · '+pc(mcp/R.indTot)+'</b></p></div>'+
- tbl(['Ngành hàng','Loại','DT lũy kế','Tỷ trọng','DT ngày '+dm(R.end)].concat(R.indRows.some(g=>g.prev!=null)?['So cùng kỳ']:[]),R.indRows.map(g=>['<a class="dl" data-d="ind:'+esc(g.group)+'">'+esc(g.group)+'</a>',g.fresh?'<span class="pill fr">Fresh</span>':'<span class="pill">MCP</span>',tr(g.lk),pc(g.lk/R.indTot),tr(g.day)].concat(R.indRows.some(x=>x.prev!=null)?[g.prev?c(g.lk/g.prev-1,pcs):'—']:[])))+
+ h+='<section class="card"><h2>Fresh và FMCG</h2><p class="note" style="margin-top:0">Bấm tên ngành hàng để xem từng shop, từng ngày và sản phẩm bán tốt / chưa tốt.</p><div class="split"><div class="bar"><span style="width:'+(R.indTot?R.freshLK/R.indTot*100:0)+'%"></span></div><p><b class="fr">Fresh '+tr(R.freshLK)+' · '+pc(R.freshLK/R.indTot)+'</b> &nbsp; <b>FMCG '+tr(mcp)+' · '+pc(mcp/R.indTot)+'</b></p></div>'+
+ tbl(['Ngành hàng','Loại','DT lũy kế','Tỷ trọng','DT ngày '+dm(R.end)].concat(R.indRows.some(g=>g.prev!=null)?['So cùng kỳ']:[]),R.indRows.map(g=>['<a class="dl" data-d="ind:'+esc(g.group)+'">'+esc(g.group)+'</a>',g.fresh?'<span class="pill fr">Fresh</span>':'<span class="pill">FMCG</span>',tr(g.lk),pc(g.lk/R.indTot),tr(g.day)].concat(R.indRows.some(x=>x.prev!=null)?[g.prev?c(g.lk/g.prev-1,pcs):'—']:[])))+
  (R.indRows.some(g=>g.prev!=null)?'':'<p class="note">Muốn so ngành hàng với cùng kỳ, nạp thêm file Doanh thu ngành hàng của tháng trước.</p>')+'</section>';
  // 5. Fresh LG
  if(R.lg.n){
@@ -513,8 +513,8 @@ sTop+='<section class="card"><h2>3 việc cần xử lý trước</h2>'+(acts.le
  const mHead=['Sản phẩm','Siêu thị','SL bán LK','DT LK','Tồn','Đủ bán'];
  h+='<section class="card"><h2>Sản phẩm bán tốt và chưa tốt</h2><div class="search"><input id="q" type="search" placeholder="Tìm tên sản phẩm hoặc mã Model…" autocomplete="off"><div id="qres"></div></div>'+
   '<details open><summary class="h3">Bán chạy nhất (DT lũy kế)</summary>'+tbl(mHead,top.map(r=>mRow(r)))+'</details>'+
-  '<details open><summary class="h3 warn">MCP bán chạy nhưng tồn dưới '+T.coverLow+' ngày bán: cân nhắc nhập thêm ('+low.length+')</summary>'+tbl(mHead,low.map(r=>mRow(r)))+'</details>'+
-  '<details><summary class="h3 neg">MCP tồn trên '+T.coverHigh+' ngày bán: chậm, cân nhắc giảm nhập / đẩy bán</summary>'+tbl(mHead.concat(['Tồn ước tính']),slow.map(r=>mRow(r,x=>tr(x.stockVal))))+'</details>'+
+  '<details open><summary class="h3 warn">FMCG bán chạy nhưng tồn dưới '+T.coverLow+' ngày bán: cân nhắc nhập thêm ('+low.length+')</summary>'+tbl(mHead,low.map(r=>mRow(r)))+'</details>'+
+  '<details><summary class="h3 neg">FMCG tồn trên '+T.coverHigh+' ngày bán: chậm, cân nhắc giảm nhập / đẩy bán</summary>'+tbl(mHead.concat(['Tồn ước tính']),slow.map(r=>mRow(r,x=>tr(x.stockVal))))+'</details>'+
   '<p class="note">Sức bán = SL bán lũy kế ÷ '+R.n+' ngày (file Model không có ngày từng dòng; kỳ lấy theo DT siêu thị, tổng DT Model khớp DT lũy kế). Đủ bán = tồn ÷ sức bán/ngày. '+VN.format(dead)+' mã có tồn nhưng chưa bán trong kỳ; '+VN.format(negStock)+' mã tồn âm (cần kiểm sổ). Hàng Fresh quay vòng hằng ngày nên không xét số ngày tồn; quyết định nhập Fresh xem mục lãi gộp ở trên.</p></section>';
  // 8. Kiểm kê
  if(R.short.length||R.shrinkBy.some(x=>x.thua))h+='<section class="card"><h2>Kiểm kê (không phải hủy)</h2>'+tbl(['Siêu thị','Tiền thiếu','Tiền thừa','Thiếu ròng'],R.shrinkBy.map(x=>[esc(x.name),'<span class="neg">'+dong(x.thieu)+'</span>',dong(x.thua),'<span class="'+(x.thieu-x.thua>0?'neg':'pos')+'">'+dong(x.thieu-x.thua)+'</span>']))+'<p class="note">Thiếu = tồn sổ lớn hơn kiểm đếm; thừa = ngược lại. Thiếu ròng dương (đỏ) là mất hàng.</p>'+tbl(['Mặt hàng thiếu lớn nhất','Siêu thị','Ngày','Tồn sổ / đếm','Tiền thiếu'],R.short.slice(0,8).map(r=>[esc(r.label),esc(shortName(R.shops.find(s=>s.id===r.shop)?.name)),dmy(r.date),VN2.format(r.stock)+' / '+VN2.format(r.counted),'<span class="neg">'+dong(r.value)+'</span>']))+'</section>';
@@ -592,7 +592,7 @@ function detailShop(R,id){
  const prev=new Map(src.sales.filter(r=>r.shop===id&&r.date.startsWith(R.pym)).map(r=>[r.date.slice(8),r]));
  const rows=cur.map(r=>{const p=prev.get(r.date.slice(8));return [dmy(r.date),tr(r.value),VN.format(r.bills),dong(r.bills?r.value/r.bills:null),p?tr(p.value):'—',p?c(r.value/p.value-1,pcs):'—'];});
  const inds=new Map();for(const r of src.industry.filter(r=>r.shop===id&&r.date.startsWith(R.ym)&&r.date<=R.end))inds.set(r.group,(inds.get(r.group)||0)+r.value);
- const indRows=[...inds].sort((a,b)=>b[1]-a[1]).map(([g,v])=>['<a class="dl" data-d="ind:'+esc(g)+'">'+esc(g)+'</a>',freshFamily(g)?'<span class="pill fr">Fresh</span>':'<span class="pill">MCP</span>',tr(v),pc(v/s.lk)]);
+ const indRows=[...inds].sort((a,b)=>b[1]-a[1]).map(([g,v])=>['<a class="dl" data-d="ind:'+esc(g)+'">'+esc(g)+'</a>',freshFamily(g)?'<span class="pill fr">Fresh</span>':'<span class="pill">FMCG</span>',tr(v),pc(v/s.lk)]);
  const lg=SNAP_GROUPS.map(g=>R.lgCell(id,g)).filter(Boolean);
  openDetail(s.name+' · '+s.id,
   '<div class="kpis">'+kpi('DT lũy kế',tr(s.lk),VN.format(s.bills)+' bill')+kpi('So cùng kỳ','<span class="'+cls(s.g)+'">'+pcs(s.g)+'</span>',s.pLK!=null?'Cùng kỳ '+tr(s.pLK):'Shop mới')+kpi('Đạt mục tiêu +20%',pc(s.paceRate),s.pace?'Mốc '+tr(s.pace):'—')+kpi('Target tháng',tr(s.target),s.tNote)+'</div>'+
@@ -613,7 +613,7 @@ function detailInd(R,name){
  const dead=src.stock.filter(r=>(!shop||r.shop===shop)&&r.stock>0&&indKey(r.group)===key&&!soldSet.has(r.shop+'|'+r.model)).sort((a,b)=>b.stock-a.stock).slice(0,20);
  const fs=fam?R.fsku.filter(r=>freshFamily(r.group)===fam):[];
  openDetail(name+(shop?' · '+shopLabel(R,shop):' · cả khu vực'),
-  '<div class="kpis">'+kpi('DT lũy kế',tr(total),'Tỷ trọng '+pc(total/R.indTot))+kpi('Loại',fam?'Fresh':'MCP',prods.length+' mã có bán')+'</div>'+
+  '<div class="kpis">'+kpi('DT lũy kế',tr(total),'Tỷ trọng '+pc(total/R.indTot))+kpi('Loại',fam?'Fresh':'FMCG',prods.length+' mã có bán')+'</div>'+
   '<h3>Theo siêu thị</h3>'+tbl(['Siêu thị','DT lũy kế','Tỷ trọng ngành'],[...byShop].sort((a,b)=>b[1]-a[1]).map(([s,v])=>['<a class="dl" data-d="shop:'+s+'">'+shopLabel(R,s)+'</a>',tr(v),pc(v/total)]))+
   '<h3>Theo ngày</h3>'+tbl(['Ngày','DT'],[...byDay].sort().map(([d,v])=>[dmy(d),tr(v)]))+
   (fam?'<h3>Fresh: mặt hàng lỗ nhiều nhất</h3>'+skuTable(R,fs.filter(r=>r.profit<0).sort((a,b)=>a.profit-b.profit).slice(0,15))+'<h3>Fresh: mặt hàng lãi tốt nhất</h3>'+skuTable(R,fs.filter(r=>r.profit>0).sort((a,b)=>b.profit-a.profit).slice(0,15)):'')+
@@ -668,7 +668,7 @@ function sourcesGuide(R){
  const rows=[
   ['★','Doanh Thu Theo Siêu Thị – tháng này','Doanh thu lũy kế, bill, biểu đồ ngày','01 → ngày chốt',ok(curDays>0,curDays?'01–'+R.end.slice(8,10)+'/'+R.ym.slice(5)+', '+R.shops.length+' shop':'Thiếu')],
   ['★','Doanh Thu Theo Siêu Thị – tháng trước','So cùng kỳ; target = cả tháng trước × 120%','Đủ cả tháng (01 → 30/31)',ok(prevShops.length&&prevShops.every(Boolean),prevDays?'Có '+prevDays+' ngày T'+R.pm[1]+(prevShops.every(Boolean)?'':' (chưa đủ tháng)'):'Thiếu')],
-  ['★','Báo cáo doanh thu theo ngành hàng BHX','Fresh / MCP, từng ngành hàng','01 → ngày chốt',ok(indCur,indCur?'Có tháng '+R.ym.slice(5):'Thiếu')],
+  ['★','Báo cáo doanh thu theo ngành hàng BHX','Fresh / FMCG, từng ngành hàng','01 → ngày chốt',ok(indCur,indCur?'Có tháng '+R.ym.slice(5):'Thiếu')],
   ['','Báo cáo doanh thu theo ngành hàng – tháng trước','So ngành hàng với cùng kỳ','01 → cùng ngày tháng trước',opt(indPrev,indPrev?'Có':'Chưa có')],
   ['★','Doanh Thu Theo Model','Sản phẩm bán tốt / chậm, sức bán','01 → ngày chốt',ok(S.model.length,S.model.length?'Mốc '+dmy(stampOf('model')):'Thiếu')],
   ['★','BC tồn theo model (chỉ 1 bản)','Tồn, số ngày đủ bán, nhập thêm','Chốt cùng ngày',ok(S.stock.length,S.stock.length?'Mốc '+dmy(stampOf('stock')):'Thiếu')],
