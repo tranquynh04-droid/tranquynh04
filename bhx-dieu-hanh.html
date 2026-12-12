@@ -92,6 +92,20 @@ footer{padding:18px}
 :focus-visible{outline:3px solid #ffd400;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:600px){header h1{font-size:19px}.kpi b{font-size:20px}.card{padding:12px 13px;border-radius:14px}}
+
+/* ===== Giáng sinh ===== */
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
+#sleigh{position:fixed;top:58px;left:0;width:250px;z-index:14;pointer-events:none;will-change:transform;filter:drop-shadow(0 4px 6px #0b3d2340)}
+#sleigh svg{display:block;width:100%;height:auto;overflow:visible}
+#xl{position:absolute;left:0;right:0;bottom:0;height:16px;display:flex;justify-content:space-around;pointer-events:none}
+#xl:before{content:"";position:absolute;left:0;right:0;top:2px;height:6px;border-bottom:2px solid #0b3d2399;border-radius:0 0 50% 50%/0 0 100% 100%}
+#xl i{position:relative;width:8px;height:11px;margin-top:5px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:twk 1.6s ease-in-out infinite}
+#xl i:nth-child(4n+1){--c:#ff4b4b}#xl i:nth-child(4n+2){--c:#ffd400;animation-delay:.4s}#xl i:nth-child(4n+3){--c:#4cd97b;animation-delay:.8s}#xl i:nth-child(4n){--c:#5fb4ff;animation-delay:1.2s}
+@keyframes twk{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+body.xm header h1:before{content:"🎄 "}body.xm header h1:after{content:" 🎅"}
+body:not(.xm) #xl,body:not(.xm) #snow,body:not(.xm) #sleigh{display:none}
+@media (max-width:600px){#sleigh{width:150px;top:46px}}
+@media (prefers-reduced-motion:reduce){#snow,#sleigh{display:none}#xl i{animation:none}}
 </style></head><body>
 <header><h1>BÁCH HÓA XANH · Điều hành khu vực</h1><div class="sub">Hoàng Quỳnh – 18307 · 4 siêu thị · <a href="bao-cao-bhx-v8.html" style="color:#fff">Mở bản chi tiết v8</a></div>
 <div class="bar1"><label class="btn" for="pick">Nạp file Excel</label><input id="pick" type="file" multiple accept=".xlsx"><select id="shopSel" aria-label="Chọn siêu thị"><option value="">Cả khu vực</option></select><button id="png" type="button">Lưu ảnh gửi LINE</button><button id="guide" type="button" class="ghost">Cần gửi file gì?</button><span id="when"></span></div></header><nav id="tabs" hidden></nav>
@@ -903,5 +917,86 @@ const sT=window.showTab;
 window.showTab=function(v){sT(v);requestAnimationFrame(window.animateView);};
 const oD=window.openDetail;
 if(oD)window.openDetail=function(t,h){oD(t,h);if(ok)gsap.fromTo('.dlg-in',{y:36,opacity:0,scale:.97},{y:0,opacity:1,scale:1,duration:.4,ease:'power3.out',clearProps:'transform,opacity'});};
+})();
+
+/* ===== Hiệu ứng Giáng sinh: tuyết, ông già Noel, tuần lộc ===== */
+(function(){
+const body=document.body;let on=true;try{on=localStorage.getItem('xmas')!=='0';}catch(e){}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hd=document.querySelector('header');
+// đèn Noel
+const xl=document.createElement('div');xl.id='xl';xl.innerHTML='<i></i>'.repeat(26);hd.appendChild(xl);
+// nút bật/tắt
+const bt=document.createElement('button');bt.type='button';bt.className='ghost';
+document.querySelector('.bar1').insertBefore(bt,document.getElementById('when'));
+// tuyết
+const cv=document.createElement('canvas');cv.id='snow';cv.setAttribute('aria-hidden','true');body.appendChild(cv);
+const cx=cv.getContext('2d');let W=0,H=0,fl=[],raf=0;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);}
+function mk(top){return{x:Math.random()*W,y:top?Math.random()*-H:Math.random()*H,r:1.2+Math.random()*3.2,vy:.5+Math.random()*1.2,ph:Math.random()*6.28,sw:.4+Math.random()*.9};}
+function snowInit(){size();const n=Math.round(Math.min(110,Math.max(45,W/14)));fl=Array.from({length:n},()=>mk(false));}
+let t0=0;
+function snowTick(t){
+ raf=requestAnimationFrame(snowTick);const dt=Math.min((t-t0)/16.7||1,3);t0=t;
+ cx.clearRect(0,0,W,H);
+ for(const f of fl){
+  f.y+=f.vy*dt*(f.r/2.4+.4);f.ph+=.012*dt;f.x+=Math.sin(f.ph)*f.sw*dt*.6+.15*dt;
+  if(f.y>H+6||f.x>W+8){Object.assign(f,mk(true),{y:-6,x:Math.random()*W});}
+  cx.beginPath();cx.arc(f.x,f.y,f.r+1.1,0,6.283);cx.fillStyle='rgba(11,61,35,.16)';cx.fill();
+  cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fillStyle='rgba(255,255,255,.96)';cx.fill();
+ }
+}
+function snowStart(){if(reduce||raf)return;snowInit();t0=performance.now();raf=requestAnimationFrame(snowTick);}
+function snowStop(){cancelAnimationFrame(raf);raf=0;cx.clearRect(0,0,W,H);}
+addEventListener('resize',()=>{if(raf)snowInit();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else if(on)snowStart();});
+// ông già Noel + tuần lộc
+const rd=(x,y,k)=>'<g class="rd" transform="translate('+x+' '+y+')"><g class="bd">'
++'<path class="lg" d="M-13 7 L-19 25" stroke="#6b4420" stroke-width="4" stroke-linecap="round"/><path class="lg" d="M-5 8 L-8 26" stroke="#6b4420" stroke-width="4" stroke-linecap="round"/>'
++'<path class="lg" d="M9 8 L14 26" stroke="#6b4420" stroke-width="4" stroke-linecap="round"/><path class="lg" d="M17 6 L25 22" stroke="#6b4420" stroke-width="4" stroke-linecap="round"/>'
++'<ellipse rx="21" ry="11.5" fill="#8a5a2b"/><ellipse cx="9" cy="3" rx="9" ry="6.5" fill="#b98550"/>'
++'<path d="M12 -5 L24 -21 L31 -14 L19 5Z" fill="#8a5a2b"/><ellipse cx="31.5" cy="-19" rx="8.5" ry="6.2" fill="#8a5a2b" transform="rotate(-18 31.5 -19)"/>'
++'<path d="M29 -24 L27 -35 M27 -35 L22 -40 M27 -35 L31 -40 M34 -24 L37 -34 M37 -34 L33 -39 M37 -34 L41 -38" stroke="#5b3a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
++(k?'<circle cx="39.5" cy="-17" r="7" fill="#ff5252" opacity=".35"/><circle cx="39.5" cy="-17" r="3.6" fill="#e53935"/>':'<circle cx="39.5" cy="-17" r="3" fill="#3a2a1a"/>')
++'<circle cx="34" cy="-21" r="1.2" fill="#111"/><circle cx="-22" cy="-4" r="3.4" fill="#fff"/>'
++'<path d="M-2 -11 Q4 -3 -2 11" stroke="#c62828" stroke-width="3" fill="none"/></g></g>';
+const sl=document.createElement('div');sl.id='sleigh';sl.setAttribute('aria-hidden','true');
+sl.innerHTML='<svg viewBox="0 0 345 105" xmlns="http://www.w3.org/2000/svg">'
++'<g class="sp"><circle cx="-8" cy="52" r="2.4" fill="#ffd400"/><circle cx="-26" cy="44" r="1.8" fill="#fff"/><circle cx="-40" cy="60" r="2.2" fill="#ffd400"/><circle cx="-58" cy="50" r="1.6" fill="#fff"/><circle cx="-74" cy="64" r="2" fill="#ffd400"/></g>'
++'<path d="M82 52 Q150 64 190 56 M214 56 Q248 66 271 58" stroke="#ffd400" stroke-width="1.6" fill="none"/>'
++rd(190,60,0)+rd(272,58,1)
++'<g class="sg" transform="translate(8 40)">'
++'<path d="M-6 46 Q-14 46 -14 36 M-6 46 L112 46" stroke="#d4a72c" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M22 38 V46 M88 38 V46" stroke="#d4a72c" stroke-width="3.5"/>'
++'<path d="M2 12 L110 12 Q113 38 98 40 L14 40 Q0 38 2 12Z" fill="#c62828"/><path d="M6 24 H108" stroke="#ffd400" stroke-width="3.5"/><path d="M2 12 Q-6 8 -4 0" stroke="#c62828" stroke-width="5" fill="none" stroke-linecap="round"/>'
++'<path d="M8 12 Q2 -14 24 -10 Q42 -6 38 12Z" fill="#8d6e3f"/><rect x="20" y="-6" width="14" height="14" rx="2" fill="#2e9e57" transform="rotate(-8 27 1)"/><path d="M27 -6 V8" stroke="#ffd400" stroke-width="2.4" transform="rotate(-8 27 1)"/>'
++'<rect x="40" y="0" width="12" height="12" rx="2" fill="#ffd400"/><path d="M46 0 V12 M40 6 H52" stroke="#c62828" stroke-width="2.4"/>'
++'<path d="M62 12 Q60 -6 74 -6 Q88 -6 86 12Z" fill="#d32f2f"/><circle cx="76" cy="-16" r="8.5" fill="#f4c7a1"/>'
++'<path d="M67 -14 Q76 10 86 -14 Q76 -8 67 -14Z" fill="#fff"/><circle cx="80" cy="-18" r="1.3" fill="#222"/><circle cx="82" cy="-14" r="1.8" fill="#e8a587"/>'
++'<path d="M66 -20 Q72 -42 90 -26 Z" fill="#d32f2f"/><rect x="66" y="-23" width="22" height="5" rx="2.5" fill="#fff"/><circle cx="91" cy="-26" r="3.8" fill="#fff"/>'
++'<path d="M84 2 L98 8" stroke="#d32f2f" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="9" r="3.2" fill="#222"/></g></svg>';
+body.appendChild(sl);
+let fly=null,bob=[];
+function sleighStart(){
+ if(reduce||typeof gsap==='undefined')return;
+ gsap.killTweensOf(sl);const w=sl.offsetWidth||250;
+ bob=[...sl.querySelectorAll('.bd')].map((b,i)=>gsap.to(b,{y:-4,duration:.35+i*.04,ease:'sine.inOut',yoyo:true,repeat:-1}));
+ sl.querySelectorAll('.lg').forEach((l,i)=>{gsap.set(l,{transformOrigin:'50% 0%'});gsap.fromTo(l,{rotation:-22},{rotation:22,duration:.3,ease:'sine.inOut',yoyo:true,repeat:-1,delay:(i%2)*.15});});
+ gsap.to(sl.querySelectorAll('.sp circle'),{opacity:.15,duration:.4,stagger:{each:.12,repeat:-1,yoyo:true}});
+ const run=()=>{
+  if(!on)return;const dur=Math.max(9,innerWidth/110);
+  fly=gsap.timeline({onComplete:()=>{fly=gsap.delayedCall(16,run);}});
+  fly.fromTo(sl,{x:-w-90,y:0,rotation:3},{x:innerWidth+40,duration:dur,ease:'none'},0)
+     .to(sl,{y:34,rotation:-3,duration:dur/2,ease:'sine.inOut',yoyo:true,repeat:1},0);
+ };
+ fly=gsap.delayedCall(2.2,run);
+}
+function sleighStop(){if(fly){fly.kill();fly=null;}bob.forEach(b=>b.kill());bob=[];if(typeof gsap!=='undefined'){gsap.killTweensOf(sl);gsap.killTweensOf(sl.querySelectorAll('*'));gsap.set(sl,{x:-9999});}}
+function apply(){
+ body.classList.toggle('xm',on);bt.textContent=on?'🎄 Giáng sinh: Bật':'🎄 Giáng sinh: Tắt';bt.setAttribute('aria-pressed',on);
+ try{localStorage.setItem('xmas',on?'1':'0');}catch(e){}
+ if(on){snowStart();sleighStart();}else{snowStop();sleighStop();}
+}
+bt.onclick=()=>{on=!on;apply();};
+apply();
 })();
 </script></body></html>
