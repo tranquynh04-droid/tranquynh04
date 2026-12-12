@@ -141,7 +141,18 @@ async function openZip(ab){
   map.set(BI.decode(b.subarray(p+46,p+46+nlen)),{flag:u(p+8),method:u(p+10),len:l(p+20),size:l(p+24),offset:l(p+42)});
   p+=46+nlen+xlen+clen;
  }
- return {names:[...map.keys()],async read(path){
+ return {names:[...map.keys()],size:path=>map.get(path)?.size??0,
+  async *stream(path){
+   const m=map.get(path);if(!m)return;
+   if(m.flag&1||m.size>900*1024*1024||m.offset+30>b.length||l(m.offset)!==0x04034b50)throw Error('Excel có khóa/mã hóa hoặc quá lớn.');
+   const start=m.offset+30+u(m.offset+26)+u(m.offset+28);if(start+m.len>b.length)throw Error('Nội dung XLSX bị cắt.');
+   const x=b.subarray(start,start+m.len),td=new TextDecoder('utf-8');
+   if(m.method===0){yield td.decode(x);return;}if(m.method!==8)throw Error('Kiểu nén Excel chưa hỗ trợ.');
+   const reader=new Blob([x]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+   while(true){const {done,value}=await reader.read();if(done)break;yield td.decode(value,{stream:true});}
+   yield td.decode();
+  },
+  async read(path){
    const m=map.get(path);if(!m)return '';
    if(m.flag&1||m.size>36*1024*1024||m.offset+30>b.length||l(m.offset)!==0x04034b50)throw Error('Excel có khóa/mã hóa hoặc phần dữ liệu quá lớn.');
    const start=m.offset+30+u(m.offset+26)+u(m.offset+28);
@@ -163,6 +174,26 @@ function toDate(v){
  const b=String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);return b?b[0]:'';
 }
 function idx(ref){let k=0;for(const c of ref.match(/^[A-Z]+/)?.[0]??'A')k=k*26+c.charCodeAt(0)-64;return k-1;}
+function parseRow(body,shared){
+  const row=[];let j=0;
+  for(const c of body.matchAll(/<c\b([^>]*?)(?:\s*\/>|>([\s\S]*?)<\/c>)/g)){
+   const [_,atts,cb]=c,t=attr(atts,'t'),ref=attr(atts,'r'),v=cb?.match(/<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/)?.[1];
+   const i=ref?idx(ref):j;j=i+1;if(i>=256||(!cb&&v===undefined))continue;
+   row[i]=t==='inlineStr'?onlyText(cb??''):v===undefined?'':t==='s'?shared[+v]??'':t==='n'||(!t&&v!=='')?+v:xml(v);
+  }
+  return row;
+}
+// Sheet rất lớn (vd. hủy hàng toàn quốc ~280.000 dòng): đọc từng đoạn, chỉ giữ 15 dòng đầu và dòng của shop trong khu vực.
+async function parseSheetStream(chunks,shared,keep){
+ const rows=[];let buf='',seen=0;
+ const take=body=>{const row=parseRow(body,shared);if(!row.some(v=>v!==undefined&&v!==''))return;seen++;
+  if(seen<=15||!keep||keep(row)){rows.push(row);if(rows.length>100000)throw Error('Sheet vượt 100.000 dòng của khu vực.');}};
+ for await(const ch of chunks){buf+=ch;let last=buf.lastIndexOf('</row>');if(last<0)continue;last+=6;
+  const part=buf.slice(0,last);buf=buf.slice(last);
+  for(const r of part.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g))take(r[1]);}
+ for(const r of buf.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g))take(r[1]);
+ return rows;
+}
 function parseSheet(s,shared){
  const rows=[];
  for(const r of s.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)){
@@ -207,15 +238,15 @@ function translate(kind,r,g,fileDate){
  switch(kind){
  case 'sales': {const date=toDate(get('Ngày')), off=num(get('Doanh thu offline')), online=num(get('Doanh thu Online')), bills=num(get('Tổng số bill'));if(!date||!shop||off==null||online==null||bills==null)return null;return {...o,date,value:off+online,online,bills,open:toDate(get('Ngày khai trương'))};}
  case 'industry': {const date=toDate(get('Ngày xuất')),group=text(get('Ngành hàng BHX')),value=num(get('Doanh thu'));return date&&shop&&group&&value!=null?{...o,date,group,value}:null;}
- case 'model': {const sold=num(get('Tổng số lượng')),value=num(get('Tổng doanh thu'));return shop&&model&&sold!=null?{...o,model,label,unit:text(get('Đơn vị')),group:text(get('Ngành hàng - Phân tích','Ngành hàng')),ind:text(get('Ngành hàng')),sold,value,fileDate}:null;}
- case 'stock': {const stock=num(get('Tồn kho siêu thị'));return shop&&model&&stock!=null?{...o,model,label,unit:text(get('Đơn vị')),group:text(get('Ngành hàng - Phân tích','Ngành hàng'))||text(get('Ngành hàng')),stock,inbound:num(get('Số lượng đang đi đường')),fileDate,barcode:[text(get('Mã sản phẩm')),text(get('Mã sản phẩm cơ sở'))].filter(Boolean)}:null;}
- case 'waste': {const date=toDate(get('Ngày hủy')),value=num(get('Thành tiền','Giá trị hủy','Tiền hủy')),barcode=text(get('Mã sản phẩm'));return shop&&date&&value!=null?{...o,date,value,barcode,label,unit:text(get('ĐVT','Đơn vị')),count:num(get('SL Hủy','Số lượng hủy')),group:text(get('Ngành hàng','Nhóm Fresh'))}:null;}
+ case 'model': {const sold=num(get('Tổng số lượng')),value=num(get('Tổng doanh thu'));return shop&&model&&sold!=null?{...o,model,label,unit:text(get('Đơn vị')),group:text(get('Ngành hàng - Phân tích','Ngành hàng')),ind:text(get('Ngành hàng')),subgroup:text(get('Nhóm hàng')),sold,value,fileDate}:null;}
+ case 'stock': {const stock=num(get('Tồn kho siêu thị'));return shop&&model&&stock!=null?{...o,model,label,unit:text(get('Đơn vị')),group:text(get('Ngành hàng - Phân tích','Ngành hàng'))||text(get('Ngành hàng')),ind:text(get('Ngành hàng')),subgroup:text(get('Nhóm hàng')),stock,inbound:num(get('Số lượng đang đi đường')),fileDate,barcode:[text(get('Mã sản phẩm')),text(get('Mã sản phẩm cơ sở'))].filter(Boolean)}:null;}
+ case 'waste': {const date=toDate(get('Ngày hủy')),at=text(get('Ngày hủy')).match(/\s(\d{1,2}):\d{2}/)?.[1],value=num(get('Thành tiền','Giá trị hủy','Tiền hủy')),barcode=text(get('Mã sản phẩm'));return shop&&date&&value!=null?{...o,date,value,barcode,label,unit:text(get('ĐVT','Đơn vị')),count:num(get('SL Hủy','Số lượng hủy')),hour:at==null?null:+at,who:text(get('Người hủy')),group:text(get('Ngành hàng','Nhóm Fresh'))}:null;}
  case 'shrinkDetail': {
   const applied=toDate(get('Ngày áp dụng')),date=applied||toDate(get('Ngày hệ thống yêu cầu'))||toDate(get('Ngày cập nhật'));
   const value=num(get('Số tiền chênh lệch')),stock=num(get('SL tồn kho')),counted=num(get('SL kiểm đếm')),count=num(get('SL chênh lệch'));
-  return shop&&date&&value!=null&&stock!=null&&counted!=null?{...o,date,applied:!!applied,value,model,label,barcode:text(get('Mã sản phẩm')),unit:text(get('ĐVT','Đơn vị')),group:text(get('Ngành hàng')),subgroup:text(get('Nhóm hàng')),stock,counted,count:count??(stock-counted),status:text(get('Trạng thái')),recoverable:num(get('Tổng giá trị MMKK tính truy thu')),note:'',detailed:true}:null;
+  return shop&&date&&value!=null&&stock!=null&&counted!=null?{...o,date,applied:!!applied,value,model,label,barcode:text(get('Mã sản phẩm')),unit:text(get('ĐVT','Đơn vị')),group:text(get('Ngành hàng')),subgroup:text(get('Nhóm hàng')),stock,counted,count:count??(stock-counted),status:text(get('Trạng thái')),recoverable:num(get('Tổng giá trị MMKK tính truy thu')),func:text(get('Tạo từ chức năng')),note:text(get('Ghi chú')),detailed:true}:null;
  }
- case 'clearStock': case 'shrink': {const date=toDate(get('Ngày tạo','Ngày kiểm kê','Ngày kiểm','Ngày')),value=num(get('Giá trị chênh lệch','Giá trị mất mát','Tiền mất mát','Thành tiền mất mát','Giá trị chênh lệch kiểm kê'));return shop&&date&&value!=null?{...o,date,value,model,label,barcode:text(get('Mã sản phẩm')),unit:text(get('Đơn vị')),group:text(get('Ngành hàng','Nhóm hàng')),count:num(get('Số lượng chênh lệch','Số lượng mất mát')),note:text(get('Ghi chú'))}:null;}
+ case 'clearStock': case 'shrink': {const date=toDate(get('Ngày tạo','Ngày kiểm kê','Ngày kiểm','Ngày')),value=num(get('Giá trị chênh lệch','Giá trị mất mát','Tiền mất mát','Thành tiền mất mát','Giá trị chênh lệch kiểm kê'));return shop&&date&&value!=null?{...o,date,value,model,label,barcode:text(get('Mã sản phẩm')),unit:text(get('Đơn vị')),group:text(get('Ngành hàng','Nhóm hàng')),subgroup:text(get('Nhóm hàng')),count:num(get('Số lượng chênh lệch','Số lượng mất mát')),note:text(get('Ghi chú'))}:null;}
  case 'fresh': {const month=period(get('Tháng')),group=text(get('Ngành hàng')),value=num(get('DT FRESH tính giá vốn')),profit=num(get('LN lũy kế'));return shop&&month&&group&&value!=null&&profit!=null?{...o,month,group,code:text(get('Mã ngành hàng')),value,profit,cost:num(get('Giá vốn cơ bản lũy kế đến ngày hôm qua')),qtyIn:num(get('SL thực nhập hôm nay')),costToday:num(get('Giá vốn cơ bản hôm nay')),benchmark:num(get('LN TB 3 tháng trước')),fileDate}:null;}
  case 'target': {const month=period(get('Tháng','Kỳ')),value=num(get('Target tháng','Target giao','Target'));return shop&&month&&value>0?{...o,month,value}:null;}
  case 'promo': {const campaign=text(get('Tên chương trình','Chương trình KM'));return model&&campaign?{model,campaign}:null;}
@@ -245,14 +276,14 @@ function freshParts(raw,name,path){
  }
  return null;
 }
-async function readWorkbook(ab,name){
+async function readWorkbook(ab,name,keep){
  const z=await openZip(ab);
  if(!z.names.includes('xl/workbook.xml'))throw Error('Tệp này không phải bảng Excel .xlsx.');
  const sharedXml=await z.read('xl/sharedStrings.xml');
  const shared=[...sharedXml.matchAll(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g)].map(x=>onlyText(x[1]));
  const found=[];
  for(const path of z.names.filter(x=>/^xl\/worksheets\/sheet\d+\.xml$/.test(x)).slice(0,14)){
-  const raw=parseSheet(await z.read(path),shared);
+  const raw=z.size(path)>30*1024*1024?await parseSheetStream(z.stream(path),shared,keep):parseSheet(await z.read(path),shared);
   const snap=freshParts(raw,name,path);if(snap?.records.length){found.push(snap);continue;}
   for(let i=0;i<Math.min(raw.length,12);i++){
    const g=new Map(raw[i].map(norm).map((h,j)=>[h,j]).filter(x=>x?.[0]));
@@ -267,15 +298,21 @@ async function readWorkbook(ab,name){
  if(!found.length)throw Error('Không nhận ra cột báo cáo hoặc file không có dòng hợp lệ.');
  return found;
 }
+const BIG=8*1024*1024;
 async function readBatch(files,options={}){
  if(!files.length||files.length>20)throw Error('Chọn từ 1 đến 20 file Excel .xlsx.');
- const results=await Promise.all(files.map(async f=>{
+ const one=async(f,keep)=>{
   try{
-   if(!/\.xlsx$/i.test(f.name)||f.size>12*1024*1024)throw Error('Chỉ nhận .xlsx tối đa 12 MB mỗi file.');
-   return {name:f.name,parts:await readWorkbook(await f.arrayBuffer(),f.name)};
+   if(!/\.xlsx$/i.test(f.name)||f.size>60*1024*1024)throw Error('Chỉ nhận .xlsx tối đa 60 MB mỗi file.');
+   return {name:f.name,parts:await readWorkbook(await f.arrayBuffer(),f.name,keep)};
   }catch(e){return {name:f.name,error:e.message};}
- }));
- return build(results,options);
+ };
+ const small=await Promise.all(files.filter(f=>f.size<=BIG).map(f=>one(f)));
+ // File lớn (hủy hàng toàn quốc…) đọc sau, chỉ giữ dòng của các shop có trong file doanh thu.
+ const ids=new Set(small.flatMap(r=>(r.parts||[]).filter(p=>p.type==='sales').flatMap(p=>p.records.map(x=>x.shop))));
+ const keep=ids.size?row=>{for(let i=0;i<4;i++)if(ids.has(id(row[i])))return true;return false;}:null;
+ const big=[];for(const f of files.filter(f=>f.size>BIG)){options.onProgress?.('Đang lọc file lớn '+f.name+' theo '+ids.size+' siêu thị…');big.push(await one(f,keep));}
+ return build([...small,...big],options);
 }
 const sourceOrder=Object.keys(kinds);
 const skinny=(r,keys)=>keys.map(k=>r[k]??'').join('|');
@@ -401,7 +438,7 @@ const FE_ORDER=g=>{const n=norm(g);return n.startsWith('thit')?1:n.startsWith('t
 const SNAP_GROUPS=['Cá / Hải sản','Thịt','Trứng','Rau','Trái cây nhập khẩu','Trái cây tập trung'];
 
 let src=null, shop='', view='tq';
-const TABS=[['tq','Doanh thu'],['nh','Ngành hàng'],['fr','Fresh lãi/lỗ'],['fq','Fresh nhập hàng'],['sp','Sản phẩm'],['kk','Kiểm kê'],['nap','Nạp dữ liệu']];
+const TABS=[['tq','Doanh thu'],['nh','Ngành hàng'],['fr','Fresh lãi/lỗ'],['hy','Hủy & clear tồn'],['fq','Fresh nhập hàng'],['sp','Sản phẩm'],['kk','Kiểm kê'],['nap','Nạp dữ liệu']];
 function showTab(v){view=v;document.querySelectorAll('#app [data-t]').forEach(x=>x.hidden=x.dataset.t!=='always'&&x.dataset.t!==v);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));window.scrollTo(0,0);}
 const DB={name:'bhx-dieu-hanh-v1',store:'s',key:'current'};
 function idb(){return new Promise((ok,no)=>{const q=indexedDB.open(DB.name,1);q.onupgradeneeded=()=>q.result.createObjectStore(DB.store);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
@@ -501,10 +538,158 @@ function compute(S,shopId){
  const shr=S.shrink.filter(inShop);
  const short=shr.filter(r=>r.value>0).sort((a,b)=>b.value-a.value);
  const shrinkBy=shops.filter(s=>!shopId||s.id===shopId).map(s=>{const rs=shr.filter(r=>r.shop===s.id);return {name:s.name,thieu:sum(rs.filter(r=>r.value>0).map(r=>r.value)),thua:-sum(rs.filter(r=>r.value<0).map(r=>r.value))};});
- return {fe,shops,per,view,tot,end,ym,pym,n,monthDays,pm,daily,indRows,indTot,freshLK,lg,lgGroups,lgCell,snapShops:[...new Set(snap.map(r=>r.shop))],fsku,models,short,shrinkBy,hasWaste:S.waste.length>0};
+ const loss=computeLoss(S,shops,shopId,ym,end,n);
+ return {loss,fe,shops,per,view,tot,end,ym,pym,n,monthDays,pm,daily,indRows,indTot,freshLK,lg,lgGroups,lgCell,snapShops:[...new Set(snap.map(r=>r.shop))],fsku,models,short,shrinkBy,hasWaste:S.waste.length>0};
+}
+
+/* ---------- Hủy hàng, clear tồn, cân tồn hàng tươi ---------- */
+const LOSS_GROUPS=['Thịt','Cá / Hải sản','Rau lá','Củ quả','Trái cây','Trứng'];
+function lossGroup(ind,sub,label){
+ const f=freshFamily(ind);
+ if(f==='Rau'){const n=norm(sub);return !n?'Rau (chưa tách)':n==='rau cl'?'Rau lá':'Củ quả';}
+ if(f)return f;
+ const n=norm(ind);if(n&&!/^(ca|thuy|thit|rau|trai|trung)/.test(n))return '';
+ const t=norm(label);
+ if(/^(ca |tom |muc |bach tuoc |ngheu |hen |so |oc |cua |ghe |luon |ech |hau |thit so|thit oc|thit hen|rau muc|bao tu ca|co ca|duoi ca|cha ca)/.test(t))return 'Cá / Hải sản';
+ if(/^(thit |suon |ba roi|xuong |chan gio|dui |uc ga|canh ga|ga |vit |bo |heo |nem |gio song|cot let|nac |long |me ga|tim ga|da mo|chan ga|moc )/.test(t))return 'Thịt';
+ return '';
+}
+const isCan=r=>/can ton/.test(norm(r.func));
+function computeLoss(S,shops,shopId,ym,end,n){
+ const inShop=r=>(!shopId||r.shop===shopId)&&r.date&&r.date.startsWith(ym)&&r.date<=end;
+ // mã vạch -> nhóm (lấy từ file tồn; bỏ mã bị trùng nhóm khác nhau)
+ const bar=new Map();
+ for(const x of S.stock)for(const c of (x.barcode||[])){const g=lossGroup(x.ind||x.group,x.subgroup,x.label);if(!bar.has(c))bar.set(c,g);else if(bar.get(c)!==g)bar.set(c,null);}
+ const tool=S.waste.filter(inShop).map(r=>{const b=bar.get(r.barcode);return {...r,lg:b||lossGroup('',r.subgroup,r.label)};}).filter(r=>r.lg);
+ const clear=(S.clearStock||[]).filter(inShop).map(r=>({...r,lg:lossGroup(r.group,r.subgroup,r.label)})).filter(r=>r.lg);
+ const can=(S.shrink||[]).filter(r=>inShop(r)&&isCan(r)).map(r=>({...r,lg:lossGroup(r.group,r.subgroup,r.label)})).filter(r=>r.lg);
+ const dt=S.model.filter(r=>!shopId||r.shop===shopId).map(r=>({...r,lg:lossGroup(r.ind||r.group,r.subgroup,r.label)})).filter(r=>r.lg);
+ const groups=[...LOSS_GROUPS,...new Set([...tool,...clear,...can].map(r=>r.lg).filter(g=>!LOSS_GROUPS.includes(g)))];
+ const view=shops.filter(s=>!shopId||s.id===shopId);
+ const cell=(sid,g)=>{const f=r=>(!sid||r.shop===sid)&&(!g||r.lg===g);
+  const t=sum(tool.filter(f).map(r=>r.value)),cl=clear.filter(f),cn=can.filter(f);
+  const c=sum(cl.map(r=>r.value)),k=sum(cn.map(r=>r.value)),d=sum(dt.filter(f).map(r=>r.value));
+  const total=t+c+k;return {tool:t,clear:c,clearPos:sum(cl.filter(r=>r.value>0).map(r=>r.value)),can:k,canPos:sum(cn.filter(r=>r.value>0).map(r=>r.value)),total,dt:d,rate:d>0?total/d:null};};
+ const M={};for(const s of view){M[s.id]={};for(const g of groups)M[s.id][g]=cell(s.id,g);M[s.id]._all=cell(s.id,'');}
+ const G={};for(const g of groups)G[g]=cell('',g);const all=cell('','');
+ const days=new Set();for(let d=1;d<=n;d++)days.add(ym+'-'+String(d).padStart(2,'0'));
+ const anyClear=new Set((S.clearStock||[]).filter(r=>r.date&&r.date.startsWith(ym)&&r.date<=end).map(r=>r.date));
+ const sysMiss=(S.clearStock||[]).length?[...days].filter(d=>!anyClear.has(d)):[];
+ const dset=(rows,sid,pred=()=>true)=>new Set(rows.filter(r=>r.shop===sid&&pred(r)).map(r=>r.date));
+ const proc=view.map(s=>{
+  const m=M[s.id],th=m['Thịt'],ca=m['Cá / Hải sản'],tc=m['Trái cây'],rl=m['Rau lá'];
+  const thOut=Math.max(0,th.can)+Math.max(0,th.clear), caOut=Math.max(0,ca.can)+Math.max(0,ca.clear);
+  const thShare=th.tool+thOut>0?th.tool/(th.tool+thOut):null, caShare=ca.tool+caOut>0?ca.tool/(ca.tool+caOut):null;
+  const toolDays=dset(tool,s.id,r=>r.lg==='Thịt'||r.lg==='Cá / Hải sản').size;
+  const rcqDays=dset(clear,s.id,r=>r.lg==='Rau lá'||r.lg==='Củ quả'||r.lg==='Trái cây').size;
+  const canDays=[...dset(can,s.id)].sort();
+  const rlDays=dset(clear,s.id,r=>r.lg==='Rau lá'),missRcq=[...days].filter(d=>!sysMiss.includes(d)&&!rlDays.has(d));
+  const flags=[];
+  if(thShare!=null&&thShare<0.5)flags.push('Thịt: '+pc(1-thShare)+' thất thoát không qua tool hủy (dồn vào cân tồn)');
+  if(caShare!=null&&caShare<0.5)flags.push('Cá: '+pc(1-caShare)+' thất thoát không qua tool hủy');
+  if(toolDays<n*0.7)flags.push('Chỉ '+toolDays+'/'+n+' ngày có hủy thịt cá qua tool');
+  if(missRcq.length>=2)flags.push(missRcq.length+' ngày không clear tồn rau lá ('+missRcq.map(dm).join(', ')+')');
+  return {...s,thShare,caShare,toolDays,rcqDays,canDays,missRcq,flags,ok:thShare!=null&&thShare>=0.7&&toolDays>=n*0.8&&missRcq.length<2};
+ });
+ // mặt hàng
+ const agg=(rows,key)=>{const g=new Map();for(const r of rows){const k=key(r);const x=g.get(k)||{shop:r.shop,label:r.label,lg:r.lg,unit:r.unit,model:r.model,value:0,count:0,n:0,days:new Set()};x.value+=r.value;x.count+=(+r.count||0);x.n++;x.days.add(r.date);g.set(k,x);}return [...g.values()];};
+ const sold=new Map();for(const r of S.model)sold.set(r.shop+'|'+r.model,(sold.get(r.shop+'|'+r.model)||0)+(+r.sold||0));
+ const toolItems=agg(tool,r=>r.shop+'|'+r.label).sort((a,b)=>b.value-a.value);
+ const clearItems=agg(clear,r=>r.shop+'|'+(r.model||r.label)).map(x=>({...x,sold:sold.get(x.shop+'|'+x.model)??null})).map(x=>({...x,ratio:x.sold>0?x.count/x.sold:null})).sort((a,b)=>b.value-a.value);
+ const canItems=agg(can,r=>r.shop+'|'+(r.model||r.label)).sort((a,b)=>b.value-a.value);
+ const daily=view.map(s=>({...s,d:[...days].map(d=>{const v=clear.filter(r=>r.shop===s.id&&r.date===d&&(r.lg==='Rau lá'||r.lg==='Củ quả'||r.lg==='Trái cây'));return v.length?sum(v.map(r=>r.value)):null;})}));
+ return {sysMiss,groups,M,G,all,proc,toolItems,clearItems,canItems,daily,days:[...days],view,has:{tool:S.waste.length>0,clear:(S.clearStock||[]).length>0,can:can.length>0||(S.shrink||[]).some(isCan),sub:S.model.some(r=>r.subgroup)},tool,clear,can};
 }
 
 /* ---------- Giao diện ---------- */
+const LOSS_T={high:0.2,warn:0.1};
+const rateCls=v=>v==null?'muted':v>=LOSS_T.high?'neg':v>=LOSS_T.warn?'warn':'pos';
+function lossConclusions(R){
+ const L=R.loss,out=[],a=L.all;if(!a.total&&!a.dt)return out;
+ out.push('<b>Thất thoát Fresh</b> 01–'+dm(R.end)+': <b class="neg">'+tr(a.total)+'</b> = '+pc(a.rate)+' DT Fresh ('+tr(a.dt)+'). Gồm hủy qua tool '+tr(a.tool)+', clear tồn '+tr(a.clear)+', cân tồn hàng tươi '+tr(a.can)+'.');
+ const gs=L.groups.filter(g=>L.G[g].rate!=null&&L.G[g].total>0).sort((x,y)=>L.G[y].rate-L.G[x].rate).slice(0,3);
+ if(gs.length)out.push('Nhóm thất thoát cao nhất (trên DT nhóm): '+gs.map(g=>{const w=L.view.map(s=>({s,x:L.M[s.id][g]})).filter(o=>o.x.rate!=null).sort((p,q)=>q.x.rate-p.x.rate)[0];return '<b>'+g+'</b> <span class="'+rateCls(L.G[g].rate)+'">'+pc(L.G[g].rate)+'</span>'+(w&&L.view.length>1?' (cao nhất '+esc(w.s.name)+' '+pc(w.x.rate)+')':'');}).join('; ')+'.');
+ const bad=L.proc.filter(p=>p.flags.length);
+ if(bad.length)out.push('<b>Chưa đúng quy trình hủy</b>: '+bad.map(p=>'<b>'+esc(p.name)+'</b> ('+esc(p.flags[0])+')').join('; ')+'.');
+ const tc=L.G['Trái cây'];if(tc&&tc.canPos>0)out.push('<b>Trái cây</b>: '+(tc.tool?'hủy qua tool '+tr(tc.tool)+', ':'không shop nào hủy qua tool; ')+'thiếu khi cân tồn '+tr(tc.canPos)+' ('+pc(tc.dt?tc.canPos/tc.dt:null)+' DT trái cây). Cao nhất: '+L.view.map(s=>({s,x:L.M[s.id]['Trái cây']})).sort((p,q)=>q.x.canPos-p.x.canPos).slice(0,2).map(o=>'<b>'+esc(o.s.name)+'</b> '+tr(o.x.canPos)).join(', ')+'. Hàng hư nên hủy qua tool để biết mã nào hỏng.');
+ const good=L.proc.filter(p=>p.ok);if(good.length)out.push('Hủy qua tool đều đặn: '+good.map(p=>'<b>'+esc(p.name)+'</b>').join(', ')+'.');
+ const over=L.clearItems.filter(x=>x.lg==='Rau lá'&&x.ratio!=null&&x.ratio>=0.5&&x.value>=100000);
+ if(over.length)out.push('<b>Rau lá đặt dư</b>: '+over.length+' mã clear tồn từ 50% lượng bán trở lên, ví dụ '+over.slice(0,3).map(x=>esc(x.label)+' ('+esc(shopName(R,x.shop))+': clear '+VN.format(x.count)+' / bán '+VN.format(x.sold)+')').join(', ')+'. Cân nhắc giảm số lượng đặt.');
+ return out;
+}
+const shopName=(R,id)=>shortName(R.shops.find(s=>s.id===id)?.name||id);
+function lossCell(x,link){
+ if(!x||(!x.total&&!x.dt))return '<span class="muted">—</span>';
+ const t0=v=>Math.abs(v)<500?'0':tr(v);
+ const inner='<b class="'+rateCls(x.rate)+'">'+(x.rate==null?tr(x.total):pc(x.rate))+'</b><small class="sub">'+t0(x.total)+' / DT '+tr(x.dt)+'</small><small class="sub">tool '+t0(x.tool)+' · clear '+t0(x.clear)+' · cân '+t0(x.can)+'</small>';
+ return link?'<a class="dl" data-d="loss:'+link+'">'+inner+'</a>':inner;
+}
+function renderLoss(R){
+ const L=R.loss;if(!L.has.tool&&!L.has.clear&&!L.has.can)return '<section data-t="hy" class="card"><h2>Hủy hàng và clear tồn</h2><p class="muted">Chưa có dữ liệu. Nạp thêm file hủy hàng (ReportProductDivisionLoss), Báo Cáo Chênh Lệch Do Clear Tồn Cuối Ngày và Kiểm Kê Chi Tiết.</p></section>';
+ const a=L.all;let h='';
+ h+='<section data-t="hy" class="card hero"><h2>Hủy hàng, clear tồn, cân tồn: kết luận</h2><ol class="concl">'+lossConclusions(R).map(x=>'<li>'+x+'</li>').join('')+'</ol>'+
+  '<div class="kpis">'+kpi('Thất thoát Fresh LK','<span class="neg">'+tr(a.total)+'</span>',pc(a.rate)+' DT Fresh')+kpi('Hủy qua tool',tr(a.tool),pc(a.total?a.tool/a.total:null)+' tổng thất thoát')+kpi('Clear tồn cuối ngày',tr(a.clear),pc(a.total?a.clear/a.total:null)+' tổng thất thoát')+kpi('Cân tồn hàng tươi',tr(a.can),pc(a.total?a.can/a.total:null)+' tổng (kiểm kê tuần)')+'</div>'+
+  '<p class="note">Quy trình: thịt hủy qua tool (để tối đa 2 ngày), cá hủy qua tool trong ngày; rau lá cân tồn về 0 (clear tồn hằng ngày); trái cây hư hỏng thường không lên tool nên lộ ra ở cân tồn hàng tươi. Shop làm đúng thì phần lớn thất thoát thịt cá nằm ở cột tool; shop dồn vào cân tồn/kiểm kê thì cột cân lớn.</p></section>';
+ // bảng nhóm × shop
+ const groups=L.groups.filter(g=>Math.abs(L.G[g].tool)+Math.abs(L.G[g].clear)+Math.abs(L.G[g].can)>0);
+ h+='<section data-t="hy" class="card"><h2>Tỷ lệ thất thoát theo nhóm (trên doanh thu nhóm)</h2>'+
+  tbl(['Nhóm \\ Siêu thị'].concat(L.view.map(s=>esc(s.name)),L.view.length>1?['Khu vực']:[]),groups.map(g=>['<b>'+g+'</b>'].concat(L.view.map(s=>lossCell(L.M[s.id][g],s.id+'|'+g)),L.view.length>1?[lossCell(L.G[g],'|'+g)]:[])).concat([['<b>Tổng Fresh</b>'].concat(L.view.map(s=>lossCell(L.M[s.id]._all,s.id+'|')),L.view.length>1?[lossCell(a,'|')]:[])]))+
+  '<p class="note">Số lớn: thất thoát ÷ doanh thu nhóm (DT theo Model, chưa VAT). Màu: đỏ từ '+pc(LOSS_T.high)+', cam từ '+pc(LOSS_T.warn)+' (ngưỡng dashboard đặt để rà soát). Thất thoát = hủy qua tool + clear tồn + cân tồn hàng tươi (giá trị ròng theo từng file; clear/cân âm là tồn thực lớn hơn sổ). Rau lá = nhóm "Rau CL"; củ quả gồm củ quả, nấm, rau củ dài ngày. Bấm vào ô để xem từng mặt hàng.</p></section>';
+ // quy trình
+ h+='<section data-t="hy" class="card"><h2>Siêu thị có hủy đúng quy trình không?</h2>'+
+  tbl(['Siêu thị','Thịt: tool / cân tồn','Cá: tool / clear+cân','Ngày có hủy tool','Ngày clear rau','Ngày cân tồn tươi','Trái cây: tool / cân tồn','Nhận xét'],L.proc.map(p=>{const m=L.M[p.id],th=m['Thịt'],ca=m['Cá / Hải sản'],tc=m['Trái cây'];
+   return ['<b>'+esc(p.name)+'</b>',tr(th.tool)+' / '+tr(Math.max(0,th.can)+Math.max(0,th.clear))+'<small class="sub">qua tool <b class="'+(p.thShare==null?'':p.thShare>=0.7?'pos':p.thShare>=0.5?'warn':'neg')+'">'+pc(p.thShare)+'</b></small>',tr(ca.tool)+' / '+tr(Math.max(0,ca.clear)+Math.max(0,ca.can))+'<small class="sub">qua tool <b class="'+(p.caShare==null?'':p.caShare>=0.7?'pos':p.caShare>=0.5?'warn':'neg')+'">'+pc(p.caShare)+'</b></small>','<span class="'+(p.toolDays>=R.n*0.8?'pos':'neg')+'">'+p.toolDays+'/'+R.n+'</span>','<span class="'+(p.missRcq.length<2?'pos':'neg')+'">'+(R.n-L.sysMiss.length-p.missRcq.length)+'/'+(R.n-L.sysMiss.length)+'</span>'+(p.missRcq.length?'<small class="sub">thiếu '+p.missRcq.map(dm).join(', ')+'</small>':''),p.canDays.length+' ngày<small class="sub">'+p.canDays.map(dm).join(', ')+'</small>',tr(tc.tool)+' / '+tr(tc.canPos),p.flags.length?'<span class="neg" style="display:block;white-space:normal;min-width:230px">'+p.flags.map(esc).join('<br>')+'</span>':p.ok?'<span class="pos">Đúng quy trình</span>':'<span class="warn">Tạm ổn, theo dõi</span>'];}))+
+  '<p class="note">"Qua tool" = hủy qua tool ÷ (hủy qua tool + phần thiếu ở clear tồn/cân tồn). Từ 70% trở lên coi là làm đúng; dưới 50% là đang dồn hao hụt vào cân tồn/kiểm kê. Ngày có hủy tool chỉ tính thịt và cá.'+(L.sysMiss.length?' Ngày '+L.sysMiss.map(dm).join(', ')+' cả khu vực không có dòng clear tồn nào (có thể file thiếu ngày hoặc hệ thống không chạy), nên không tính lỗi cho shop.':'')+'</p></section>';
+ // clear tồn RCQ
+ const rcq=['Rau lá','Củ quả','Trái cây','Cá / Hải sản'];
+ h+='<section data-t="hy" class="card"><h2>Clear tồn cuối ngày: rau củ quả và cá</h2>'+
+  tbl(['Siêu thị'].concat(rcq.map(g=>g+'<small class="sub">clear / % DT</small>'),['Clear 14 ngày không nhập/xuất']),L.view.map(s=>['<b>'+esc(s.name)+'</b>'].concat(rcq.map(g=>{const x=L.M[s.id][g];return x.clear?'<a class="dl" data-d="loss:'+s.id+'|'+g+'">'+c(-x.clear,v=>tr(-v))+'</a><small class="sub">'+pc(x.dt?x.clear/x.dt:null)+' DT · ròng</small>':'<span class="muted">0</span>';}),[tr(sum(L.clear.filter(r=>r.shop===s.id&&/14 ngay/.test(norm(r.note))).map(r=>r.value)))])))+
+  '<h3>Mặt hàng clear nhiều so với lượng bán (rau củ quả)</h3>'+
+  tbl(['Mặt hàng','Siêu thị','SL clear','SL bán','Clear / bán','Giá trị clear','Số ngày clear'],L.clearItems.filter(x=>x.lg!=='Cá / Hải sản'&&x.value>0).slice(0,20).map(x=>['<b>'+esc(x.label)+'</b><small class="sub">'+x.lg+'</small>',esc(shopName(R,x.shop)),VN2.format(x.count)+' '+esc(x.unit||''),x.sold==null?'—':VN2.format(x.sold),x.ratio==null?'—':'<b class="'+(x.ratio>=1?'neg':x.ratio>=0.5?'warn':'')+'">'+pc(x.ratio)+'</b>',dong(x.value),x.days.size+'/'+R.n]))+
+  '<h3>Clear tồn rau củ quả theo ngày (nghìn đồng)</h3>'+
+  tbl(['Siêu thị'].concat(L.days.map(dm)),L.daily.map(s=>['<b>'+esc(s.name)+'</b>'].concat(s.d.map(v=>v==null?'<span class="neg">trống</span>':'<span class="'+(v<0?'pos':'')+'">'+VN.format(v/1e3)+'</span>'))))+
+  '<p class="note">Clear tồn tính theo giá trị trong file (giá bán chưa VAT). "Clear / bán" ≥ 50% là đặt dư; ≥ 100% là clear nhiều hơn bán. Ô "trống" là ngày shop không có dòng clear tồn rau củ quả: kiểm tra shop có cân tồn về 0 hôm đó không. Số âm (xanh) là tồn thực lớn hơn sổ.</p></section>';
+ // hủy qua tool
+ h+='<section data-t="hy" class="card"><h2>Hủy hàng qua tool: mặt hàng hủy nhiều</h2>'+
+  tbl(['Mặt hàng','Nhóm','Siêu thị','SL hủy','Tiền hủy','Số lần / số ngày'],L.toolItems.slice(0,20).map(x=>['<b>'+esc(x.label)+'</b>',x.lg,esc(shopName(R,x.shop)),VN2.format(x.count)+' '+esc(x.unit||''),'<span class="neg">'+dong(x.value)+'</span>',x.n+' / '+x.days.size]))+
+  '<h3>Cân tồn hàng tươi: mặt hàng thiếu nhiều</h3>'+
+  tbl(['Mặt hàng','Nhóm','Siêu thị','SL thiếu','Tiền thiếu','Số lần'],L.canItems.filter(x=>x.value>0).slice(0,15).map(x=>['<b>'+esc(x.label)+'</b>',x.lg,esc(shopName(R,x.shop)),VN2.format(x.count),'<span class="neg">'+dong(x.value)+'</span>',x.n]))+
+  '<p class="note">Nguồn hủy: file ReportProductDivisionLoss (lý do "Tool hủy hàng"), chỉ lấy các shop trong khu vực. Nhóm hàng ghép theo mã sản phẩm với file tồn. Cân tồn lấy từ Kiểm Kê Chi Tiết, chức năng "Kiểm cân tồn hàng tươi".</p></section>';
+ return h;
+}
+function detailLoss(R,sid,g){
+ const L=R.loss,f=r=>(!sid||r.shop===sid)&&(!g||r.lg===g);
+ const x=sid?(g?L.M[sid][g]:L.M[sid]._all):(g?L.G[g]:L.all);
+ const it=(rows)=>{const m=new Map();for(const r of rows){const k=r.shop+'|'+r.label;const o=m.get(k)||{shop:r.shop,label:r.label,unit:r.unit,lg:r.lg,value:0,count:0,n:0};o.value+=r.value;o.count+=(+r.count||0);o.n++;m.set(k,o);}return [...m.values()].sort((a,b)=>b.value-a.value);};
+ const row=o=>['<b>'+esc(o.label)+'</b><small class="sub">'+o.lg+'</small>',esc(shopName(R,o.shop)),VN2.format(o.count)+' '+esc(o.unit||''),c(-o.value,v=>dong(-v)),o.n];
+ const head=['Mặt hàng','Siêu thị','SL','Giá trị','Số dòng'];
+ openDetail('Thất thoát · '+(g||'Tổng Fresh')+' · '+(sid?shopName(R,sid):'cả khu vực'),
+  '<div class="kpis">'+kpi('Tỷ lệ trên DT','<span class="'+rateCls(x.rate)+'">'+pc(x.rate)+'</span>','DT '+tr(x.dt))+kpi('Hủy qua tool',tr(x.tool),'')+kpi('Clear tồn',tr(x.clear),'')+kpi('Cân tồn hàng tươi',tr(x.can),'')+'</div>'+
+  '<h3>Hủy qua tool</h3>'+tbl(head,it(L.tool.filter(f)).slice(0,40).map(row))+
+  '<h3>Clear tồn cuối ngày</h3>'+tbl(head,it(L.clear.filter(f)).slice(0,40).map(row))+
+  '<h3>Cân tồn hàng tươi</h3>'+tbl(head,it(L.can.filter(f)).slice(0,40).map(row))+
+  '<p class="note">Giá trị đỏ là thất thoát; xanh là tồn thực lớn hơn sổ (ghi tăng).</p>');
+}
+/* ---------- Giá nhập và giá bán Fresh (thịt, cá, trái cây) ---------- */
+function renderMargin(R){
+ const fam=g=>{const f=freshFamily(g);return f==='Cá / Hải sản'||f==='Thịt'||f==='Trái cây'?f:'';};
+ const rows=R.fsku.filter(r=>fam(r.group)&&r.buyLK>0&&r.priceLK>0).map(r=>({...r,fam:fam(r.group),m:(r.priceLK-r.buyLK)/r.priceLK,unitOdd:r.sellLK!=null&&r.sellLK>1.5}));
+ if(!rows.length)return '';
+ const FAMS=['Thịt','Cá / Hải sản','Trái cây'];
+ const med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:null;};
+ const fe=R.fe;const feOf=k=>fe?fe.byGroup.filter(x=>freshFamily(x.group)===k):[];
+ let h='<section data-t="fr" class="card"><h2>Giá nhập và giá bán: thịt, cá, trái cây</h2><div class="kpis">'+FAMS.map(k=>{const rs=rows.filter(r=>r.fam===k&&!r.unitOdd),g=feOf(k),dt=sum(g.map(x=>x.dt)),cost=sum(g.map(x=>x.cost)),ln=sum(g.map(x=>x.ln));
+   return kpi(k,g.length?'<span class="'+cls(ln)+'">'+trs(ln)+'</span>':pc(med(rs.map(r=>r.m))),(g.length?'DT/giá vốn '+pc(cost?dt/cost:null)+' · ':'')+'biên giá TB '+pc(med(rs.map(r=>r.m)))+' · '+rs.filter(r=>r.m<0).length+' mã bán dưới giá nhập');}).join('')+'</div>'+
+  tbl(['Nhóm \\ Siêu thị'].concat(R.shops.filter(s=>!shop||s.id===shop).map(s=>esc(s.name))),FAMS.map(k=>['<b>'+k+'</b>'].concat(R.shops.filter(s=>!shop||s.id===shop).map(s=>{const rs=rows.filter(r=>r.fam===k&&r.shop===s.id&&!r.unitOdd);const v=med(rs.map(r=>r.m));return rs.length?'<b class="'+(v<0.1?'neg':v<0.2?'warn':'pos')+'">'+pc(v)+'</b><small class="sub">'+rs.filter(r=>r.m<0).length+'/'+rs.length+' mã dưới giá nhập</small>':'<span class="muted">—</span>';}))))+
+  '<h3>Bán dưới giá nhập (giá bán TB lũy kế &lt; giá mua TB lũy kế)</h3>'+
+  tbl(['Mặt hàng','Siêu thị','Giá mua','Giá bán','Chênh / đơn vị','% bán được','LG lũy kế'],rows.filter(r=>r.m<0&&!r.unitOdd).sort((a,b)=>a.profit-b.profit).slice(0,25).map(r=>['<b>'+esc(r.label)+'</b><small class="sub">'+esc(r.group)+'</small>',esc(r.shopName),dong(r.buyLK),dong(r.priceLK),'<span class="neg">'+dongs(r.priceLK-r.buyLK)+' ('+pcs(r.m)+')</span>',pc(r.sellLK),c(r.profit,dongs)]))+
+  '<h3>Biên mỏng (dưới 10%): dễ lỗ khi có hủy</h3>'+
+  tbl(['Mặt hàng','Siêu thị','Giá mua','Giá bán','Biên','% bán được','LG lũy kế'],rows.filter(r=>r.m>=0&&r.m<0.1&&!r.unitOdd).sort((a,b)=>a.profit-b.profit).slice(0,20).map(r=>['<b>'+esc(r.label)+'</b><small class="sub">'+esc(r.group)+'</small>',esc(r.shopName),dong(r.buyLK),dong(r.priceLK),'<span class="warn">'+pc(r.m)+'</span>',pc(r.sellLK),c(r.profit,dongs)]))+
+  (rows.some(r=>r.unitOdd&&r.m<0)?'<p class="note">Bỏ qua '+rows.filter(r=>r.unitOdd&&r.m<0).length+' mã có % bán được trên 150% (giá mua và giá bán có thể khác đơn vị, vd. bưởi kg/trái): '+rows.filter(r=>r.unitOdd&&r.m<0).map(r=>esc(r.label)+' ('+esc(r.shopName)+')').join(', ')+'.</p>':'')+
+  '<p class="note">Nguồn: file lãi gộp Fresh, tab TOP/BOTTOM 20 LGOP (cột giữa = lũy kế), chỉ có mã tốt nhất và kém nhất mỗi nhóm. Biên giá = (giá bán − giá mua) ÷ giá bán, lấy trung vị các mã. Số lớn ở ô KPI là LN lũy kế theo Báo cáo hiệu quả bán Fresh. Bán dưới giá nhập thường do giảm giá cuối ngày/KM: kiểm tra giá niêm yết, F6 giảm giá và lượng đặt.</p></section>';
+ return h;
+}
+
 function kpi(label,value,sub,c=''){return '<div class="kpi"><span>'+esc(label)+'</span><b class="'+c+'">'+value+'</b><small>'+sub+'</small></div>';}
 function tbl(head,rows,cap=''){return '<div class="tw"><table>'+(cap?'<caption>'+esc(cap)+'</caption>':'')+'<thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+head.length+'" class="muted">Chưa có dữ liệu phù hợp.</td></tr>')+'</tbody></table></div>';}
 const c=(v,f)=>'<span class="'+cls(v)+'">'+f(v)+'</span>';
@@ -522,6 +707,8 @@ function conclusions(R){
  else if(R.lg.n){const neg=R.lgGroups.filter(g=>g.n).sort((a,b)=>a.profit-b.profit)[0];
   out.push('<b>Fresh</b> lãi gộp lũy kế '+c(R.lg.profit,trs)+' (bản xuất '+dmy(R.lg.date)+'), '+R.lg.negShops+'/'+R.lg.n+' shop âm.'+(neg&&neg.profit<0?' Nhóm âm nhất: <b>'+neg.group+'</b> '+c(neg.profit,trs)+', âm ở '+neg.neg+'/'+neg.n+' shop.':''));}
  else out.push('<b>Fresh</b>: chưa có file lãi gộp Fresh.');
+ const La=R.loss?.all;if(La&&La.total>0){const w=R.loss.groups.filter(g=>R.loss.G[g].rate!=null&&R.loss.G[g].total>0).sort((a,b)=>R.loss.G[b].rate-R.loss.G[a].rate)[0];
+  out.push('<b>Hủy + clear tồn + cân tồn</b> Fresh: <b class="neg">'+tr(La.total)+'</b> ('+pc(La.rate)+' DT Fresh)'+(w?'; cao nhất <b>'+w+'</b> '+pc(R.loss.G[w].rate)+' DT nhóm':'')+'. Xem tab Hủy &amp; clear tồn.');}
  return out;
 }
 
@@ -596,6 +783,7 @@ sTop+='<section data-t="tq" class="card"><h2>3 việc cần xử lý trước</h
   tbl(['Nhóm \\ Siêu thị'].concat(shopsLG.map(s=>esc(s.name)),['Khu vực']),SNAP_GROUPS.map(g=>[ '<a class="dl" data-d="fresh:|'+g+'">'+g+'</a>'].concat(shopsLG.map(s=>{const x=R.lgCell(s.id,g);return x?'<a class="dl '+cls(x.profit)+' big" data-d="fresh:'+s.id+'|'+g+'">'+trs(x.profit)+'</a><small class="sub">ngày '+dongs(x.day)+(x.sell?' · bán '+pc(x.sell[1]):'')+'</small>':'—';}),[(()=>{const G=R.lgGroups.find(x=>x.group===g);return '<span class="'+cls(G.profit)+' big">'+trs(G.profit)+'</span><small class="sub">'+G.neg+'/'+G.n+' shop âm</small>';})()])).concat([[ '<b>Tổng Fresh</b>'].concat(shopsLG.map(s=>{const x=R.lgCell(s.id,'Tổng Fresh');return x?'<b class="'+cls(x.profit)+'">'+trs(x.profit)+'</b>':'—';}),['<b class="'+cls(R.lg.profit)+'">'+trs(R.lg.profit)+'</b>'])]))+
   '<p class="note">Bấm vào số để xem từng mặt hàng. Số lớn: LG lũy kế. Dòng nhỏ: LG ngày và % bán được. Nguồn: tab ST, bản xuất '+dmy(R.lg.date)+'. Lãi gộp không phải LNTT; ngày xuất file không chắc là ngày chốt LG.</p></section>';
  }
+ h+=renderMargin(R)+renderLoss(R);
  // 6. Quyết định nhập Fresh
  const by=a=>R.fsku.filter(r=>r.act===a);
  const stop=by('stop').sort((a,b)=>a.profit-b.profit), fix=by('fix').sort((a,b)=>a.profit-b.profit), more=by('more').sort((a,b)=>b.profit-a.profit);
@@ -647,7 +835,8 @@ function png(){
  const cv=document.createElement('canvas'),x=cv.getContext('2d');
  const acts=actions(R);
  const lines=[];
- const H=470+R.view.length*58+acts.length*150+(R.fe?120+R.fe.groups.length*50:R.lg.n?400:0);
+ const LS=R.loss,lgs=LS?LS.groups.filter(g=>LS.G[g].total>0):[];
+ const H=470+R.view.length*58+acts.length*150+(R.fe?120+R.fe.groups.length*50:R.lg.n?400:0)+(lgs.length?140+(lgs.length+1)*50:0);
  cv.width=W;cv.height=H;x.fillStyle='#eef7f0';x.fillRect(0,0,W,H);
  x.fillStyle='#00843d';x.fillRect(0,0,W,150);x.fillStyle='#ffd400';x.font='bold 44px sans-serif';x.fillText('BÁCH HÓA XANH',40,64);
  x.fillStyle='#fff';x.font='28px sans-serif';x.fillText('Khu vực '+AREA+(shop?' · '+R.view[0]?.name:''),40,108);x.font='bold 28px sans-serif';x.fillStyle='#ffd400';x.textAlign='right';x.fillText('Chốt '+dmy(R.end),W-40,108);x.textAlign='left';
@@ -666,6 +855,12 @@ function png(){
   x.font='20px sans-serif';x.fillStyle='#555';shopsLG.forEach((s,i)=>x.fillText(s.name.slice(0,14),260+i*cw,y+30));y+=40;
   for(const g of SNAP_GROUPS){x.fillStyle='#fff';x.fillRect(40,y,W-80,44);x.fillStyle='#0b3d23';x.font='bold 22px sans-serif';x.fillText(g,52,y+30);x.font='22px sans-serif';shopsLG.forEach((s,i)=>{const v=R.lgCell(s.id,g);x.fillStyle=col(v?.profit);x.fillText(v?trs(v.profit):'—',260+i*cw,y+30);});y+=50;}
  }
+ if(lgs.length){y+=30;x.fillStyle='#0b3d23';x.font='bold 30px sans-serif';x.fillText('Hủy + clear tồn + cân tồn (% DT nhóm)',40,y);y+=20;
+  const vs=LS.view,cw=(W-80-260)/vs.length;x.font='20px sans-serif';x.fillStyle='#555';vs.forEach((s,i)=>x.fillText(s.name.slice(0,14),300+i*cw,y+30));y+=40;
+  const rc=v=>v==null?'#999':v>=LOSS_T.high?'#c62828':v>=LOSS_T.warn?'#c77c00':'#0a7a3a';
+  for(const g of [...lgs,'Tổng Fresh']){const tot=g==='Tổng Fresh';x.fillStyle='#fff';x.fillRect(40,y,W-80,44);x.fillStyle='#0b3d23';x.font='bold 22px sans-serif';x.fillText(g,52,y+30);x.font=(tot?'bold ':'')+'22px sans-serif';
+   vs.forEach((s,i)=>{const v=tot?LS.M[s.id]._all:LS.M[s.id][g];x.fillStyle=rc(v.rate);x.fillText(pc(v.rate)+' · '+tr(v.total).replace(' nghìn','k'),300+i*cw,y+30);});y+=50;}
+ }
  y+=40;x.fillStyle='#0b3d23';x.font='bold 30px sans-serif';x.fillText('3 việc cần xử lý trước',40,y);y+=20;
  const wrap=(txt,X,Y,maxW,lh)=>{const ws=String(txt).split(' ');let line='';for(const w of ws){const tt=line?line+' '+w:w;if(x.measureText(tt).width>maxW&&line){x.fillText(line,X,Y);Y+=lh;line=w;}else line=tt;}x.fillText(line,X,Y);return Y+lh;};
  acts.forEach((a,i)=>{x.fillStyle='#fff';x.fillRect(40,y,W-80,135);x.fillStyle=a.cls==='stop'?'#c62828':a.cls==='fix'?'#c77c00':'#0b3d23';x.fillRect(40,y,8,135);
@@ -677,8 +872,9 @@ function png(){
 async function onFiles(list){
  const st=$('status');st.className='status';st.textContent='Đang đọc '+list.length+' file trên máy…';
  try{let next;
-  try{next=await readBatch(list);}catch(e){
-   if(e.stockChoices){next=await readBatch(list,{stockChoice:e.stockChoices[0].name});st.dataset.warn='Có hai file tồn cùng mốc; đang dùng '+e.stockChoices[0].name+'.';}else throw e;}
+  const onProgress=t=>{st.textContent=t;};
+  try{next=await readBatch(list,{onProgress});}catch(e){
+   if(e.stockChoices){next=await readBatch(list,{stockChoice:e.stockChoices[0].name,onProgress});st.dataset.warn='Có hai file tồn cùng mốc; đang dùng '+e.stockChoices[0].name+'.';}else throw e;}
   if(!next.sales.length)throw Error('Thiếu file Doanh thu theo siêu thị. Hãy chọn lại cả bộ file.');
   next._created=new Date().toISOString();next._targets=src?._targets||(()=>{try{return JSON.parse(localStorage.getItem('bhx-dh-targets')||'null')||undefined}catch{return undefined}})();src=next;shop='';const ok=await saveLocal(next);
   const read=next.audits.filter(a=>a.n>0).length,bad=next.audits.filter(a=>!a.n);
@@ -791,6 +987,7 @@ function onDrill(e){
  else if(k==='filter'){closeDetail();shop=v;view='tq';render();}
  else if(k==='ind')detailInd(R,v);
  else if(k==='fresh'){const [s,g]=v.split('|');detailFresh(R,s,g);}
+ else if(k==='loss'){const [s,g]=v.split('|');detailLoss(R,s,g);}
  else if(k==='fe'){const i=v.indexOf('|');detailFe(R,v.slice(0,i),v.slice(i+1));}
 }
 function wireApp(R){
@@ -814,9 +1011,9 @@ function sourcesGuide(R){
   ['★','BC tồn theo model (chỉ 1 bản)','Tồn, số ngày đủ bán, nhập thêm','Chốt cùng ngày',ok(S.stock.length,S.stock.length?'Mốc '+dmy(stampOf('stock')):'Thiếu')],
   ['★','Báo cáo hiệu quả bán Fresh siêu thị','Fresh lãi hay lỗ (số chính)','Tháng này, xuất sau ngày chốt (file phải có dòng số liệu)',ok(S.fresh.length,S.fresh.length?'Có '+VN.format(R.fe?.rows.length||0)+' dòng shop–ngành':'Thiếu')],
   ['★','File lãi gộp Fresh (có tab ST, TOP/BOTTOM 20 LGOP)','Từng mặt hàng Fresh: dừng / giữ / nhập thêm','Bản xuất mới nhất',ok(R.lg.n,R.lg.n?'Bản xuất '+dmy(R.lg.date):'Thiếu')],
-  ['★','Hủy hàng lũy kế','Tiền hủy, SL hủy, tỷ lệ hủy theo nhóm Fresh','01 → ngày chốt; cột Ngày hủy, Mã ST, Mã SP, SL hủy, ĐVT, Thành tiền',ok(S.waste.length,S.waste.length?'Có':'Thiếu')],
-  ['★','Kiểm Kê Chi Tiết','Thiếu / thừa hàng','01 → ngày chốt',ok(S.shrink.length,S.shrink.length?VN.format(S.shrink.length)+' dòng':'Thiếu')],
-  ['','Báo Cáo Chênh Lệch Do Clear Tồn','Rà chênh lệch tồn cuối ngày','01 → ngày chốt',opt(S.clearStock.length,S.clearStock.length?'Có':'Chưa có')],
+  ['★','Hủy hàng (ReportProductDivisionLoss)','Tab Hủy &amp; clear tồn: hủy qua tool theo nhóm, shop','01 → ngày chốt; file toàn quốc tối đa 60 MB, tự lọc theo shop',ok(S.waste.length,S.waste.length?'Có':'Thiếu')],
+  ['★','Kiểm Kê Chi Tiết','Thiếu / thừa hàng; cân tồn hàng tươi (tuần)','01 → ngày chốt',ok(S.shrink.length,S.shrink.length?VN.format(S.shrink.length)+' dòng':'Thiếu')],
+  ['★','Báo Cáo Chênh Lệch Do Clear Tồn Cuối Ngày','Clear tồn rau lá, củ quả, trái cây, cá','01 → ngày chốt',ok(S.clearStock.length,S.clearStock.length?'Có':'Chưa có')],
   ['','Target chính thức theo shop','Thay target tạm ×120%','Tháng này',opt(S.target.length,S.target.length?'Có':'Chưa có, đang dùng ×120%')]
  ];
  return '<section data-t="nap" class="card" id="nap"><h2>Nạp dữ liệu: cần gửi file gì</h2><ol class="steps"><li>Mỗi lần cập nhật, xuất các file có dấu ★ (cùng ngày chốt).</li><li>Gửi cả bộ vào dự án để Claude xử lý, hoặc tự bấm <b>Nạp file Excel</b> và chọn tất cả file trong một lượt (tối đa 20). Không nạp riêng một file vì dữ liệu cũ sẽ không tự ghép.</li><li>Nếu có hai file tồn trùng mốc, chỉ chọn một bản đúng kỳ.</li></ol>'+
@@ -857,15 +1054,15 @@ async function fetchCloud(){
 let cloudInfo=null;
 async function peekCloud(){try{const t=await fetchCloud();const p=JSON.parse(t);cloudInfo={end:p.end,created:p.created,text:t};}catch(e){cloudInfo={error:e.message};}return cloudInfo;}
 function cloudOpenBox(msg){
- return '<section class="card cloud" data-t="always"><h2>Mở dữ liệu online</h2><p>'+msg+'</p><form id="cloudOpen" class="row" autocomplete="off"><input id="cloudPass" type="password" placeholder="Mật khẩu dữ liệu" autocomplete="current-password" required><button class="btn2" type="submit">Mở dữ liệu</button></form><p id="cloudMsg" class="note"></p></section>';
+ return '<section class="card cloud" data-t="always"><h2>Mở dữ liệu online</h2><p>'+msg+'</p><form id="cloudOpen" class="row" autocomplete="off"><input id="cloudPass" type="password" inputmode="numeric" placeholder="Mật khẩu 6 số" autocomplete="current-password" required><button class="btn2" type="submit">Mở dữ liệu</button></form><p id="cloudMsg" class="note"></p></section>';
 }
 function cloudSaveBox(){
  return '<section class="card" data-t="nap" id="luu"><h2>Lưu online để mở trên nhiều máy</h2>'+
- '<ol class="steps"><li>Đặt một mật khẩu (ít nhất 12 ký tự), nhập 2 lần rồi bấm <b>Tạo file lưu online</b>. Máy sẽ tải về file <code>'+CLOUD_FILE+'</code>. Số liệu được mã hóa ngay trên máy, không ai đọc được nếu không có mật khẩu.</li>'+
+ '<ol class="steps"><li>Đặt mật khẩu 6 chữ số, nhập 2 lần rồi bấm <b>Tạo file lưu online</b>. Máy sẽ tải về file <code>'+CLOUD_FILE+'</code>. Số liệu được mã hóa ngay trên máy. Lưu ý: mật khẩu 6 số chỉ chặn người xem tình cờ; người cố ý tải file về vẫn có thể dò ra, nên chỉ chia sẻ link cho người trong nhóm.</li>'+
  '<li>Bấm <b>Mở trang tải lên GitHub</b>, kéo file vừa tải vào, rồi bấm nút xanh <b>Commit changes</b>.</li>'+
  '<li>Đợi khoảng 2 phút. Trên điện thoại hoặc máy khác, mở link trang này, nhập mật khẩu là xem được.</li>'+
  '<li>Mỗi lần có số mới: nạp file Excel trên máy này rồi làm lại bước 1–2. Máy khác sẽ báo có số mới.</li></ol>'+
- '<form id="cloudSave" class="row" autocomplete="off"><input id="sp1" type="password" placeholder="Mật khẩu (≥ 12 ký tự)" autocomplete="new-password" minlength="12" required><input id="sp2" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="12" required><button class="btn2" type="submit">Tạo file lưu online</button></form>'+
+ '<form id="cloudSave" class="row" autocomplete="off"><input id="sp1" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Mật khẩu 6 số" autocomplete="new-password" required><input id="sp2" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập lại 6 số" autocomplete="new-password" required><button class="btn2" type="submit">Tạo file lưu online</button></form>'+
  '<p><a class="btn2 link" href="'+UPLOAD_URL+'" target="_blank" rel="noopener">Mở trang tải lên GitHub</a></p>'+
  '<p id="saveMsg" class="note">Không gửi mật khẩu qua chat hay LINE. Quên mật khẩu thì chỉ cần nạp lại Excel và tạo file mới. Kho GitHub đang công khai: chỉ file đã mã hóa được đưa lên, không đưa file Excel.</p></section>';
 }
@@ -874,7 +1071,7 @@ function wireCloud(){
   try{const t=cloudInfo?.text||await fetchCloud();const S=await unseal(t,$('cloudPass').value);src=S;shop='';await saveLocal(S);$('status').textContent='Đã mở dữ liệu online, chốt '+dmy(S.dates.at(-1))+'. Đã lưu trên máy này.';cloudInfo=null;render();}
   catch(err){m.textContent=err.message;m.className='note neg';}};
  const g=$('cloudSave');if(g)g.onsubmit=async e=>{e.preventDefault();const m=$('saveMsg'),a=$('sp1').value,b=$('sp2').value;
-  if(a.length<12){m.textContent='Mật khẩu cần ít nhất 12 ký tự.';m.className='note neg';return;}if(a!==b){m.textContent='Hai lần nhập mật khẩu chưa khớp.';m.className='note neg';return;}
+  if(!/^\d{6}$/.test(a)){m.textContent='Mật khẩu cần đúng 6 chữ số.';m.className='note neg';return;}if(a!==b){m.textContent='Hai lần nhập mật khẩu chưa khớp.';m.className='note neg';return;}
   m.textContent='Đang mã hóa…';m.className='note';
   try{const t=await seal(src,a);const u=URL.createObjectURL(new Blob([t],{type:'application/json'}));const x=document.createElement('a');x.href=u;x.download=CLOUD_FILE;document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(u);x.remove();},3000);
    $('sp1').value=$('sp2').value='';m.innerHTML='<b class="pos">Đã tạo file '+CLOUD_FILE+' (chốt '+dmy(src.dates.at(-1))+').</b> Bước tiếp: bấm <b>Mở trang tải lên GitHub</b>, kéo file vào và bấm <b>Commit changes</b>.';}
