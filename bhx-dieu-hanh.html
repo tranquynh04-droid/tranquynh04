@@ -975,15 +975,15 @@ async function fetchCloud(){
 let cloudInfo=null;
 async function peekCloud(){try{const t=await fetchCloud();const p=JSON.parse(t);cloudInfo={end:p.end,created:p.created,text:t};}catch(e){cloudInfo={error:e.message};}return cloudInfo;}
 function cloudOpenBox(msg){
- return '<section class="card cloud" data-t="always"><h2>Mở dữ liệu online</h2><p>'+msg+'</p><form id="cloudOpen" class="row" autocomplete="off"><input id="cloudPass" type="password" placeholder="Mật khẩu dữ liệu" autocomplete="current-password" required><button class="btn2" type="submit">Mở dữ liệu</button></form><p id="cloudMsg" class="note"></p></section>';
+ return '<section class="card cloud" data-t="always"><h2>Mở dữ liệu online</h2><p>'+msg+'</p><form id="cloudOpen" class="row" autocomplete="off"><input id="cloudPass" type="password" inputmode="numeric" placeholder="Mật khẩu 6 số" autocomplete="current-password" required><button class="btn2" type="submit">Mở dữ liệu</button></form><p id="cloudMsg" class="note"></p></section>';
 }
 function cloudSaveBox(){
  return '<section class="card" data-t="nap" id="luu"><h2>Lưu online để mở trên nhiều máy</h2>'+
- '<ol class="steps"><li>Đặt một mật khẩu (ít nhất 12 ký tự), nhập 2 lần rồi bấm <b>Tạo file lưu online</b>. Máy sẽ tải về file <code>'+CLOUD_FILE+'</code>. Số liệu được mã hóa ngay trên máy, không ai đọc được nếu không có mật khẩu.</li>'+
+ '<ol class="steps"><li>Đặt mật khẩu 6 chữ số, nhập 2 lần rồi bấm <b>Tạo file lưu online</b>. Máy sẽ tải về file <code>'+CLOUD_FILE+'</code>. Số liệu được mã hóa ngay trên máy. Lưu ý: mật khẩu 6 số chỉ chặn người xem tình cờ; người cố ý tải file về vẫn có thể dò ra, nên chỉ chia sẻ link cho người trong nhóm.</li>'+
  '<li>Bấm <b>Mở trang tải lên GitHub</b>, kéo file vừa tải vào, rồi bấm nút xanh <b>Commit changes</b>.</li>'+
  '<li>Đợi khoảng 2 phút. Trên điện thoại hoặc máy khác, mở link trang này, nhập mật khẩu là xem được.</li>'+
  '<li>Mỗi lần có số mới: nạp file Excel trên máy này rồi làm lại bước 1–2. Máy khác sẽ báo có số mới.</li></ol>'+
- '<form id="cloudSave" class="row" autocomplete="off"><input id="sp1" type="password" placeholder="Mật khẩu (≥ 12 ký tự)" autocomplete="new-password" minlength="12" required><input id="sp2" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password" minlength="12" required><button class="btn2" type="submit">Tạo file lưu online</button></form>'+
+ '<form id="cloudSave" class="row" autocomplete="off"><input id="sp1" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Mật khẩu 6 số" autocomplete="new-password" required><input id="sp2" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập lại 6 số" autocomplete="new-password" required><button class="btn2" type="submit">Tạo file lưu online</button></form>'+
  '<p><a class="btn2 link" href="'+UPLOAD_URL+'" target="_blank" rel="noopener">Mở trang tải lên GitHub</a></p>'+
  '<p id="saveMsg" class="note">Không gửi mật khẩu qua chat hay LINE. Quên mật khẩu thì chỉ cần nạp lại Excel và tạo file mới. Kho GitHub đang công khai: chỉ file đã mã hóa được đưa lên, không đưa file Excel.</p></section>';
 }
@@ -992,7 +992,7 @@ function wireCloud(){
   try{const t=cloudInfo?.text||await fetchCloud();const S=await unseal(t,$('cloudPass').value);src=S;shop='';await saveLocal(S);$('status').textContent='Đã mở dữ liệu online, chốt '+dmy(S.dates.at(-1))+'. Đã lưu trên máy này.';cloudInfo=null;render();}
   catch(err){m.textContent=err.message;m.className='note neg';}};
  const g=$('cloudSave');if(g)g.onsubmit=async e=>{e.preventDefault();const m=$('saveMsg'),a=$('sp1').value,b=$('sp2').value;
-  if(a.length<12){m.textContent='Mật khẩu cần ít nhất 12 ký tự.';m.className='note neg';return;}if(a!==b){m.textContent='Hai lần nhập mật khẩu chưa khớp.';m.className='note neg';return;}
+  if(!/^\d{6}$/.test(a)){m.textContent='Mật khẩu cần đúng 6 chữ số.';m.className='note neg';return;}if(a!==b){m.textContent='Hai lần nhập mật khẩu chưa khớp.';m.className='note neg';return;}
   m.textContent='Đang mã hóa…';m.className='note';
   try{const t=await seal(src,a);const u=URL.createObjectURL(new Blob([t],{type:'application/json'}));const x=document.createElement('a');x.href=u;x.download=CLOUD_FILE;document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(u);x.remove();},3000);
    $('sp1').value=$('sp2').value='';m.innerHTML='<b class="pos">Đã tạo file '+CLOUD_FILE+' (chốt '+dmy(src.dates.at(-1))+').</b> Bước tiếp: bấm <b>Mở trang tải lên GitHub</b>, kéo file vào và bấm <b>Commit changes</b>.';}
