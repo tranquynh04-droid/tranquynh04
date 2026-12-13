@@ -765,7 +765,7 @@ function render(){
  const ams=[...new Set(Object.values(src.amOf))].sort();if(am&&!ams.includes(am))am='';
  vs=amView(src,am);if(shop&&!vs.shops.has(shop))shop='';
  const R=compute(vs,shop);R.am=am;R.ams=ams;window.__R=R;
- $('amSel').hidden=ams.length<2;$('amSel').innerHTML='<option value="">Tất cả QLTP ('+ams.length+')</option>'+ams.map(a=>'<option'+(a===am?' selected':'')+'>'+esc(a)+'</option>').join('');
+ $('amSel').hidden=ams.length<2;$('amSel').innerHTML='<option value="">Tất cả QLTP ('+ams.length+')</option>'+ams.map(a=>'<option value="'+esc(a)+'"'+(a===am?' selected':'')+'>'+esc(a)+' ('+Object.values(src.amOf).filter(x=>x===a).length+' shop)</option>').join('');
  $('areaSub').textContent=(am||(ams.length===1?ams[0]:ams.length?ams.length+' quản lý tiên phong':'Khu vực'))+' · '+R.shops.length+' siêu thị';
  $('shopSel').innerHTML='<option value="">'+(am?'Cả khu vực':'Tất cả')+' ('+R.shops.length+' shop)</option>'+R.shops.map(s=>'<option value="'+s.id+'"'+(s.id===shop?' selected':'')+'>'+s.id+' · '+esc(s.name)+'</option>').join('');
  $('when').textContent='Chốt '+dmy(R.end);
