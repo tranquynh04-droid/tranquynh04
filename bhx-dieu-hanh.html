@@ -106,7 +106,7 @@ body.xm header h1:before{content:"🎄 "}body.xm header h1:after{content:" 🎅"
 body:not(.xm) #xl,body:not(.xm) #snow,body:not(.xm) #sleigh{display:none}
 @media (max-width:600px){#sleigh{width:150px;top:46px}}
 @media (prefers-reduced-motion:reduce){#snow,#sleigh{display:none}#xl i{animation:none}}
-</style></head><body>
+.ckp{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:12px;margin:4px 0 12px}.ckp .kpi{max-width:none!important;width:auto!important}@media(max-width:640px){.ckp{grid-template-columns:1fr!important}}</style></head><body>
 <header><h1>BÁCH HÓA XANH · Điều hành khu vực</h1><div class="sub"><span id="areaSub">Hoàng Quỳnh – 18307 · 4 siêu thị</span> · <a href="bao-cao-bhx-v8.html" style="color:#fff">Mở bản chi tiết v8</a></div>
 <div class="bar1"><label class="btn" for="pick">Nạp file Excel</label><input id="pick" type="file" multiple accept=".xlsx"><select id="amSel" aria-label="Chọn quản lý tiên phong" hidden></select><select id="shopSel" aria-label="Chọn siêu thị"><option value="">Cả khu vực</option></select><button id="png" type="button">Lưu ảnh gửi LINE</button><button id="guide" type="button" class="ghost">Cần gửi file gì?</button><span id="when"></span></div></header><nav id="tabs" hidden></nav>
 <p id="status" class="status">Chọn cả bộ file trong một lượt (tối đa 20). Excel được đọc trên máy, không gửi lên mạng.</p>
@@ -501,7 +501,7 @@ function compute(S,shopId){
  const tv=view.filter(s=>s.target!=null), T=sum(tv.map(s=>s.target)), tIds=new Set(tv.map(s=>s.id));
  const needLine=tv.length?{T,n:tv.length,of:view.length,pts:[]}:null;
  if(needLine){let cum=0;for(let d=1;d<=monthDays;d++){const v=Math.max(0,T-cum)/(monthDays-Math.min(d,n+1)+1);needLine.pts.push(v);if(d<=n)cum+=sum(cur.filter(r=>tIds.has(r.shop)&&r.date===ym+'-'+String(d).padStart(2,'0')).map(r=>r.value));}
-  needLine.now=n<monthDays?needLine.pts[n]:null;needLine.left=Math.max(0,T-cum);}
+  needLine.now=n<monthDays?needLine.pts[n]:null;needLine.left=Math.max(0,T-cum);needLine.cum=cum;}
 
  // Ngành hàng: Fresh vs FMCG
  const ind=S.industry.filter(r=>inShop(r)&&r.date.startsWith(ym)&&r.date<=end);
@@ -757,8 +757,8 @@ function chart(daily,NL,n){
  for(let v=0;v<=max+1;v+=step)s+='<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+yv(v)+'" y2="'+yv(v)+'" stroke="#e6ebe8" stroke-width="1"/><text x="'+(L-6)+'" y="'+(yv(v)+4)+'" text-anchor="end" font-size="11" fill="#8a948f">'+VN.format(v/1e6)+'</text>';
  s+='<text x="'+(L-6)+'" y="'+(T-12)+'" text-anchor="end" font-size="11" fill="#8a948f">tr</text>';
  if(n<daily.length)s+='<rect x="'+(L+n*bw)+'" y="'+T+'" width="'+(W-Rm-L-n*bw)+'" height="'+(H-B-T)+'" fill="#f4f7fb"/>';
- daily.forEach((d,i)=>{if(d.cur!=null){s+='<rect x="'+(x(i)-bw*.32)+'" y="'+yv(d.cur)+'" width="'+bw*.64+'" height="'+(H-B-yv(d.cur))+'" rx="'+Math.min(4,bw*.15)+'" fill="#2e9e5e"><title>'+d.d+': '+tr(d.cur)+'</title></rect>';
-   if(!small||i%2===0||i===n-1)s+='<text x="'+x(i)+'" y="'+(yv(d.cur)-5)+'" text-anchor="middle" font-size="'+(small?9:11)+'" font-weight="600" fill="#1f5135">'+VN.format(Math.round(d.cur/1e6))+'</text>';}
+ daily.forEach((d,i)=>{if(d.cur!=null){s+='<rect x="'+(x(i)-bw*.32)+'" y="'+yv(d.cur)+'" width="'+bw*.64+'" height="'+(H-B-yv(d.cur))+'" rx="'+Math.min(4,bw*.15)+'" fill="'+(need.length&&d.cur<need[i]?'#c9d3ce':'#00843d')+'"><title>'+d.d+': '+tr(d.cur)+(need.length?' · cần '+tr(need[i])+(d.cur>=need[i]?' · đạt':' · thiếu '+tr(need[i]-d.cur)):'')+'</title></rect>';
+   if(!need.length&&(!small||i%2===0)||i===n-1)s+='<text x="'+x(i)+'" y="'+(yv(d.cur)-5)+'" text-anchor="middle" font-size="'+(small?9:11)+'" font-weight="600" fill="#1f5135">'+VN.format(Math.round(d.cur/1e6))+'</text>';}
   if(!small||i%2===0||i===daily.length-1)s+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="'+(i===n-1?'#1f5135':'#8a948f')+'"'+(i===n-1?' font-weight="700"':'')+'>'+d.d+'</text>';});
  const line=(vals,col,w,dash)=>{const p=vals.map((v,i)=>v!=null&&i<daily.length?x(i).toFixed(1)+','+yv(v).toFixed(1):null).filter(Boolean);return p.length>1?'<polyline points="'+p.join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>':'';};
  s+=line(daily.map(d=>d.prev),'#f0b400',2);
@@ -802,7 +802,11 @@ sTop+='<section data-t="tq" class="card"><h2>3 việc cần xử lý trước</h
   kpi('Target T'+R.ym.slice(5)+(R.view.some(v=>/nhập tay|giao/.test(v.tNote))?'':' (T'+R.pm[1]+' ×120%)'),t.target!=null?tr(t.target):'—',t.target!=null?'Đạt tiến độ '+pc(t.tRate)+' · cần bán '+tr(t.need)+'/ngày':'Cần file DT đủ tháng '+R.pm[1])+
   kpi('Dự kiến tháng',tr(t.proj),t.target?'Đạt '+pc(t.proj/t.target)+' target':'Theo bình quân ngày')+
   kpi('Doanh thu ngày '+dm(R.end),tr(t.day),VN.format(t.bills)+' bill LK · online '+pc(t.online/t.lk))+
- '</div><div class="chart">'+chart(R.daily,R.needLine,R.n)+'<p class="legend"><i class="sq" style="background:#2e9e5e"></i>DT ngày T'+R.ym.slice(5)+' (triệu) <i class="sq" style="background:#f0b400;height:3px;vertical-align:3px"></i>Cùng ngày T'+R.pm[1]+(R.needLine?' <i class="sq" style="background:#1565c0;height:3px;vertical-align:3px"></i>Cần bán mỗi ngày để đạt target tháng':'')+'</p>'+(R.needLine?'<p class="note" style="margin-top:2px">Đường xanh = (target '+tr(R.needLine.T)+' − DT đã bán) ÷ số ngày còn lại. Bán vượt thì đường đi xuống, bán thiếu thì phần thiếu cộng dồn và đường đi lên. Còn thiếu <b>'+tr(R.needLine.left)+'</b> cho '+(R.monthDays-R.n)+' ngày'+(R.needLine.n<R.needLine.of?' (tính trên '+R.needLine.n+'/'+R.needLine.of+' shop có target)':'')+'.</p>':'')+'</div>'+dayGap(R)+
+ '</div><div class="chart">'+(R.needLine?(()=>{const N=R.needLine,bq=N.cum/R.n,up=N.now!=null&&bq?N.now/bq-1:null;return '<div class="kpis ckp">'+
+  kpi('Còn thiếu để đạt target','<span class="neg">'+tr(N.left)+'</span>','Target '+tr(N.T)+' · đã bán '+tr(N.cum)+' ('+pc(N.cum/N.T)+')')+
+  kpi('Cần bán mỗi ngày còn lại','<span style="color:#1565c0">'+(N.now!=null?tr(N.now):'—')+'</span>',(R.monthDays-R.n)+' ngày, từ '+String(R.n+1).padStart(2,'0')+' đến '+R.monthDays+'/'+R.ym.slice(5))+
+  kpi('Bình quân đang bán',tr(bq)+'/ngày',up==null?'':up>0?'Cần tăng thêm '+pc(up)+' mỗi ngày':'Đang vượt mức cần bán')+'</div>';})():'')+
+ chart(R.daily,R.needLine,R.n)+'<p class="legend">'+(R.needLine?'<i class="sq" style="background:#00843d"></i>Ngày bán ≥ mức cần bán <i class="sq" style="background:#c9d3ce"></i>Ngày bán thấp hơn ':'<i class="sq" style="background:#00843d"></i>DT ngày T'+R.ym.slice(5)+' ')+'<i class="sq" style="background:#f0b400;height:3px;vertical-align:3px"></i>Cùng ngày T'+R.pm[1]+(R.needLine?' <i class="sq" style="background:#1565c0;height:3px;vertical-align:3px"></i>Cần bán mỗi ngày':'')+'</p>'+(R.needLine?'<p class="note" style="margin-top:2px">Đường xanh = (target − DT đã bán) ÷ số ngày còn lại: bán vượt thì đường đi xuống, bán thiếu thì phần thiếu cộng dồn và đường đi lên'+(R.needLine.n<R.needLine.of?' (tính trên '+R.needLine.n+'/'+R.needLine.of+' shop có target)':'')+'. Chạm vào cột để xem số từng ngày.</p>':'')+'</div>'+dayGap(R)+
  tbl(['Siêu thị','DT lũy kế','Cùng kỳ T'+R.pm[1],'Tăng trưởng','Đạt +20%','Target tháng','% đạt tiến độ','Cần bán/ngày'],R.view.map(s=>[
   lamp(s.paceRate,1,0.9)+'<a class="dl" data-d="shop:'+s.id+'">'+esc(s.name)+'</a><small class="sub">'+s.id+'</small>',tr(s.lk),s.pLK!=null?tr(s.pLK):'<span class="muted">'+(s.openPrev>1?'Mở '+dm(s.open):'—')+'</span>',c(s.g,pcs),'<span class="'+(s.paceRate==null?'':s.paceRate>=1?'pos':'neg')+'">'+pc(s.paceRate)+'</span>',s.target!=null?tr(s.target)+'<small class="sub">'+esc(s.tNote)+'</small>':'<span class="muted">'+esc(s.tNote)+'</span>',pc(s.tRate),s.need!=null?tr(s.need):'—']))+
  '<p class="note">"Đạt +20%" = DT lũy kế ÷ (DT cùng kỳ tháng trước × 120%). % đạt tiến độ = DT lũy kế ÷ (target × số ngày đã qua ÷ số ngày trong tháng). Khi chưa nhập target giao: target tạm = DT cả tháng trước × 120%; shop khai trương giữa tháng trước dùng bình quân ngày × '+R.monthDays+' ngày × 120% (mấy ngày khai trương thường bán cao, cần xem lại). Tăng trưởng khu vực chỉ tính trên shop đủ hai kỳ.</p></section>';
