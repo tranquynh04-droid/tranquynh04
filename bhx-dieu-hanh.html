@@ -443,7 +443,7 @@ const FRESH_ORDER=['Thịt','Cá / Hải sản','Rau','Trái cây','Trứng'];
 const FE_ORDER=g=>{const n=norm(g);return n.startsWith('thit')?1:n.startsWith('thuy')?2:n.includes('rau dia')?3:n.includes('rau da')?4:n.startsWith('trai cay ngoai')?5:n.startsWith('trai cay')?6:n.startsWith('trung')?7:9;};
 const SNAP_GROUPS=['Cá / Hải sản','Thịt','Trứng','Rau','Trái cây nhập khẩu','Trái cây tập trung'];
 
-let src=null, vs=null, shop='', am='', view='tq';
+let src=null, vs=null, shop='', am='', amPicked=false, view='tq';
 const TABS=[['tq','Doanh thu'],['nh','Ngành hàng'],['fr','Fresh lãi/lỗ'],['hy','Hủy & clear tồn'],['fq','Fresh nhập hàng'],['sp','Sản phẩm'],['kk','Kiểm kê'],['nap','Nạp dữ liệu']];
 function showTab(v){view=v;document.querySelectorAll('#app [data-t]').forEach(x=>x.hidden=x.dataset.t!=='always'&&x.dataset.t!==v);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));window.scrollTo(0,0);}
 const DB={name:'bhx-dieu-hanh-v1',store:'s',key:'current'};
@@ -765,6 +765,12 @@ function render(){
  if(!src){$('tabs').hidden=true;$('app').innerHTML=(cloudInfo&&!cloudInfo.error?cloudOpenBox('Có dữ liệu online chốt <b>'+dmy(cloudInfo.end)+'</b>. Nhập mật khẩu để xem trên máy này.'):'')+'<section class="card empty"><h2>Chưa có dữ liệu</h2><p>Bấm <b>Nạp file Excel</b> và chọn cả bộ file trong một lượt: Doanh thu theo siêu thị (tháng này và tháng trước), Doanh thu ngành hàng, Doanh thu theo Model, BC tồn theo model, Lãi gộp Fresh, Kiểm kê chi tiết. File được đọc ngay trên máy, không gửi đi đâu.</p></section>';wireCloud();return;}
  if(!src.amOf)src.amOf=amMap(src);
  const ams=[...new Set(Object.values(src.amOf))].sort();if(am&&!ams.includes(am))am='';
+ if(ams.length>1&&!amPicked){$('tabs').hidden=true;$('amSel').hidden=true;
+  $('app').innerHTML='<section class="card hero" data-t="always"><h2>Chọn quản lý tiên phong</h2><p>Dữ liệu chốt <b>'+dmy(src.dates?.at(-1))+'</b> có '+ams.length+' khu vực. Chọn QLTP để xem kết quả khu vực đó.</p><div class="kpis">'+
+   ams.map(a=>{const ids=Object.keys(src.amOf).filter(k=>src.amOf[k]===a);return '<button type="button" class="kpi" data-am="'+esc(a)+'" style="border:2px solid var(--g);cursor:pointer;text-align:left;font:inherit"><span>Quản lý tiên phong</span><b>'+esc(a)+'</b><small>'+ids.length+' siêu thị: '+ids.map(k=>esc(shortName(src.shops.get(k)?.name||k))).join(', ')+'</small></button>';}).join('')+
+   '</div><p><button type="button" class="btn2" data-am="">Xem tất cả '+Object.keys(src.amOf).length+' siêu thị</button></p></section>';
+  $('app').querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{am=b.dataset.am;amPicked=true;shop='';render();});
+  $('areaSub').textContent=ams.length+' quản lý tiên phong';$('shopSel').innerHTML='<option>Chọn QLTP trước</option>';return;}
  vs=amView(src,am);if(shop&&!vs.shops.has(shop))shop='';
  const R=compute(vs,shop);R.am=am;R.ams=ams;window.__R=R;
  $('amSel').hidden=ams.length<2;$('amSel').innerHTML='<option value="">Tất cả QLTP ('+ams.length+')</option>'+ams.map(a=>'<option value="'+esc(a)+'"'+(a===am?' selected':'')+'>'+esc(a)+' ('+Object.values(src.amOf).filter(x=>x===a).length+' shop)</option>').join('');
@@ -910,7 +916,7 @@ async function onFiles(list){
 window.addEventListener('DOMContentLoaded',async()=>{
  $('pick').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)onFiles(f);};
  $('shopSel').onchange=e=>{shop=e.target.value;render();};
- $('amSel').onchange=e=>{am=e.target.value;shop='';render();};
+ $('amSel').onchange=e=>{am=e.target.value;amPicked=true;shop='';render();};
  $('png').onclick=png;
  $('app').addEventListener('click',onDrill);$('dlgBody').addEventListener('click',onDrill);$('dlgX').onclick=closeDetail;$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDetail();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail();});
  $('guide').onclick=()=>{if(src)showTab('nap');};
