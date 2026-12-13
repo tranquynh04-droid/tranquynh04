@@ -749,14 +749,14 @@ function chart(daily){
  const bw=(W-P*2)/daily.length;
  const x=i=>P+i*bw, yv=v=>H-22-(v/max)*(H-40);
  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Doanh thu theo ngày">';
- daily.forEach((d,i)=>{if(d.cur!=null&&d.prev!=null&&d.cur<d.prev*TARGET_UPLIFT)s+='<rect x="'+(x(i)+bw*.18)+'" y="'+yv(d.prev*TARGET_UPLIFT)+'" width="'+bw*.64+'" height="'+(yv(d.cur)-yv(d.prev*TARGET_UPLIFT))+'" fill="#c62828" fill-opacity=".18" stroke="#c62828" stroke-dasharray="2 2"><title>'+d.d+': còn thiếu '+tr(d.prev*TARGET_UPLIFT-d.cur)+' so với mục tiêu</title></rect>';
-  if(d.cur!=null)s+='<text x="'+(x(i)+bw/2)+'" y="'+(yv(d.cur)-4)+'" text-anchor="middle" font-size="'+(daily.length>16?9:12)+'" font-weight="700" fill="#0b3d23">'+VN1.format(d.cur/1e6)+'</text>';if(d.cur!=null)s+='<rect x="'+(x(i)+bw*.18)+'" y="'+yv(d.cur)+'" width="'+bw*.64+'" height="'+(H-22-yv(d.cur))+'" rx="3" fill="#00843d"><title>'+d.d+': '+tr(d.cur)+'</title></rect>';
+ daily.forEach((d,i)=>{const tg=d.prev!=null?d.prev*TARGET_UPLIFT:null,miss=d.cur!=null&&tg!=null&&d.cur<tg;
+  if(d.cur!=null)s+='<rect x="'+(x(i)+bw*.18)+'" y="'+yv(d.cur)+'" width="'+bw*.64+'" height="'+(H-22-yv(d.cur))+'" rx="3" fill="'+(miss?'#e8892b':'#00843d')+'"><title>'+d.d+': bán '+tr(d.cur)+(tg!=null?' · mục tiêu '+tr(tg)+(miss?' · còn thiếu '+tr(tg-d.cur):' · đạt'):'')+'</title></rect>';
+  if(d.cur!=null)s+='<text x="'+(x(i)+bw/2)+'" y="'+(Math.min(yv(d.cur),tg!=null?yv(tg):H)-5)+'" text-anchor="middle" font-size="'+(daily.length>16?9:12)+'" font-weight="700" fill="#0b3d23">'+VN1.format(d.cur/1e6)+'</text>';
+  if(tg!=null)s+='<line x1="'+(x(i)+bw*.08)+'" x2="'+(x(i)+bw*.92)+'" y1="'+yv(tg)+'" y2="'+yv(tg)+'" stroke="#1d2b36" stroke-width="2.5" stroke-linecap="round"><title>'+d.d+': mục tiêu '+tr(tg)+' (T trước × 120%)</title></line>';
   s+='<text x="'+(x(i)+bw/2)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="#555">'+d.d+'</text>';});
  const pts=daily.map((d,i)=>d.prev!=null?(x(i)+bw/2)+','+yv(d.prev):null).filter(Boolean);
- if(pts.length>1)s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#f2b600" stroke-width="3"/>';
- const tp=daily.map((d,i)=>d.prev!=null?(x(i)+bw/2)+','+yv(d.prev*TARGET_UPLIFT):null).filter(Boolean);
- if(tp.length>1)s+='<polyline points="'+tp.join(' ')+'" fill="none" stroke="#c62828" stroke-width="1.6" stroke-dasharray="5 4"/>';
- daily.forEach((d,i)=>{if(d.prev!=null)s+='<circle cx="'+(x(i)+bw/2)+'" cy="'+yv(d.prev)+'" r="3.5" fill="#f2b600"><title>Cùng ngày tháng trước: '+tr(d.prev)+'</title></circle>';});
+ if(pts.length>1)s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#f2b600" stroke-width="2" stroke-opacity=".8"/>';
+ daily.forEach((d,i)=>{if(d.prev!=null)s+='<circle cx="'+(x(i)+bw/2)+'" cy="'+yv(d.prev)+'" r="3" fill="#f2b600"><title>Cùng ngày tháng trước: '+tr(d.prev)+'</title></circle>';});
  s+='<text x="'+P+'" y="12" font-size="11" fill="#555">'+VN.format(max/1e6)+' tr</text></svg>';
  return s;
 }
@@ -791,7 +791,7 @@ sTop+='<section data-t="tq" class="card"><h2>3 việc cần xử lý trước</h
   kpi('Target T'+R.ym.slice(5)+(R.view.some(v=>/nhập tay|giao/.test(v.tNote))?'':' (T'+R.pm[1]+' ×120%)'),t.target!=null?tr(t.target):'—',t.target!=null?'Đạt tiến độ '+pc(t.tRate)+' · cần bán '+tr(t.need)+'/ngày':'Cần file DT đủ tháng '+R.pm[1])+
   kpi('Dự kiến tháng',tr(t.proj),t.target?'Đạt '+pc(t.proj/t.target)+' target':'Theo bình quân ngày')+
   kpi('Doanh thu ngày '+dm(R.end),tr(t.day),VN.format(t.bills)+' bill LK · online '+pc(t.online/t.lk))+
- '</div><div class="chart">'+chart(R.daily)+'<p class="legend">Số trên cột: doanh thu ngày, triệu đồng. <i class="sq g"></i>Tháng '+R.ym.slice(5)+' <i class="sq y"></i>Cùng ngày tháng '+R.pm[1]+' <i class="sq" style="background:none;border-top:2px dashed #c62828;height:0"></i>Mục tiêu = T'+R.pm[1]+' × 120% · ô đỏ nhạt: phần còn thiếu</p></div>'+dayGap(R)+
+ '</div><div class="chart">'+chart(R.daily)+'<p class="legend">Số trên cột: doanh thu ngày, triệu đồng. <i class="sq g"></i>T'+R.ym.slice(5)+' đạt mục tiêu ngày <i class="sq" style="background:#e8892b"></i>T'+R.ym.slice(5)+' chưa đạt <i class="sq" style="background:none;border-top:3px solid #1d2b36;height:0;border-radius:0"></i>Mục tiêu ngày (= cùng ngày T'+R.pm[1]+' × 120%) <i class="sq y"></i>Cùng ngày T'+R.pm[1]+'. Cột cam thấp hơn vạch đen bao nhiêu là thiếu bấy nhiêu, xem số cụ thể ở bảng dưới.</p></div>'+dayGap(R)+
  tbl(['Siêu thị','DT lũy kế','Cùng kỳ T'+R.pm[1],'Tăng trưởng','Đạt +20%','Target tháng','% đạt tiến độ','Cần bán/ngày'],R.view.map(s=>[
   lamp(s.paceRate,1,0.9)+'<a class="dl" data-d="shop:'+s.id+'">'+esc(s.name)+'</a><small class="sub">'+s.id+'</small>',tr(s.lk),s.pLK!=null?tr(s.pLK):'<span class="muted">'+(s.openPrev>1?'Mở '+dm(s.open):'—')+'</span>',c(s.g,pcs),'<span class="'+(s.paceRate==null?'':s.paceRate>=1?'pos':'neg')+'">'+pc(s.paceRate)+'</span>',s.target!=null?tr(s.target)+'<small class="sub">'+esc(s.tNote)+'</small>':'<span class="muted">'+esc(s.tNote)+'</span>',pc(s.tRate),s.need!=null?tr(s.need):'—']))+
  '<p class="note">"Đạt +20%" = DT lũy kế ÷ (DT cùng kỳ tháng trước × 120%). % đạt tiến độ = DT lũy kế ÷ (target × số ngày đã qua ÷ số ngày trong tháng). Khi chưa nhập target giao: target tạm = DT cả tháng trước × 120%; shop khai trương giữa tháng trước dùng bình quân ngày × '+R.monthDays+' ngày × 120% (mấy ngày khai trương thường bán cao, cần xem lại). Tăng trưởng khu vực chỉ tính trên shop đủ hai kỳ.</p></section>';
