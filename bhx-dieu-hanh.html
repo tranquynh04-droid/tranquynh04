@@ -521,7 +521,9 @@ function compute(S,shopId){
  const feGroups=[...new Set(feRows.map(r=>r.group))].sort((a,b)=>FE_ORDER(a)-FE_ORDER(b)||a.localeCompare(b));
  const feShops=shops.filter(s=>feRows.some(r=>r.shop===s.id));
  const agg=rs=>({dt:sum(rs.map(r=>r.value)),cost:sum(rs.map(r=>r.cost)),ln:sum(rs.map(r=>r.profit)),bench:rs.some(r=>r.benchmark!=null)?sum(rs.map(r=>r.benchmark)):null,n:rs.length});
- const fe=feRows.length?{month:feMonth,date:feRows.map(r=>r.fileDate).sort().at(-1)||'',rows:feRows,groups:feGroups,shops:feShops,...agg(feRows),
+ // Chỉ dùng báo cáo hiệu quả bán làm số chính khi file có đủ mọi shop đang xem; thiếu shop thì dùng file lãi gộp (LG) cho cả khu vực.
+ const feFull=feRows.length&&shops.filter(s=>!shopId||s.id===shopId).every(s=>feRows.some(r=>r.shop===s.id));
+ const fe=feFull?{month:feMonth,date:feRows.map(r=>r.fileDate).sort().at(-1)||'',rows:feRows,groups:feGroups,shops:feShops,...agg(feRows),
   byShop:feShops.map(s=>({...s,...agg(feRows.filter(r=>r.shop===s.id))})),byGroup:feGroups.map(g=>({group:g,...agg(feRows.filter(r=>r.group===g))})),
   cell:(sid,g)=>feRows.find(r=>r.shop===sid&&r.group===g),cover:{fresh:freshLK}}:null;
  // Fresh SKU: quyết định nhập
