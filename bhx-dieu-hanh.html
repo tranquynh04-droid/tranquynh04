@@ -981,27 +981,65 @@ function freshStats(R,sid,g){
  const lgG=g==='Trái cây'?['Trái cây nhập khẩu','Trái cây tập trung']:[g||'Tổng Fresh'];
  const lgRows=ids.flatMap(id=>lgG.map(x=>R.lgCell(id,x))).filter(Boolean);
  const lg=lgRows.length?{profit:sum(lgRows.map(r=>r.profit)),day:sum(lgRows.map(r=>r.day)),proj:sum(lgRows.map(r=>r.projection))}:null;
+ const feR=R.fe?R.fe.rows.filter(r=>ids.includes(r.shop)&&(!g||freshFamily(r.group)===g)):[];
+ const fe=feR.length?{dt:sum(feR.map(r=>r.value)),cost:sum(feR.map(r=>r.cost)),ln:sum(feR.map(r=>r.profit))}:null;
  const dt=ng&&ng.n?ng.paid:lossDt||null;
- return {dt,pctNG:ng&&ng.n?ng.pctNG:null,disc:ng&&ng.n?ng.disc:null,loss,tool,clear,can,lossRate:dt?loss/dt:null,lg,eff:lg&&dt?lg.profit/dt:null};
+ return {fe,dt,pctNG:ng&&ng.n?ng.pctNG:null,disc:ng&&ng.n?ng.disc:null,loss,tool,clear,can,lossRate:dt?loss/dt:null,lg,eff:fe&&fe.dt?fe.ln/fe.dt:lg&&dt?lg.profit/dt:null};
 }
 function renderFreshSum(R){
  if(!R.ng&&!R.lg.n&&!(R.loss&&R.loss.all.dt))return '';
  const rows=R.view.map(s=>({s,x:freshStats(R,s.id,'')}));
  const effCls=v=>v==null?'muted':v>=0.05?'pos':v>=0?'warn':'neg';
- const row=(name,x,b)=>[name,'<b>'+tr(x.dt)+'</b>',x.pctNG==null?'<span class="muted">—</span>':'<b class="'+ngCls(x.pctNG)+'">'+pc(x.pctNG)+'</b>',x.disc==null?'—':'<span class="warn">'+tr(x.disc)+'</span>','<span class="neg">'+tr(x.loss)+'</span><small class="sub"><span class="'+rateCls(x.lossRate)+'">'+pc(x.lossRate)+'</span> DT · tool '+tr(x.tool)+' · clear '+tr(x.clear)+' · cân '+tr(x.can)+'</small>',x.lg?'<b class="'+cls(x.lg.profit)+'">'+trs(x.lg.profit)+'</b><small class="sub">ngày '+trs(x.lg.day)+'</small>':'—','<b class="'+effCls(x.eff)+'">'+pc(x.eff)+'</b>'];
+ const row=(name,x,b)=>[name,'<b>'+tr(x.dt)+'</b>',x.pctNG==null?'<span class="muted">—</span>':'<b class="'+ngCls(x.pctNG)+'">'+pc(x.pctNG)+'</b>',x.disc==null?'—':'<span class="warn">'+tr(x.disc)+'</span>','<span class="neg">'+tr(x.loss)+'</span><small class="sub"><span class="'+rateCls(x.lossRate)+'">'+pc(x.lossRate)+'</span> DT · tool '+tr(x.tool)+' · clear '+tr(x.clear)+' · cân '+tr(x.can)+'</small>',x.fe?'<b class="'+cls(x.fe.ln)+'">'+trs(x.fe.ln)+'</b><small class="sub">'+(x.lg?'LG file ST '+trs(x.lg.profit):'DT '+tr(x.fe.dt)+' · vốn '+tr(x.fe.cost))+'</small>':x.lg?'<b class="'+cls(x.lg.profit)+'">'+trs(x.lg.profit)+'</b><small class="sub">ngày '+trs(x.lg.day)+'</small>':'—','<b class="'+effCls(x.eff)+'">'+pc(x.eff)+'</b>'];
  const tot=freshStats(R,'','');
  const ranked=rows.filter(r=>r.x.eff!=null).sort((a,b)=>b.x.eff-a.x.eff);
  const concl=[];
- if(tot.dt)concl.push('Fresh khu vực: DT <b>'+tr(tot.dt)+'</b>'+(tot.pctNG!=null?', bán nguyên giá <b class="'+ngCls(tot.pctNG)+'">'+pc(tot.pctNG)+'</b>, đã giảm giá <b class="warn">'+tr(tot.disc)+'</b>':'')+', hao hụt <b class="neg">'+tr(tot.loss)+'</b> ('+pc(tot.lossRate)+' DT)'+(tot.lg?', lãi gộp lũy kế <b class="'+cls(tot.lg.profit)+'">'+trs(tot.lg.profit)+'</b>':'')+'.');
- if(ranked.length>1)concl.push('Hiệu quả nhất: <b>'+esc(ranked[0].s.name)+'</b> (lãi gộp '+pc(ranked[0].x.eff)+' DT). Kém nhất: <b>'+esc(ranked.at(-1).s.name)+'</b> ('+pc(ranked.at(-1).x.eff)+' DT'+(ranked.at(-1).x.pctNG!=null?', nguyên giá '+pc(ranked.at(-1).x.pctNG):'')+', hao hụt '+pc(ranked.at(-1).x.lossRate)+').');
+ if(tot.dt)concl.push('Fresh khu vực: DT <b>'+tr(tot.dt)+'</b>'+(tot.pctNG!=null?', bán nguyên giá <b class="'+ngCls(tot.pctNG)+'">'+pc(tot.pctNG)+'</b>, đã giảm giá <b class="warn">'+tr(tot.disc)+'</b>':'')+', hao hụt <b class="neg">'+tr(tot.loss)+'</b> ('+pc(tot.lossRate)+' DT)'+(tot.fe?', <b class="'+cls(tot.fe.ln)+'">'+(tot.fe.ln<0?'lỗ ':'lời ')+tr(Math.abs(tot.fe.ln))+'</b> lũy kế':tot.lg?', lãi gộp lũy kế <b class="'+cls(tot.lg.profit)+'">'+trs(tot.lg.profit)+'</b>':'')+'.');
+ if(ranked.length>1)concl.push('Hiệu quả nhất: <b>'+esc(ranked[0].s.name)+'</b> ('+(R.fe?'lời ':'lãi gộp ')+pc(ranked[0].x.eff)+' DT). Kém nhất: <b>'+esc(ranked.at(-1).s.name)+'</b> ('+pc(ranked.at(-1).x.eff)+' DT'+(ranked.at(-1).x.pctNG!=null?', nguyên giá '+pc(ranked.at(-1).x.pctNG):'')+', hao hụt '+pc(ranked.at(-1).x.lossRate)+').');
  const fams=FS_FAM.map(g=>({g,x:freshStats(R,shop||'',g)})).filter(o=>o.x.dt||o.x.loss);
- const worst=fams.filter(o=>o.x.lg&&o.x.lg.profit<0).sort((a,b)=>a.x.lg.profit-b.x.lg.profit)[0];
- if(worst)concl.push('Nhóm lỗ nhiều nhất: <b>'+worst.g+'</b> '+c(worst.x.lg.profit,trs)+(worst.x.pctNG!=null?', nguyên giá '+pc(worst.x.pctNG):'')+', hao hụt '+pc(worst.x.lossRate)+' DT nhóm.');
- const head=['Siêu thị','DT Fresh','% bán nguyên giá','Tiền đã giảm giá','Hao hụt (hủy + clear + cân tồn)','Lãi gộp lũy kế','Lãi gộp / DT'];
+ const pr=o=>o.x.fe?o.x.fe.ln:o.x.lg?.profit;
+ const worst=fams.filter(o=>pr(o)<0).sort((a,b)=>pr(a)-pr(b))[0];
+ if(worst)concl.push('Nhóm lỗ nhiều nhất: <b>'+worst.g+'</b> '+c(pr(worst),trs)+(worst.x.pctNG!=null?', nguyên giá '+pc(worst.x.pctNG):'')+', hao hụt '+pc(worst.x.lossRate)+' DT nhóm.');
+ const head=['Siêu thị','DT Fresh','% bán nguyên giá','Tiền đã giảm giá','Hao hụt (hủy + clear + cân tồn)',R.fe?'Lời / lỗ lũy kế':'Lãi gộp lũy kế',R.fe?'Lời lỗ / DT':'Lãi gộp / DT'];
  let h='<section data-t="fr" class="card hero"><h2>Fresh: tổng hợp lời lỗ và hiệu quả từng siêu thị</h2>'+(concl.length?'<ol class="concl">'+concl.map(x=>'<li>'+x+'</li>').join('')+'</ol>':'')+
   tbl(head,rows.sort((a,b)=>(a.x.eff??9)-(b.x.eff??9)).map(r=>row('<a class="dl" data-d="shop:'+r.s.id+'">'+esc(r.s.name)+'</a>',r.x)).concat(R.view.length>1?[row('<b>Khu vực</b>',tot)]:[]))+
-  '<p class="note">Shop kém hiệu quả nhất xếp trên cùng. Lãi gộp / DT: xanh từ 5%, vàng 0–5%, đỏ khi lỗ. % bán nguyên giá: xanh từ '+pc(NG_T.good)+', vàng từ '+pc(NG_T.warn)+'. Hao hụt: đỏ từ '+pc(LOSS_T.high)+' DT, cam từ '+pc(LOSS_T.warn)+'. DT Fresh lấy từ _Doanh Thu Chi Tiết (chưa có thì DT theo Model); lãi gộp từ file LG (tab ST'+(R.lg.date?', bản xuất '+dmy(R.lg.date):'')+').</p></section>';
- h+='<section data-t="fr" class="card"><h2>Fresh theo nhóm hàng'+(shop?' · '+esc(R.view[0]?.name||''):'')+'</h2>'+tbl(['Nhóm','DT','% bán nguyên giá','Tiền đã giảm giá','Hủy qua tool','Clear tồn','Cân tồn','Hao hụt / DT','Lãi gộp lũy kế','Lãi gộp ngày'],fams.map(({g,x})=>['<b>'+g+'</b>',tr(x.dt),x.pctNG==null?'—':'<b class="'+ngCls(x.pctNG)+'">'+pc(x.pctNG)+'</b>',x.disc==null?'—':z0(x.disc),z0(x.tool),c(-x.clear,v=>z0(-v)),c(-x.can,v=>z0(-v)),'<b class="'+rateCls(x.lossRate)+'">'+pc(x.lossRate)+'</b>',x.lg?c(x.lg.profit,trs):'—',x.lg?c(x.lg.day,trs):'—']))+'<p class="note">Chọn một siêu thị ở ô lọc phía trên để xem bảng này riêng cho shop đó. Bấm sang các mục bên dưới để xem chi tiết theo ngày và từng mặt hàng.</p></section>';
+  '<p class="note">Shop kém hiệu quả nhất xếp trên cùng. '+(R.fe?'Lời lỗ / DT (theo Báo cáo hiệu quả bán Fresh)':'Lãi gộp / DT')+': xanh từ 5%, vàng 0–5%, đỏ khi lỗ. % bán nguyên giá: xanh từ '+pc(NG_T.good)+', vàng từ '+pc(NG_T.warn)+'. Hao hụt: đỏ từ '+pc(LOSS_T.high)+' DT, cam từ '+pc(LOSS_T.warn)+'. DT Fresh lấy từ _Doanh Thu Chi Tiết (chưa có thì DT theo Model); lãi gộp từ file LG (tab ST'+(R.lg.date?', bản xuất '+dmy(R.lg.date):'')+').</p></section>';
+ h+='<section data-t="fr" class="card"><h2>Fresh theo nhóm hàng'+(shop?' · '+esc(R.view[0]?.name||''):'')+'</h2>'+tbl(['Nhóm','DT','% bán nguyên giá','Tiền đã giảm giá','Hủy qua tool','Clear tồn','Cân tồn','Hao hụt / DT'].concat(R.fe?['Lời / lỗ lũy kế','DT / giá vốn']:[],['Lãi gộp lũy kế (file ST)','Lãi gộp ngày']),fams.map(({g,x})=>['<b>'+g+'</b>',tr(x.dt),x.pctNG==null?'—':'<b class="'+ngCls(x.pctNG)+'">'+pc(x.pctNG)+'</b>',x.disc==null?'—':z0(x.disc),z0(x.tool),c(-x.clear,v=>z0(-v)),c(-x.can,v=>z0(-v)),'<b class="'+rateCls(x.lossRate)+'">'+pc(x.lossRate)+'</b>'].concat(R.fe?[x.fe?'<b class="'+cls(x.fe.ln)+'">'+trs(x.fe.ln)+'</b>':'—',x.fe&&x.fe.cost?pc(x.fe.dt/x.fe.cost):'—']:[],[x.lg?c(x.lg.profit,trs):'—',x.lg?c(x.lg.day,trs):'—'])))+'<p class="note">Chọn một siêu thị ở ô lọc phía trên để xem bảng này riêng cho shop đó. Bấm sang các mục bên dưới để xem chi tiết theo ngày và từng mặt hàng.</p></section>';
+ return h+renderPL(R);
+}
+/* ---------- Báo cáo lời lỗ Fresh chi tiết (theo Báo cáo hiệu quả bán Fresh) ---------- */
+function renderPL(R){
+ const F=R.fe;if(!F)return '<section data-t="fr" class="card"><h2>Lời lỗ Fresh chi tiết</h2><p class="muted">Cần file <b>Báo cáo hiệu quả bán Fresh siêu thị</b> có số liệu (xuất sau 10h sáng) của đủ các shop đang xem.</p></section>';
+ const cols=R.view.filter(s=>F.rows.some(r=>r.shop===s.id));
+ const st=id=>{const x=freshStats(R,id,'');const rs=F.rows.filter(r=>!id||r.shop===id);const b=rs.some(r=>r.benchmark!=null)?sum(rs.map(r=>r.benchmark)):null;
+  return {...x,dtFe:sum(rs.map(r=>r.value)),cost:sum(rs.map(r=>r.cost)),ln:sum(rs.map(r=>r.profit)),bench:b,inCost:sum(rs.map(r=>r.costToday)),inQty:sum(rs.map(r=>r.qtyIn))};};
+ const S=cols.map(s=>({s,x:st(s.id)})),A=st('');
+ const all=cols.length>1?[...S,{s:{name:'Khu vực'},x:A}]:S;
+ const line=(lab,f,o={})=>['<span'+(o.b?' style="font-weight:800"':'')+(o.i?' style="padding-left:14px;display:inline-block"':'')+'>'+lab+'</span>'].concat(all.map(({x})=>f(x)));
+ const money=(v,col)=>v==null||!isFinite(v)?'—':col?'<b class="'+cls(v)+'">'+trs(v)+'</b>':tr(v);
+ const rows=[
+  line('Doanh thu theo giá niêm yết',x=>x.dt!=null&&x.disc!=null?tr(x.dt+x.disc):'—'),
+  line('(−) Tiền đã giảm giá',x=>x.disc!=null?'<span class="warn">−'+tr(x.disc)+'</span>':'—',{i:1}),
+  line('= Doanh thu thực thu (Fresh)',x=>tr(x.dt),{b:1}),
+  line('% bán nguyên giá',x=>x.pctNG==null?'—':'<b class="'+ngCls(x.pctNG)+'">'+pc(x.pctNG)+'</b>',{i:1}),
+  line('DT Fresh tính giá vốn',x=>tr(x.dtFe),{b:1}),
+  line('(−) Giá vốn cơ bản lũy kế',x=>'−'+tr(x.cost),{i:1}),
+  line('= LỜI / LỖ LŨY KẾ',x=>money(x.ln,1),{b:1}),
+  line('Lời lỗ / DT',x=>'<b class="'+(x.dtFe?(x.ln/x.dtFe>=0.05?'pos':x.ln>=0?'warn':'neg'):'')+'">'+pc(x.dtFe?x.ln/x.dtFe:null)+'</b>',{i:1}),
+  line('DT / giá vốn',x=>pc(x.cost?x.dtFe/x.cost:null),{i:1}),
+  line('Trong đó hao hụt (hủy + clear + cân tồn)',x=>'<span class="neg">'+tr(x.loss)+'</span>'),
+  line('Lời lỗ nếu không có hao hụt',x=>money(x.ln+Math.max(0,x.loss),1),{i:1}),
+  line('LN trung bình 3 tháng trước',x=>money(x.bench,1)),
+  line('Chênh so 3 tháng trước',x=>x.bench==null?'—':money(x.ln-x.bench,1),{i:1}),
+  line('Nhập hôm nay (giá vốn)',x=>tr(x.inCost))
+ ];
+ let h='<section data-t="fr" class="card"><h2>Lời lỗ Fresh chi tiết theo siêu thị</h2>'+tbl(['Khoản mục'].concat(all.map(({s})=>s.id?'<a class="dl" data-d="shop:'+s.id+'">'+esc(s.name)+'</a>':'<b>'+esc(s.name)+'</b>')),rows)+
+  '<p class="note">Nguồn: Báo cáo hiệu quả bán Fresh siêu thị (xuất '+dmy(F.date)+'): lời lỗ = DT Fresh tính giá vốn − giá vốn cơ bản lũy kế đến hôm qua. Giá niêm yết, giảm giá và % nguyên giá lấy từ _Doanh Thu Chi Tiết; hao hụt lấy từ tab Hao hụt. "Lời lỗ nếu không có hao hụt" để thấy phần lỗ do hủy, clear và cân tồn (giá trị hao hụt tính theo giá trong từng file, chỉ để tham khảo).</p></section>';
+ // shop × ngành chi tiết
+ const ord=[...new Set(F.rows.map(r=>r.group))].sort((a,b)=>FE_ORDER(a)-FE_ORDER(b)||a.localeCompare(b));
+ const det=cols.flatMap(s=>ord.map(g=>F.rows.find(r=>r.shop===s.id&&r.group===g)).filter(Boolean).map(r=>({s,r})));
+ h+='<section data-t="fr" class="card"><h2>Lời lỗ từng ngành hàng của từng siêu thị</h2>'+tbl(['Siêu thị','Ngành hàng','DT tính giá vốn','Giá vốn LK','Lời / lỗ LK','DT / giá vốn','LN TB 3 tháng','Chênh','Nhập hôm nay'],det.map(({s,r})=>[esc(s.name),'<a class="dl" data-d="fe:'+s.id+'|'+esc(r.group)+'">'+esc(r.group)+'</a>',tr(r.value),tr(r.cost),'<b class="'+cls(r.profit)+'">'+trs(r.profit)+'</b>','<span class="'+(r.cost&&r.value/r.cost<1?'neg':'pos')+'">'+pc(r.cost?r.value/r.cost:null)+'</span>',r.benchmark==null?'—':c(r.benchmark,trs),r.benchmark==null?'—':c(r.profit-r.benchmark,trs),r.qtyIn?VN1.format(r.qtyIn)+'<small class="sub">'+tr(r.costToday)+'</small>':'—']))+
+  '<p class="note">DT / giá vốn dưới 100% (đỏ) là bán chưa đủ bù giá vốn. Bấm tên ngành để xem từng mặt hàng. Lọc một siêu thị ở ô phía trên để xem riêng.</p></section>';
  return h;
 }
 /* ---------- Tab Hao hụt: bóc tách số lượng và tiền ---------- */
