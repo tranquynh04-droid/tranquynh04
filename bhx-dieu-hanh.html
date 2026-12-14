@@ -25,6 +25,11 @@ main{max-width:1180px;margin:0 auto;padding:10px 12px 40px}
 td{padding:7px 8px;border-bottom:1px solid #e3ece6;vertical-align:top}tbody tr:nth-child(even){background:#f8fbf9}td:not(:first-child){white-space:nowrap}
 small.sub{display:block;color:var(--mut);font-size:12px;white-space:normal}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#bbb;margin-right:6px}.dot.g{background:#0a7a3a}.dot.y{background:#f2b600}.dot.r{background:var(--r)}
+.sc{display:block;padding:4px 7px;border-radius:8px;border-left:4px solid #d5dbd8;background:#f6f8f7;min-width:74px}.scn{white-space:nowrap;font-weight:700}.sc b{display:block;font-size:15px;font-variant-numeric:tabular-nums}.sc small{display:block;color:var(--mut);font-size:11px;line-height:1.25}
+.sc.g{border-left-color:#0a7a3a;background:#e9f6ee}.sc.g b{color:#0a7a3a}.sc.y{border-left-color:#f2b600;background:#fff7dc}.sc.y b{color:#9a6a00}.sc.r{border-left-color:var(--r);background:#fdecea}.sc.r b{color:var(--r)}
+.ngb{display:flex;height:7px;border-radius:4px;overflow:hidden;background:#eef1ef;margin:4px 0 2px;min-width:90px}.ngb i{display:block;height:100%}
+.shopg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.shopc{border:1px solid #e2e8e4;border-radius:12px;padding:10px 12px}.shopc h3{margin:0 0 6px;font-size:15px}.shopc ol{margin:0;padding-left:20px}.shopc li{margin:4px 0;font-size:13.5px}
+.scl ul{padding-left:18px;margin:6px 0}.scl li{margin:3px 0}
 .note{font-size:12.5px;color:var(--mut);margin:8px 0 0}.miss{background:#fff4d1;border-radius:8px;padding:8px 10px;margin-top:8px}
 .chart svg{display:block;width:100%;height:auto}.legend{font-size:12.5px;color:var(--mut);margin:2px 0 8px}.sq{display:inline-block;width:12px;height:12px;margin:0 4px 0 10px;vertical-align:-1px}.sq.g{background:var(--g)}.sq.y{background:#f2b600}
 .split .bar{height:16px;background:#dfe7e2;border-radius:8px;overflow:hidden}.split .bar span{display:block;height:100%;background:var(--g)}.split p{margin:6px 0 10px}.fr{color:var(--g)}
@@ -225,9 +230,11 @@ const specs={
  waste:[A('Mã siêu thị'),A('Mã sản phẩm'),A('Thành tiền','Giá trị hủy','Tiền hủy'),A('Ngày hủy')],
  fresh:[A('Tháng'),A('Mã siêu thị'),A('Ngành hàng'),A('DT FRESH tính giá vốn'),A('LN lũy kế')],
  target:[A('Tháng','Kỳ'),A('Mã siêu thị','Mã ST'),A('Target tháng','Target giao','Target')],
- promo:[A('Mã Model'),A('Tên chương trình','Chương trình KM')]
+ promo:[A('Mã Model'),A('Tên chương trình','Chương trình KM')],
+ detail:[A('Ngày xuất'),A('Mã siêu thị'),A('SL s.thị bán giảm giá'),A('Thành tiền phải thu khách hàng (chưa VAT)')],
+ expiry:[A('Mã siêu thị'),A('Mã sản phẩm'),A('Hạn sử dụng'),A('Số lượng tồn (bao gồm hàng đi đường)')]
 };
-const kinds={sales:'Doanh thu siêu thị',industry:'Doanh thu ngành hàng',model:'Doanh thu theo Model',stock:'Tồn kho theo Model',waste:'Hủy hàng',fresh:'Hiệu quả Fresh',target:'Target chính thức',promo:'Danh sách khuyến mãi',freshSnap:'Lãi gộp Fresh (ST)',freshSku:'Fresh theo mặt hàng (TOP/BOTTOM)',clearStock:'Chênh lệch Clear tồn',shrink:'Mất mát kiểm kê'};
+const kinds={sales:'Doanh thu siêu thị',industry:'Doanh thu ngành hàng',model:'Doanh thu theo Model',stock:'Tồn kho theo Model',waste:'Hủy hàng',fresh:'Hiệu quả Fresh',target:'Target chính thức',promo:'Danh sách khuyến mãi',freshSnap:'Lãi gộp Fresh (ST)',freshSku:'Fresh theo mặt hàng (TOP/BOTTOM)',clearStock:'Chênh lệch Clear tồn',shrink:'Mất mát kiểm kê',detail:'Doanh thu chi tiết (Fresh)',expiry:'Date SP tại siêu thị (cận date)'};
 function stamp(name){const q=name.match(/(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])/);return q?q.slice(1,4).join('-'):'';}
 function period(s){const a=text(s).match(/^(20\d\d)[-/.]?(0[1-9]|1[0-2])$/);return a?a[1]+'-'+a[2]:'';}
 function translate(kind,r,g,fileDate){
@@ -244,12 +251,26 @@ function translate(kind,r,g,fileDate){
  case 'shrinkDetail': {
   const applied=toDate(get('Ngày áp dụng')),date=applied||toDate(get('Ngày hệ thống yêu cầu'))||toDate(get('Ngày cập nhật'));
   const value=num(get('Số tiền chênh lệch')),stock=num(get('SL tồn kho')),counted=num(get('SL kiểm đếm')),count=num(get('SL chênh lệch'));
-  return shop&&date&&value!=null&&stock!=null&&counted!=null?{...o,date,applied:!!applied,value,model,label,barcode:text(get('Mã sản phẩm')),unit:text(get('ĐVT','Đơn vị')),group:text(get('Ngành hàng')),subgroup:text(get('Nhóm hàng')),stock,counted,count:count??(stock-counted),status:text(get('Trạng thái')),recoverable:num(get('Tổng giá trị MMKK tính truy thu')),func:text(get('Tạo từ chức năng')),note:text(get('Ghi chú')),detailed:true}:null;
+  return shop&&date&&value!=null&&stock!=null&&counted!=null?{...o,date,applied:!!applied,value,model,label,barcode:text(get('Mã sản phẩm')),unit:text(get('ĐVT','Đơn vị')),group:text(get('Ngành hàng')),subgroup:text(get('Nhóm hàng')),stock,counted,count:count??(stock-counted),status:text(get('Trạng thái')),recoverable:num(get('Tổng giá trị MMKK tính truy thu')),func:text(get('Tạo từ chức năng')),note:text(get('Ghi chú')),risk:text(get('Nhóm hàng dễ/ít bị mất')),detailed:true}:null;
  }
  case 'clearStock': case 'shrink': {const date=toDate(get('Ngày tạo','Ngày kiểm kê','Ngày kiểm','Ngày')),value=num(get('Giá trị chênh lệch','Giá trị mất mát','Tiền mất mát','Thành tiền mất mát','Giá trị chênh lệch kiểm kê'));return shop&&date&&value!=null?{...o,date,value,model,label,barcode:text(get('Mã sản phẩm')),unit:text(get('Đơn vị')),group:text(get('Ngành hàng','Nhóm hàng')),subgroup:text(get('Nhóm hàng')),count:num(get('Số lượng chênh lệch','Số lượng mất mát')),note:text(get('Ghi chú'))}:null;}
  case 'fresh': {const month=period(get('Tháng')),group=text(get('Ngành hàng')),value=num(get('DT FRESH tính giá vốn')),profit=num(get('LN lũy kế'));return shop&&month&&group&&value!=null&&profit!=null?{...o,month,group,code:text(get('Mã ngành hàng')),value,profit,cost:num(get('Giá vốn cơ bản lũy kế đến ngày hôm qua')),qtyIn:num(get('SL thực nhập hôm nay')),costToday:num(get('Giá vốn cơ bản hôm nay')),benchmark:num(get('LN TB 3 tháng trước')),fileDate}:null;}
  case 'target': {const month=period(get('Tháng','Kỳ')),value=num(get('Target tháng','Target giao','Target'));return shop&&month&&value>0?{...o,month,value}:null;}
  case 'promo': {const campaign=text(get('Tên chương trình','Chương trình KM'));return model&&campaign?{model,campaign}:null;}
+ case 'detail': {
+  // Chỉ giữ hàng Fresh (thịt, cá, rau củ, trái cây, trứng) để tính bán nguyên giá / giảm giá. false = bỏ có chủ đích, không tính là dòng lỗi.
+  const ind=text(get('Ngành hàng'));if(!freshFamily(ind))return false;
+  const date=toDate(get('Ngày xuất')),sold=num(get('SL thực xuất','Tổng SL bán')),paid=num(get('Thành tiền phải thu khách hàng (chưa VAT)'));
+  return shop&&date&&sold!=null&&paid!=null?{shop,name,date,model:text(get('Model')),barcode:text(get('Mã sản phẩm')),label:text(get('Tên sản phẩm')),ind,subgroup:text(get('Nhóm hàng')),unit:text(get('Đơn vị')),sold,discSl:num(get('SL s.thị bán giảm giá'))||0,disc:num(get('Tiền s.thị bán giảm giá(chưa VAT)'))||0,near:num(get('Thành tiền giảm giá hàng cận date (chưa VAT)'))||0,promo:num(get('Thành tiền giảm giá CTKM (chưa VAT)'))||0,paid}:null;
+ }
+ case 'expiry': {
+  // Chỉ giữ mã có hạn dùng thật và đã vào khung cận date (hoặc còn ≤ 7 ngày)
+  const hsd=toDate(get('Hạn sử dụng'));if(!hsd||hsd<'2000')return false;
+  const qty=num(get('Số lượng tồn (bao gồm hàng đi đường)'));if(!(qty>0))return false;
+  const win=num(get('Số ngày cận date')),ref=fileDate||'';if(!ref)return false;
+  const left=Math.round((Date.parse(hsd)-Date.parse(ref))/864e5);if(left<-3||left>Math.max(win??0,7))return false;
+  return shop?{shop,name,barcode:text(get('Mã sản phẩm')),label:text(get('Tên sản phẩm')),hsd,left,win,qty,group:text(get('Ngành hàng')),subgroup:text(get('Nhóm hàng')),fileDate:ref}:null;
+ }
  }
 }
 const freshCols=[['Tổng Fresh','tong nh fresh'],['Cá / Hải sản','ca hai san'],['Thịt','thit'],['Trứng','trung'],['Rau','rau'],['Trái cây nhập khẩu','trai cay nhap khau'],['Trái cây tập trung','trai cay tap trung']];
@@ -290,7 +311,7 @@ async function readWorkbook(ab,name,keep){
    const type=Object.keys(specs).find(k=>specs[k].every(options=>options.some(o=>g.has(o))));
    if(!type)continue;
    const records=[];let skipped=0;
-   for(const row of raw.slice(i+1)){const r=translate(type,row,g,stamp(name));if(r)records.push(r);else skipped++;}
+   for(const row of raw.slice(i+1)){const r=translate(type,row,g,stamp(name));if(r)records.push(r);else if(r!==false)skipped++;}
    if(records.length)found.push({type:type==='shrinkDetail'?'shrink':type,records,skipped,name,path});
    break;
   }
@@ -364,11 +385,12 @@ function build(results,{stockChoice=''}={}){
   freshSnap:[['shop','group','fileDate','snapshot'],['day','profit','projection']],
   fresh:[['shop','month','group'],['value','profit','benchmark']],
   target:[['shop','month'],['value']],
-  promo:[['model','campaign'],['model','campaign']]
+  promo:[['model','campaign'],['model','campaign']],
+  expiry:[['shop','barcode','hsd','fileDate'],['qty']]
  };
  const modelStamp=(rows)=>{const ds=rows.map(x=>x.fileDate).sort();const newest=ds.at(-1)||'';return rows.filter(r=>!newest||r.fileDate===newest);};
  for(const [k,[key,cols]] of Object.entries(keyMap)){
-  let rows=grouped[k];if(['model','stock','fresh'].includes(k))rows=modelStamp(rows);
+  let rows=grouped[k];if(['model','stock','fresh','expiry'].includes(k))rows=modelStamp(rows);
   grouped[k]=unique(rows,key,cols,errors,k);
  }
  const shopScope=new Set(grouped.sales.map(r=>r.shop));
@@ -427,6 +449,39 @@ const daysIn=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
 const shortName=n=>String(n||'').replace(/^BHX_[A-Z_]+\s*-\s*/,'');
 const AREA='Hoàng Quỳnh – 18307';
 const TARGET_UPLIFT=1.2;
+// Trọng số ngày: T7/CN bán cao hơn ngày thường. Hệ số lấy từ chính tháng trước (BQ ngày T7+CN ÷ BQ ngày T2–T6), thiếu số thì dùng 1,3.
+const WE_DEFAULT=1.3, THU=['CN','T2','T3','T4','T5','T6','T7'];
+const dow=d=>new Date(d+'T00:00:00Z').getUTCDay();
+const isWE=d=>{const w=dow(d);return w===0||w===6;};
+const thu=d=>d?THU[dow(d)]:'';
+const addDays=(d,k)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+k);return x.toISOString().slice(0,10);};
+function weekendFactor(rows){
+ const by=new Map();for(const r of rows)by.set(r.date,(by.get(r.date)||0)+r.value);
+ const we=[],wd=[];for(const [d,v] of by)(isWE(d)?we:wd).push(v);
+ if(we.length<4||wd.length<10)return {f:WE_DEFAULT,auto:false};
+ const f=(sum(we)/we.length)/(sum(wd)/wd.length);
+ return {f:Math.min(1.8,Math.max(1,Math.round(f*100)/100)),auto:true};
+}
+// Kiểm kê: rổ hàng dễ mất / ít mất lấy từ cột "Nhóm hàng dễ/ít bị mất" của Kiểm Kê Chi Tiết; file cũ không có cột thì đoán theo ngành hàng.
+const RISK_IND=/^(banh keo|my pham|thuc pham dong lanh)/;
+const riskOf=r=>{const n=norm(r.risk);if(n.includes('de bi mat'))return 'de';if(n.includes('it bi mat'))return 'it';return RISK_IND.test(norm(r.group))?'de':'it';};
+function pairMiscount(rows){
+ // Nghi kiểm nhầm: cùng shop, cùng nhóm hàng, cùng ngày, một mã thiếu và một mã dư, tiền lệch nhau không quá 15%.
+ const pos=rows.filter(r=>r.value>=50000).sort((a,b)=>b.value-a.value),neg=rows.filter(r=>r.value<=-50000),used=new Set(),out=[];
+ for(const p of pos){let best=null,bd=1;
+  for(const q of neg){if(used.has(q)||q.shop!==p.shop||q.date!==p.date||(q.model&&q.model===p.model))continue;
+   if(norm(q.subgroup||q.group)!==norm(p.subgroup||p.group))continue;
+   const d=Math.abs(p.value+q.value)/Math.max(p.value,-q.value);if(d<=0.15&&d<bd){bd=d;best=q;}}
+  if(best){used.add(best);out.push({shop:p.shop,group:p.subgroup||p.group,date:p.date,short:p,over:best,diff:bd,net:p.value+best.value});}}
+ return out;
+}
+// Lịch sử lãi gộp Fresh theo ngày: mỗi lần nạp file LG (xuất ngày D, số của ngày D-1) được lưu lại để ghép thành chuỗi ngày.
+function snapHist(rows,old){
+ const h={...(old||{})};
+ for(const r of rows||[]){if(!r.fileDate||!r.shop)continue;const d=addDays(r.fileDate,-1);
+  h[d]=h[d]||{};h[d][r.shop]=h[d][r.shop]||{};h[d][r.shop][r.group]={day:r.day,profit:r.profit,name:r.name};}
+ const keep=Object.keys(h).sort().slice(-62);return Object.fromEntries(keep.map(k=>[k,h[k]]));
+}
 const T={freshLossSku:-100000, freshGoodSku:200000, slowSell:0.7, fastSell:0.9, coverLow:2, coverHigh:30, shrinkBig:1000000};
 
 function freshFamily(text){
@@ -444,7 +499,7 @@ const FE_ORDER=g=>{const n=norm(g);return n.startsWith('thit')?1:n.startsWith('t
 const SNAP_GROUPS=['Cá / Hải sản','Thịt','Trứng','Rau','Trái cây nhập khẩu','Trái cây tập trung'];
 
 let src=null, vs=null, shop='', am='', amPicked=false, view='tq';
-const TABS=[['tq','Doanh thu'],['nh','Ngành hàng'],['fr','Fresh lãi/lỗ'],['hy','Hủy & clear tồn'],['fq','Fresh nhập hàng'],['sp','Sản phẩm'],['kk','Kiểm kê'],['nap','Nạp dữ liệu']];
+const TABS=[['tq','Doanh thu'],['nh','Ngành hàng'],['fr','Fresh lãi/lỗ'],['ng','Nguyên giá'],['hy','Hủy & clear tồn'],['fq','Fresh nhập hàng'],['sp','Sản phẩm'],['kk','Kiểm kê'],['nap','Nạp dữ liệu']];
 function showTab(v){view=v;document.querySelectorAll('#app [data-t]').forEach(x=>x.hidden=x.dataset.t!=='always'&&x.dataset.t!==v);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));window.scrollTo(0,0);}
 const DB={name:'bhx-dieu-hanh-v1',store:'s',key:'current'};
 function idb(){return new Promise((ok,no)=>{const q=indexedDB.open(DB.name,1);q.onupgradeneeded=()=>q.result.createObjectStore(DB.store);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
@@ -461,13 +516,20 @@ function compute(S,shopId){
  const pm=m===1?[y-1,12]:[y,m-1], pym=pm[0]+'-'+String(pm[1]).padStart(2,'0'), pDays=daysIn(pm[0],pm[1]);
  const cur=S.sales.filter(r=>r.date.startsWith(ym)&&r.date<=end);
  const prev=S.sales.filter(r=>r.date.startsWith(pym));
+ // Trọng số ngày (T7/CN × hệ số) để chia target tháng ra từng ngày
+ const prevFullIds=new Set(shops.filter(s=>new Set(prev.filter(r=>r.shop===s.id).map(r=>r.date)).size===pDays).map(s=>s.id));
+ const WF=weekendFactor(prev.filter(r=>prevFullIds.has(r.shop)));
+ const wOf=d=>isWE(d)?WF.f:1;
+ const mDates=[...Array(monthDays)].map((_,i)=>ym+'-'+String(i+1).padStart(2,'0'));
+ const Wt=sum(mDates.map(wOf)), Wp=sum(mDates.slice(0,n).map(wOf)), Wr=Wt-Wp, wk=addDays(end,-7);
  const per=shops.map(s=>{
   const c=cur.filter(r=>r.shop===s.id), p=prev.filter(r=>r.shop===s.id);
   const lk=sum(c.map(r=>r.value)), bills=sum(c.map(r=>r.bills)), online=sum(c.map(r=>r.online));
   const pSame=p.filter(r=>+r.date.slice(8,10)<=n);
   const openPrev=s.open&&s.open.startsWith(pym)?+s.open.slice(8,10):s.open&&s.open>pym+'-31'?99:1;
   const sameOk=openPrev===1&&pSame.length===n;
-  const pLK=sameOk?sum(pSame.map(r=>r.value)):null;
+  const pLK=sameOk?sum(pSame.map(r=>r.value)):null, pBills=sameOk?sum(pSame.map(r=>r.bills)):null;
+  const apv=bills?lk/bills:null, pApv=pBills?pLK/pBills:null;
   const g=pLK>0?lk/pLK-1:null;
   // Target tháng = DT cả tháng trước ×120%; shop mở giữa tháng trước: BQ ngày × số ngày tháng này ×120%
   let target=null,tNote='';
@@ -482,26 +544,33 @@ function compute(S,shopId){
   } else tNote='Shop mới, chưa có T'+pm[1];
   const pace=pLK?pLK*TARGET_UPLIFT:null; // mục tiêu cùng kỳ +20%
   const days=new Set(c.map(r=>r.date)).size;
-  const proj=days===n?lk/n*monthDays:null;
-  return {...s,lk,bills,online,pLK,g,pace,paceRate:pace?lk/pace:null,target,tNote,tRate:target?lk/(target*n/monthDays):null,proj,need:target!=null&&monthDays>n?Math.max(0,target-lk)/(monthDays-n):null,day:sum(c.filter(r=>r.date===end).map(r=>r.value)),openPrev};
+  const proj=days===n&&Wp?lk/Wp*Wt:null;
+  const day=sum(c.filter(r=>r.date===end).map(r=>r.value)), wkRows=S.sales.filter(r=>r.shop===s.id&&r.date===wk), wkDay=wkRows.length?sum(wkRows.map(r=>r.value)):null;
+  const goal=target!=null?target/Wt*wOf(end):null, need=target!=null&&Wr>0?Math.max(0,target-lk)/Wr:null;
+  return {...s,lk,bills,online,pLK,pBills,apv,pApv,gB:pBills?bills/pBills-1:null,gA:pApv?apv/pApv-1:null,g,pace,paceRate:pace?lk/pace:null,target,tNote,tRate:target?lk/(target*Wp/Wt):null,proj,need,needWe:need!=null?need*WF.f:null,day,goal,dayRate:goal?day/goal:null,wkDay,gWk:wkDay?day/wkDay-1:null,openPrev};
  });
  const view=per.filter(s=>!shopId||s.id===shopId);
  const comp=view.filter(s=>s.pLK!=null);
  const tot={lk:sum(view.map(s=>s.lk)),bills:sum(view.map(s=>s.bills)),online:sum(view.map(s=>s.online)),day:sum(view.map(s=>s.day)),
   compLK:sum(comp.map(s=>s.lk)),compP:sum(comp.map(s=>s.pLK)),compN:comp.length,viewN:view.length,
   target:view.every(s=>s.target!=null)&&view.length?sum(view.map(s=>s.target)):null};
+ tot.compBills=sum(comp.map(s=>s.bills));tot.compPB=sum(comp.map(s=>s.pBills));tot.gB=tot.compPB?tot.compBills/tot.compPB-1:null;
+ tot.gA=tot.compPB&&tot.compBills?(tot.compLK/tot.compBills)/(tot.compP/tot.compPB)-1:null;tot.apv=tot.bills?tot.lk/tot.bills:null;
+ tot.goal=tot.target!=null?tot.target/Wt*wOf(end):null;tot.dayRate=tot.goal?tot.day/tot.goal:null;
+ tot.wkDay=view.every(s=>s.wkDay!=null)&&view.length?sum(view.map(s=>s.wkDay)):null;tot.gWk=tot.wkDay?tot.day/tot.wkDay-1:null;
  tot.g=tot.compP>0?tot.compLK/tot.compP-1:null; tot.paceRate=tot.compP>0?tot.compLK/(tot.compP*TARGET_UPLIFT):null;
  tot.proj=view.every(s=>s.proj!=null)?sum(view.map(s=>s.proj)):null;
- tot.tRate=tot.target?tot.lk/(tot.target*n/monthDays):null; tot.need=tot.target!=null&&monthDays>n?Math.max(0,tot.target-tot.lk)/(monthDays-n):null;
+ tot.tRate=tot.target?tot.lk/(tot.target*Wp/Wt):null; tot.need=tot.target!=null&&Wr>0?Math.max(0,tot.target-tot.lk)/Wr:null; tot.needWe=tot.need!=null?tot.need*WF.f:null;
  // Doanh thu theo ngày: tháng này vs cùng ngày tháng trước (chỉ shop có cả hai)
  const daily=[];for(let d=1;d<=Math.max(monthDays,pDays);d++){const dd=String(d).padStart(2,'0');
   const a=cur.filter(r=>inShop(r)&&r.date===ym+'-'+dd), b=prev.filter(r=>inShop(r)&&r.date===pym+'-'+dd);
-  daily.push({d:dd,cur:d<=n&&a.length?sum(a.map(r=>r.value)):null,prev:b.length?sum(b.map(r=>r.value)):null});}
+  const date=ym+'-'+dd, wd=addDays(date,-7), w=d<=n?S.sales.filter(r=>inShop(r)&&r.date===wd):[];
+  daily.push({d:dd,date,thu:thu(date),we:isWE(date),w:wOf(date),cur:d<=n&&a.length?sum(a.map(r=>r.value)):null,prev:b.length?sum(b.map(r=>r.value)):null,wk:w.length?sum(w.map(r=>r.value)):null});}
  // Đường cần bán/ngày: target tháng trừ dần doanh thu đã bán, chia đều cho số ngày còn lại
  const tv=view.filter(s=>s.target!=null), T=sum(tv.map(s=>s.target)), tIds=new Set(tv.map(s=>s.id));
  const needLine=tv.length?{T,n:tv.length,of:view.length,pts:[]}:null;
- if(needLine){let cum=0;for(let d=1;d<=monthDays;d++){const v=Math.max(0,T-cum)/(monthDays-Math.min(d,n+1)+1);needLine.pts.push(v);if(d<=n)cum+=sum(cur.filter(r=>tIds.has(r.shop)&&r.date===ym+'-'+String(d).padStart(2,'0')).map(r=>r.value));}
-  needLine.now=n<monthDays?needLine.pts[n]:null;needLine.left=Math.max(0,T-cum);needLine.cum=cum;}
+ if(needLine){let cum=0;for(let d=1;d<=monthDays;d++){const from=Math.min(d,n+1)-1,v=Math.max(0,T-cum)/sum(mDates.slice(from).map(wOf))*wOf(mDates[d-1]);needLine.pts.push(v);if(d<=n)cum+=sum(cur.filter(r=>tIds.has(r.shop)&&r.date===mDates[d-1]).map(r=>r.value));}
+  needLine.now=n<monthDays?needLine.pts[n]:null;needLine.left=Math.max(0,T-cum);needLine.cum=cum;needLine.wd=Wr>0?needLine.left/Wr:null;needLine.we=needLine.wd!=null?needLine.wd*WF.f:null;needLine.bqW=Wp?cum/Wp:null;}
 
  // Ngành hàng: Fresh vs FMCG
  const ind=S.industry.filter(r=>inShop(r)&&r.date.startsWith(ym)&&r.date<=end);
@@ -549,12 +618,72 @@ function compute(S,shopId){
  const stockMap=new Map(S.stock.map(r=>[r.shop+'|'+r.model+'|'+r.unit,r]));
  const models=S.model.filter(inShop).map(r=>{const st=stockMap.get(r.shop+'|'+r.model+'|'+r.unit);const perDay=r.sold/n;const price=r.sold>0?r.value/r.sold:null;
   return {...r,fam:freshFamily(r.ind||''),stock:st?.stock??null,inbound:st?.inbound??null,perDay,cover:st&&perDay>0&&st.stock>=0?st.stock/perDay:null,price};});
+ const soldK=new Set(models.filter(m=>m.sold>0).map(m=>m.shop+'|'+m.model)),deadBy={};
+ for(const r of S.stock)if(r.stock>0&&!soldK.has(r.shop+'|'+r.model))deadBy[r.shop]=(deadBy[r.shop]||0)+1;
  // Kiểm kê
  const shr=S.shrink.filter(inShop);
- const short=shr.filter(r=>r.value>0).sort((a,b)=>b.value-a.value);
+ // Kiểm kê 3 rổ (không tính cân tồn hàng tươi: phần đó nằm ở tab Hủy & clear tồn)
+ const kkRows=shr.filter(r=>!isCan(r)&&r.date&&r.date.startsWith(ym)&&r.date<=end).map(r=>({...r,rk:riskOf(r)}));
+ const pairs=pairMiscount(kkRows), paired=new Set(pairs.flatMap(p=>[p.short,p.over]));
+ const kkAgg=rs=>{const de=sum(rs.filter(r=>r.value>0&&r.rk==='de').map(r=>r.value)),it=sum(rs.filter(r=>r.value>0&&r.rk==='it').map(r=>r.value)),du=sum(rs.filter(r=>r.value<0).map(r=>r.value));return {de,it,real:de+it,du,net:de+it+du,n:rs.length};};
+ const kk={rows:kkRows,pairs,paired,all:kkAgg(kkRows),hasRisk:kkRows.some(r=>r.risk),
+  byShop:shops.filter(s=>!shopId||s.id===shopId).map(s=>{const rs=kkRows.filter(r=>r.shop===s.id),lk=per.find(p=>p.id===s.id)?.lk||0,pr=pairs.filter(p=>p.shop===s.id);return {...s,...kkAgg(rs),lk,rate:lk?(kkAgg(rs).real)/lk:null,deRate:lk?kkAgg(rs).de/lk:null,pairs:pr.length,pairVal:sum(pr.map(p=>p.short.value))};})};
+ const short=kkRows.filter(r=>r.value>0&&!paired.has(r)).sort((a,b)=>b.value-a.value);
  const shrinkBy=shops.filter(s=>!shopId||s.id===shopId).map(s=>{const rs=shr.filter(r=>r.shop===s.id);return {name:s.name,thieu:sum(rs.filter(r=>r.value>0).map(r=>r.value)),thua:-sum(rs.filter(r=>r.value<0).map(r=>r.value))};});
  const loss=computeLoss(S,shops,shopId,ym,end,n);
- return {loss,fe,shops,per,view,tot,end,ym,pym,n,monthDays,pm,daily,needLine,indRows,indTot,freshLK,lg,lgGroups,lgCell,snapShops:[...new Set(snap.map(r=>r.shop))],fsku,models,short,shrinkBy,hasWaste:S.waste.length>0};
+ const ng=computeNG(S,shops,shopId,ym,end,loss), exp=computeExpiry(S,models,shopId), moves=computeMoves(S,shops,shopId,n);
+ const hist=Object.entries(S._hist||{}).filter(([d])=>d.startsWith(ym)&&d<=end).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,m])=>({d,m}));
+ return {ng,exp,moves,hist,deadBy,loss,fe,kk,WF,Wt,Wp,wk,shops,per,view,tot,end,ym,pym,n,monthDays,pm,daily,needLine,indRows,indTot,freshLK,lg,lgGroups,lgCell,snapShops:[...new Set(snap.map(r=>r.shop))],fsku,models,short,shrinkBy,hasWaste:S.waste.length>0};
+}
+
+/* ---------- Bán nguyên giá → giảm giá → hủy (Fresh) ---------- */
+const NG_FAM=['Thịt','Cá / Hải sản','Rau','Trái cây','Trứng'];
+const lgFam=g=>g==='Rau lá'||g==='Củ quả'||g==='Rau (chưa tách)'?'Rau':g;
+function computeNG(S,shops,shopId,ym,end,loss){
+ const rows=(S.detail||[]).filter(r=>(!shopId||r.shop===shopId)&&r.date.startsWith(ym)&&r.date<=end).map(r=>{
+  const full=Math.max(0,r.sold-r.discSl),p0=r.sold>0?(r.paid+r.disc)/r.sold:0,fullPaid=Math.min(r.paid,p0*full);
+  return {...r,fam:freshFamily(r.ind),full,fullPaid,discPaid:r.paid-fullPaid};});
+ if(!rows.length)return null;
+ const lossRows=loss?[...loss.tool,...loss.clear,...loss.can].map(r=>({...r,fam:lgFam(r.lg)})):[];
+ const agg=(f,lf)=>{const rs=rows.filter(f),ls=lossRows.filter(lf||f);
+  const o={sold:sum(rs.map(r=>r.sold)),discSl:sum(rs.map(r=>Math.min(r.sold,r.discSl))),paid:sum(rs.map(r=>r.paid)),fullPaid:sum(rs.map(r=>r.fullPaid)),discPaid:sum(rs.map(r=>r.discPaid)),disc:sum(rs.map(r=>r.disc)),near:sum(rs.map(r=>r.near)),promo:sum(rs.map(r=>r.promo)),loss:sum(ls.map(r=>r.value)),n:rs.length};
+  o.pctNG=o.paid>0?o.fullPaid/o.paid:null;o.pctSl=o.sold>0?1-o.discSl/o.sold:null;o.out=o.paid+o.disc+Math.max(0,o.loss);o.lossRate=o.paid>0?o.loss/o.paid:null;return o;};
+ const view=shops.filter(s=>!shopId||s.id===shopId);
+ const days=[...new Set(rows.map(r=>r.date))].sort();
+ const M={};for(const s of view){M[s.id]={_all:agg(r=>r.shop===s.id)};for(const g of NG_FAM)M[s.id][g]=agg(r=>r.shop===s.id&&r.fam===g);}
+ const G={};for(const g of NG_FAM)G[g]=agg(r=>r.fam===g);
+ const byDay=days.map(d=>({d,all:agg(r=>r.date===d),fam:Object.fromEntries(NG_FAM.map(g=>[g,agg(r=>r.date===d&&r.fam===g)]))}));
+ const sk=new Map();for(const r of rows){const k=r.shop+'|'+(r.model||r.label);const o=sk.get(k)||{shop:r.shop,label:r.label,fam:r.fam,unit:r.unit,sold:0,discSl:0,paid:0,fullPaid:0,disc:0,days:new Set()};o.sold+=r.sold;o.discSl+=Math.min(r.sold,r.discSl);o.paid+=r.paid;o.fullPaid+=r.fullPaid;o.disc+=r.disc;if(r.discSl>0)o.days.add(r.date);sk.set(k,o);}
+ const skus=[...sk.values()].map(o=>({...o,pctNG:o.paid>0?o.fullPaid/o.paid:null,pctOff:o.paid+o.disc>0?o.disc/(o.paid+o.disc):null}));
+ return {M,G,all:agg(()=>true,()=>true),byDay,days,view,skus};
+}
+/* ---------- Cận date: tồn nhiều hơn sức bán đến hết hạn ---------- */
+function computeExpiry(S,models,shopId){
+ const ex=(S.expiry||[]).filter(r=>!shopId||r.shop===shopId);if(!ex.length)return null;
+ const byBar=new Map();for(const x of S.stock)for(const c of (x.barcode||[]))byBar.set(x.shop+'|'+c,x);
+ const mm=new Map(models.map(m=>[m.shop+'|'+m.model,m]));
+ const rows=ex.map(r=>{const st=byBar.get(r.shop+'|'+r.barcode),m=st?mm.get(r.shop+'|'+st.model):null;const perDay=m?.perDay??0,price=m?.price??null;
+  const canSell=perDay*Math.max(0,r.left),risk=Math.max(0,r.qty-canSell);
+  return {...r,perDay,price,risk,riskVal:price?risk*price:null,fresh:!!freshFamily(r.group),unit:st?.unit||m?.unit||''};}).filter(r=>r.risk>0);
+ rows.sort((a,b)=>(b.riskVal??0)-(a.riskVal??0)||a.left-b.left);
+ return {rows,date:ex[0].fileDate,total:sum(rows.map(r=>r.riskVal||0))};
+}
+/* ---------- Chia sẻ hàng trong khu vực: shop tồn nhiều bán chậm → shop bán tốt tồn ít ---------- */
+function computeMoves(S,shops,shopId,n){
+ const ids=new Set(shops.map(s=>s.id)),stock=new Map(S.stock.filter(r=>ids.has(r.shop)).map(r=>[r.shop+'|'+r.model,r]));
+ const by=new Map();for(const m of S.model){if(!ids.has(m.shop)||freshFamily(m.ind||''))continue;const k=m.model+'|'+m.unit;(by.get(k)||by.set(k,[]).get(k)).push(m);}
+ // thêm shop có tồn nhưng chưa bán mã đó
+ for(const r of S.stock){if(!ids.has(r.shop)||freshFamily(r.ind||r.group||''))continue;const k=r.model+'|'+r.unit,a=by.get(k);if(a&&!a.some(m=>m.shop===r.shop))a.push({shop:r.shop,model:r.model,label:r.label,unit:r.unit,sold:0,value:0,group:r.group});}
+ const out=[];
+ for(const [k,ms] of by){if(ms.length<2)continue;
+  const xs=ms.map(m=>{const st=stock.get(m.shop+'|'+m.model)?.stock??null,pd=m.sold/n;return {...m,stock:st,perDay:pd,cover:st!=null&&pd>0?st/pd:st>0?Infinity:null,price:m.sold>0?m.value/m.sold:null};});
+  const price=xs.find(x=>x.price)?.price;if(!price)continue;
+  const give=xs.filter(x=>x.stock>0&&(x.cover>45)).map(x=>({...x,extra:Math.floor(x.stock-x.perDay*21)})).filter(x=>x.extra>=3);
+  const take=xs.filter(x=>x.stock!=null&&x.perDay>=0.5&&x.cover!=null&&x.cover<5).map(x=>({...x,want:Math.ceil(x.perDay*10-Math.max(0,x.stock))})).filter(x=>x.want>=2);
+  for(const g of give)for(const t of take){if(g.shop===t.shop)continue;const q=Math.min(g.extra,t.want);if(q<2)continue;if(shopId&&g.shop!==shopId&&t.shop!==shopId)continue;
+   out.push({label:g.label||t.label,model:g.model,unit:g.unit,from:g.shop,to:t.shop,qty:q,val:q*price,fromCover:g.cover,fromStock:g.stock,toCover:t.cover,toStock:t.stock,toPerDay:t.perDay,group:g.group||t.group});g.extra-=q;t.want-=q;}
+ }
+ return out.sort((a,b)=>b.val-a.val);
 }
 
 /* ---------- Hủy hàng, clear tồn, cân tồn hàng tươi ---------- */
@@ -705,6 +834,140 @@ function renderMargin(R){
  return h;
 }
 
+/* ---------- Bảng điểm shop (xanh / vàng / đỏ) ---------- */
+const SC={tRate:[1,0.9],day:[1,0.9],g:[0.2,0],bill:[0,-0.05],apv:[0,-0.05],fresh:[0,-0.02],loss:[0.1,0.2],kk:[0.01,0.025]};
+const up=(v,[g,y])=>v==null||!isFinite(v)?'':v>=g?'g':v>=y?'y':'r';
+const down=(v,[g,y])=>v==null||!isFinite(v)?'':v<g?'g':v<y?'y':'r';
+function scoreRows(R){
+ const ids=R.view.map(s=>s.id),deads=ids.map(id=>R.deadBy[id]||0).sort((a,b)=>a-b),med=deads.length?deads[Math.floor((deads.length-1)/2)]:0;
+ return R.view.map(s=>{
+  const fe=R.fe?.byShop.find(x=>x.id===s.id),lgT=R.lgCell(s.id,'Tổng Fresh'),ls=R.loss?.M?.[s.id]?._all,k=R.kk.byShop.find(x=>x.id===s.id),dead=R.deadBy[s.id]||0;
+  const fr=fe?{v:fe.dt?fe.ln/fe.dt:null,txt:trs(fe.ln),sub:'LN · '+pcs(fe.dt?fe.ln/fe.dt:null)+' DT'}:lgT?{v:lgT.profit>=0?0:-1,txt:trs(lgT.profit),sub:'lãi gộp'}:null;
+  const cells={
+   tRate:{c:up(s.tRate,SC.tRate),txt:pc(s.tRate),sub:s.target!=null?'cần '+tr(s.need)+'/ngày':esc(s.tNote)},
+   day:{c:up(s.dayRate,SC.day),txt:pc(s.dayRate),sub:tr(s.day)+(s.gWk!=null?' · '+thu(R.end)+' trước '+pcs(s.gWk):'')},
+   g:{c:up(s.g,SC.g),txt:pcs(s.g),sub:s.pLK!=null?'CK '+tr(s.pLK):'chưa có cùng kỳ'},
+   bill:{c:up(s.gB,SC.bill),txt:pcs(s.gB),sub:VN.format(s.bills)+' bill'},
+   apv:{c:up(s.gA,SC.apv),txt:pcs(s.gA),sub:dong(s.apv)+' đ/bill'},
+   fresh:fr?{c:up(fr.v,SC.fresh),txt:fr.txt,sub:fr.sub}:{c:'',txt:'—',sub:''},
+   loss:ls&&ls.dt?{c:down(ls.rate,SC.loss),txt:pc(ls.rate),sub:tr(ls.total)}:{c:'',txt:'—',sub:''},
+   kk:k&&k.n?{c:down(k.rate,SC.kk),txt:pc(k.rate),sub:'dễ mất '+tr(k.de)}:{c:'',txt:'—',sub:''},
+   dead:{c:ids.length>1?(dead<=med?'g':dead<=med*1.5?'y':'r'):'',txt:VN.format(dead),sub:'mã'}
+  };
+  const vals=Object.values(cells),red=vals.filter(x=>x.c==='r').length,yel=vals.filter(x=>x.c==='y').length;
+  return {s,cells,red,yel,score:red*2+yel};
+ }).sort((a,b)=>b.score-a.score||(a.s.tRate??9)-(b.s.tRate??9));
+}
+function renderScore(R){
+ const rows=scoreRows(R);if(!rows.length)return '';
+ const COLS=[['tRate','Tiến độ target'],['day',thu(R.end)+' '+dm(R.end)+' / mục tiêu'],['g','Tăng CK'],['bill','Số bill CK'],['apv','DT/bill CK'],['fresh','Fresh lãi/lỗ'],['loss','Thất thoát'],['kk','Kiểm kê mất'],['dead','Tồn không bán']];
+ const cell=x=>'<span class="sc '+x.c+'"><b>'+x.txt+'</b><small>'+x.sub+'</small></span>';
+ return '<section data-t="tq" class="card"><h2>Bảng điểm siêu thị</h2><p class="note" style="margin-top:0">Shop nhiều ô đỏ nhất xếp trên cùng. Bấm tên shop để xem hồ sơ.</p>'+
+  tbl(['Siêu thị'].concat(COLS.map(c=>c[1])),rows.map(r=>['<a class="dl scn" data-d="shop:'+r.s.id+'">'+esc(r.s.name)+'</a><small class="sub">'+(r.red?'<b class="neg">'+r.red+' đỏ</b>'+(r.yel?' · '+r.yel+' vàng':''):r.yel?'<b class="warn">'+r.yel+' vàng</b>':'<b class="pos">Ổn</b>')+'</small>'].concat(COLS.map(([k])=>cell(r.cells[k])))))+
+  '<details class="scl"><summary class="h3">Ngưỡng xanh / vàng / đỏ</summary><ul class="note">'+
+  '<li><b>Tiến độ target</b> (DT lũy kế ÷ target của những ngày đã qua, T7/CN tính ×'+VN2.format(R.WF.f)+'): xanh từ 100%, vàng 90–100%, đỏ dưới 90%.</li>'+
+  '<li><b>Ngày '+dm(R.end)+'</b>: DT ngày ÷ mục tiêu ngày ('+thu(R.end)+(isWE(R.end)?' ×'+VN2.format(R.WF.f):'')+'). Cùng ngưỡng như tiến độ. Dòng nhỏ so với '+thu(R.end)+' tuần trước ('+dm(R.wk)+').</li>'+
+  '<li><b>Tăng trưởng CK</b> (so cùng kỳ T'+R.pm[1]+'): xanh từ +20%, vàng 0 đến +20%, đỏ khi giảm.</li>'+
+  '<li><b>Số bill</b> và <b>DT/bill</b> so cùng kỳ: xanh khi tăng, vàng giảm dưới 5%, đỏ giảm từ 5%. Bill giảm là ít khách; DT/bill giảm là khách mua ít đi.</li>'+
+  '<li><b>Fresh</b>: LN lũy kế ÷ DT Fresh; xanh khi lãi, vàng lỗ dưới 2% DT, đỏ lỗ từ 2%.</li>'+
+  '<li><b>Thất thoát Fresh</b> (hủy + clear + cân tồn ÷ DT Fresh): xanh dưới '+pc(SC.loss[0])+', vàng đến '+pc(SC.loss[1])+', đỏ từ '+pc(SC.loss[1])+'.</li>'+
+  '<li><b>Kiểm kê mất</b> (hàng dễ mất + ít mất bị thiếu, không trừ nhập dư, ÷ DT lũy kế): xanh dưới '+pc(SC.kk[0])+', vàng đến '+pc(SC.kk[1])+', đỏ từ '+pc(SC.kk[1])+'.</li>'+
+  '<li><b>Tồn không bán</b>: số mã còn tồn mà chưa bán trong kỳ; xanh khi không quá mức giữa của khu vực, đỏ khi hơn 1,5 lần.</li>'+
+  '</ul><p class="note">Ngưỡng do dashboard đặt để rà soát, không phải quy định BHX.</p></details></section>';
+}
+function renderKK(R){
+ const K=R.kk;if(!K.rows.length)return '';
+ const a=K.all,neg=v=>'<span class="neg">'+tr(v)+'</span>';
+ let h='<section data-t="kk" class="card hero"><h2>Kiểm kê: hàng mất tách 3 rổ</h2><div class="kpis">'+
+  kpi('Mất thực tế',neg(a.real),'Dễ mất + ít mất, không trừ nhập dư')+
+  kpi('Hàng dễ mất (thiếu)',neg(a.de),pc(a.real?a.de/a.real:null)+' tổng mất')+
+  kpi('Hàng ít mất (thiếu)',neg(a.it),pc(a.real?a.it/a.real:null)+' tổng mất')+
+  kpi('Nhập dư (thừa)','<span class="pos">'+tr(-a.du)+'</span>','Tồn thực nhiều hơn sổ')+
+  kpi('Nghi kiểm nhầm',K.pairs.length+' cặp',tr(sum(K.pairs.map(p=>p.short.value)))+' tiền thiếu nằm trong cặp')+'</div>'+
+  tbl(['Siêu thị','Hàng dễ mất','Hàng ít mất','Mất thực tế','% DT lũy kế','Nhập dư','Nghi kiểm nhầm'],K.byShop.filter(x=>x.n).sort((x,y)=>y.real-x.real).map(x=>['<b>'+esc(x.name)+'</b>',neg(x.de),neg(x.it),'<b class="neg">'+tr(x.real)+'</b>','<span class="'+({g:'pos',y:'warn',r:'neg'}[down(x.rate,SC.kk)]||'')+'">'+pc(x.rate)+'</span>','<span class="pos">'+tr(-x.du)+'</span>',x.pairs?x.pairs+' cặp · '+tr(x.pairVal):'—']))+
+  '<p class="note">Không bù trừ chéo: hàng mất (thiếu) và nhập dư (thừa) để riêng, nên khoản dư ở mã này không che khoản mất ở mã khác. Rổ dễ/ít mất lấy từ cột "Nhóm hàng dễ/ít bị mất" của file Kiểm Kê Chi Tiết'+(K.hasRisk?'':' (file chưa có cột này nên đang đoán theo ngành hàng: bánh kẹo, mỹ phẩm, đông lạnh là dễ mất)')+'. Không tính cân tồn hàng tươi (xem tab Hủy &amp; clear tồn).</p></section>';
+ const shopN=id=>esc(shortName(R.shops.find(s=>s.id===id)?.name||id));
+ const de=K.rows.filter(r=>r.value>0&&r.rk==='de'&&!K.paired.has(r)).sort((x,y)=>y.value-x.value);
+ h+='<section data-t="kk" class="card"><h2>Đừng quên kiểm lại: hàng dễ mất bị thiếu</h2>'+
+  tbl(['Mặt hàng','Siêu thị','Ngày','Tồn sổ / đếm','SL thiếu','Tiền thiếu'],de.slice(0,15).map(r=>['<b>'+esc(r.label)+'</b><small class="sub">'+esc(r.subgroup||r.group)+'</small>',shopN(r.shop),dmy(r.date),(r.stock!=null?VN2.format(r.stock)+' / '+VN2.format(r.counted):'—'),VN2.format(r.count),'<span class="neg">'+dong(r.value)+'</span>']))+
+  '<p class="note">'+de.length+' dòng thiếu hàng dễ mất, hiện 15 dòng lớn nhất. Đếm lại các mã này trước khi chốt truy thu.</p></section>';
+ if(K.pairs.length)h+='<section data-t="kk" class="card"><h2>Nghi kiểm nhầm ('+K.pairs.length+' cặp)</h2>'+
+  tbl(['Siêu thị','Ngày','Nhóm hàng','Mã thiếu','Mã thừa','Lệch'],K.pairs.sort((x,y)=>y.short.value-x.short.value).slice(0,20).map(p=>[shopN(p.shop),dmy(p.date),esc(p.group),'<b>'+esc(p.short.label)+'</b><small class="sub neg">thiếu '+VN2.format(p.short.count)+' · '+dong(p.short.value)+'</small>','<b>'+esc(p.over.label)+'</b><small class="sub pos">thừa '+VN2.format(-p.over.count)+' · '+dong(-p.over.value)+'</small>',pc(p.diff)]))+
+  '<p class="note">Cặp nghi kiểm nhầm: cùng shop, cùng ngày, cùng nhóm hàng, một mã thiếu và một mã thừa, số tiền lệch nhau không quá 15% (mỗi bên từ 50 nghìn). Thường là đếm nhầm mã hoặc bán nhầm mã: kiểm tra lại trước khi tính là mất.</p></section>';
+ const it=K.rows.filter(r=>r.value>0&&r.rk==='it'&&!K.paired.has(r)).sort((x,y)=>y.value-x.value);
+ h+='<section data-t="kk" class="card"><h2>Hàng ít mất bị thiếu lớn nhất</h2>'+tbl(['Mặt hàng','Siêu thị','Ngày','Tồn sổ / đếm','Tiền thiếu'],it.slice(0,10).map(r=>['<b>'+esc(r.label)+'</b><small class="sub">'+esc(r.subgroup||r.group)+'</small>',shopN(r.shop),dmy(r.date),(r.stock!=null?VN2.format(r.stock)+' / '+VN2.format(r.counted):'—'),'<span class="neg">'+dong(r.value)+'</span>']))+'</section>';
+ return h;
+}
+/* ---------- Đợt 2: nguyên giá, giá vốn theo ngày, hao hụt theo ngày, cận date, chuyển hàng ---------- */
+const NG_T={good:0.85,warn:0.7};
+const ngCls=v=>v==null?'muted':v>=NG_T.good?'pos':v>=NG_T.warn?'warn':'neg';
+function ngBar(o){if(!o||!o.out)return '';const w=v=>Math.max(0,v/o.out*100).toFixed(1)+'%';
+ return '<span class="ngb"><i style="width:'+w(o.fullPaid)+';background:#0a7a3a" title="Bán nguyên giá"></i><i style="width:'+w(o.discPaid)+';background:#f2b600" title="Bán giảm giá (tiền thu)"></i><i style="width:'+w(o.disc)+';background:#f6d77a" title="Tiền đã giảm"></i><i style="width:'+w(Math.max(0,o.loss))+';background:#d64545" title="Hủy"></i></span>';}
+function ngCell(o){if(!o||!o.n)return '<span class="muted">—</span>';return '<b class="'+ngCls(o.pctNG)+'">'+pc(o.pctNG)+'</b>'+ngBar(o)+'<small class="sub">giảm '+tr(o.disc)+' · hủy '+tr(o.loss)+'</small>';}
+function renderNG(R){
+ const N=R.ng;if(!N)return '<section data-t="ng" class="card"><h2>Bán nguyên giá, giảm giá, hủy</h2><p class="muted">Chưa có dữ liệu. Nạp thêm file <b>_Doanh Thu Chi Tiết</b> (01 → ngày chốt) cùng bộ file hằng ngày.</p></section>';
+ const a=N.all,shopN=id=>esc(shortName(R.shops.find(s=>s.id===id)?.name||id));
+ let h='<section data-t="ng" class="card hero"><h2>Fresh: bán nguyên giá → giảm giá → hủy</h2><p class="note" style="margin-top:0">Thứ tự mong muốn: bán nguyên giá (lời cao nhất), sau đó giảm giá để bán hết, cuối cùng mới hủy (lỗ). Thanh màu: <i class="sq" style="background:#0a7a3a"></i>nguyên giá <i class="sq" style="background:#f2b600"></i>bán giảm giá <i class="sq" style="background:#f6d77a"></i>tiền đã giảm <i class="sq" style="background:#d64545"></i>hủy.</p><div class="kpis">'+
+  kpi('DT bán nguyên giá','<span class="'+ngCls(a.pctNG)+'">'+pc(a.pctNG)+'</span>',tr(a.fullPaid)+' / DT Fresh '+tr(a.paid)+' · theo SL '+pc(a.pctSl))+
+  kpi('Tiền đã giảm giá','<span class="warn">'+tr(a.disc)+'</span>',pc(a.paid+a.disc?a.disc/(a.paid+a.disc):null)+' giá niêm yết · cận date '+tr(a.near)+', CTKM '+tr(a.promo))+
+  kpi('Hủy + clear + cân tồn','<span class="neg">'+tr(a.loss)+'</span>',pc(a.lossRate)+' DT Fresh')+
+  kpi('Mất do giảm giá + hủy','<span class="neg">'+tr(a.disc+Math.max(0,a.loss))+'</span>',pc(a.paid?(a.disc+Math.max(0,a.loss))/a.paid:null)+' DT Fresh')+'</div>'+
+  tbl(['Nhóm \\ Siêu thị'].concat(N.view.map(s=>esc(s.name)),N.view.length>1?['Khu vực']:[]),NG_FAM.filter(g=>N.G[g].n).map(g=>['<b>'+g+'</b>'].concat(N.view.map(s=>ngCell(N.M[s.id][g])),N.view.length>1?[ngCell(N.G[g])]:[])).concat([['<b>Tổng Fresh</b>'].concat(N.view.map(s=>ngCell(N.M[s.id]._all)),N.view.length>1?[ngCell(a)]:[])]))+
+  '<p class="note">Số lớn = % doanh thu Fresh bán đúng giá niêm yết (không giảm giá). Màu: xanh từ '+pc(NG_T.good)+', vàng từ '+pc(NG_T.warn)+', đỏ dưới (ngưỡng dashboard đặt để rà soát). Nguồn: _Doanh Thu Chi Tiết (SL thực xuất, SL s.thị bán giảm giá, tiền giảm giá chưa VAT). Hủy lấy từ tab Hủy &amp; clear tồn. File ERP không có giờ bán nên chưa tách được khung giờ.</p></section>';
+ h+='<section data-t="ng" class="card"><h2>Theo ngày</h2>'+tbl(['Ngày','DT Fresh','% nguyên giá'].concat(NG_FAM.filter(g=>N.G[g].n).map(g=>g+'<small class="sub">% nguyên giá</small>'),['Tiền giảm giá','Hủy']),N.byDay.slice().reverse().map(x=>{const lo=R.ng&&R.loss?sum([...R.loss.tool,...R.loss.clear,...R.loss.can].filter(r=>r.date===x.d).map(r=>r.value)):0;
+   return ['<b'+(isWE(x.d)?' class="warn"':'')+'>'+thu(x.d)+'</b> '+dm(x.d),tr(x.all.paid),'<b class="'+ngCls(x.all.pctNG)+'">'+pc(x.all.pctNG)+'</b>'].concat(NG_FAM.filter(g=>N.G[g].n).map(g=>{const o=x.fam[g];return o.n?'<span class="'+ngCls(o.pctNG)+'">'+pc(o.pctNG)+'</span>':'—';}),['<span class="warn">'+tr(x.all.disc)+'</span>','<span class="neg">'+tr(lo)+'</span>']);}))+'</section>';
+ const sk=N.skus.filter(o=>o.paid+o.disc>=100000);
+ h+='<section data-t="ng" class="card"><h2>Mặt hàng giảm giá nhiều</h2>'+tbl(['Mặt hàng','Siêu thị','SL bán','% SL bán giảm giá','Tiền đã giảm','% nguyên giá (DT)','Số ngày có giảm'],sk.slice().sort((x,y)=>y.disc-x.disc).slice(0,20).map(o=>['<b>'+esc(o.label)+'</b><small class="sub">'+o.fam+'</small>',shopN(o.shop),VN2.format(o.sold)+' '+esc(o.unit),pc(o.sold?o.discSl/o.sold:null),'<span class="warn">'+dong(o.disc)+'</span>','<b class="'+ngCls(o.pctNG)+'">'+pc(o.pctNG)+'</b>',o.days.size+'/'+R.n]))+
+  '<p class="note">Mã giảm giá gần như mọi ngày là dấu hiệu đặt dư hoặc giá niêm yết cao so với sức mua: cân nhắc giảm lượng đặt trước khi phải giảm giá hoặc hủy.</p></section>';
+ return h;
+}
+function renderHist(R){
+ const H=R.hist;if(!H.length)return '';
+ const ids=R.view.map(s=>s.id),cell=(m,id)=>m[id]?.['Tổng Fresh'];
+ const rows=H.slice().reverse().map(({d,m})=>{const vals=ids.map(id=>cell(m,id)?.day),tot=vals.every(v=>v==null)?null:sum(vals);
+  return ['<b'+(isWE(d)?' class="warn"':'')+'>'+thu(d)+'</b> '+dm(d)].concat(vals.map(v=>v==null?'—':c(v,trs)),ids.length>1?['<b class="'+cls(tot)+'">'+trs(tot)+'</b>']:[]);});
+ const last=H.at(-1).m,lk=ids.map(id=>cell(last,id)?.profit);
+ rows.push(['<b>Lũy kế đến '+dm(H.at(-1).d)+'</b>'].concat(lk.map(v=>v==null?'—':'<b class="'+cls(v)+'">'+trs(v)+'</b>'),ids.length>1?['<b class="'+cls(sum(lk))+'">'+trs(sum(lk))+'</b>']:[]));
+ const pos=H.map(({m})=>ids.map(id=>cell(m,id)?.day).filter(v=>v!=null)).flat();
+ return '<section data-t="fr" class="card"><h2>Lãi gộp Fresh theo từng ngày</h2><div class="kpis">'+kpi('Số ngày có lãi (shop-ngày)',pos.filter(v=>v>0).length+'/'+pos.length,'Ngày bán trên giá vốn')+kpi('Lãi gộp lũy kế','<span class="'+cls(sum(lk))+'">'+trs(sum(lk))+'</span>','Đến '+dmy(H.at(-1).d))+'</div>'+
+  tbl(['Ngày'].concat(R.view.map(s=>esc(s.name)),ids.length>1?['Khu vực']:[]),rows)+
+  '<p class="note">Mỗi lần anh nạp file lãi gộp Fresh (xuất ngày D, số của ngày D−1), dashboard lưu lại lãi gộp ngày của từng shop, nên bảng dài dần theo ngày. Số dương (xanh) là ngày bán được trên giá vốn. Hiện có '+H.length+' ngày trong tháng.</p></section>'+renderDayMargin(R);
+}
+function renderDayMargin(R){
+ const rows=R.fsku.filter(r=>r.buy?.[0]>0&&r.price?.[0]>0&&r.price[0]<r.buy[0]*0.98&&!(r.sell?.[0]>1.5));if(!rows.length)return '';
+ const d=addDays(R.fsku[0].fileDate,-1);
+ return '<section data-t="fr" class="card"><h2>Ngày '+dm(d)+': mặt hàng bán dưới giá mua</h2>'+tbl(['Mặt hàng','Siêu thị','Giá mua ngày','Giá bán TB ngày','Chênh / đơn vị','% bán được ngày','LG ngày','LG lũy kế'],rows.sort((a,b)=>a.day-b.day).slice(0,20).map(r=>['<b>'+esc(r.label)+'</b><small class="sub">'+esc(r.group)+'</small>',esc(r.shopName),dong(r.buy[0]),dong(r.price[0]),'<span class="neg">'+dongs(r.price[0]-r.buy[0])+'</span>',pc(r.sell?.[0]),c(r.day,dongs),c(r.profit,dongs)]))+'<p class="note">Lấy cột "ngày" của tab TOP/BOTTOM 20 LGOP (chỉ có mã tốt nhất và kém nhất mỗi nhóm). Bảng "Giá nhập và giá bán" bên trên dùng số lũy kế tháng.</p></section>';
+}
+function renderLossDaily(R){
+ const L=R.loss;if(!L||(!L.has.tool&&!L.has.clear&&!L.has.can))return '';
+ const shopN=id=>esc(shortName(R.shops.find(s=>s.id===id)?.name||id));
+ const day=(rows,d,f=()=>true)=>sum(rows.filter(r=>r.date===d&&f(r)).map(r=>r.value));
+ const rcq=r=>r.lg==='Rau lá'||r.lg==='Củ quả'||r.lg==='Trái cây';
+ const dts=L.days.slice().reverse();
+ let h='<section data-t="hy" class="card"><h2>Hao hụt theo từng ngày</h2>'+tbl(['Ngày','Hủy qua tool','Clear rau, củ, trái cây','Clear cá','Cân tồn tươi','Tổng'].concat(L.view.length>1?L.view.map(s=>esc(s.name)):[]),dts.map(d=>{const t=day(L.tool,d),c1=day(L.clear,d,rcq),c2=day(L.clear,d,r=>r.lg==='Cá / Hải sản'),k=day(L.can,d),all=t+day(L.clear,d)+k;
+   return ['<b'+(isWE(d)?' class="warn"':'')+'>'+thu(d)+'</b> '+dm(d),t?'<span class="neg">'+tr(t)+'</span>':'<span class="muted">0</span>',c(-c1,v=>tr(-v)),c(-c2,v=>tr(-v)),c(-k,v=>tr(-v)),'<b class="neg">'+tr(all)+'</b>'].concat(L.view.length>1?L.view.map(s=>{const f=r=>r.shop===s.id;const v=day(L.tool,d,f)+day(L.clear,d,f)+day(L.can,d,f);return v?tr(v):'<span class="muted">0</span>';}):[]);}))+
+  '<p class="note">Giá trị theo từng file (hủy theo giá trị hủy; clear và cân tồn theo giá bán chưa VAT). Số âm (xanh) là tồn thực lớn hơn sổ.</p></section>';
+ // Lịch sử hủy theo ngày
+ h+='<section data-t="hy" class="card"><h2>Lịch sử hủy theo ngày</h2><p class="note" style="margin-top:0">Bấm từng ngày để xem đã hủy và clear những gì, ở shop nào.</p>'+dts.map(d=>{
+  const items=[...L.tool.filter(r=>r.date===d).map(r=>({...r,src:'Hủy tool'})),...L.clear.filter(r=>r.date===d&&r.value>0).map(r=>({...r,src:'Clear'})),...L.can.filter(r=>r.date===d&&r.value>0).map(r=>({...r,src:'Cân tồn'}))].sort((a,b)=>b.value-a.value);
+  if(!items.length)return '';
+  return '<details><summary class="h3">'+thu(d)+' '+dmy(d)+' · hủy/thiếu <span class="neg">'+tr(sum(items.map(r=>r.value)))+'</span> · '+items.length+' dòng</summary>'+tbl(['Mặt hàng','Nhóm','Siêu thị','Loại','SL','Giá trị','Giờ / người hủy'],items.slice(0,40).map(r=>['<b>'+esc(r.label)+'</b>',r.lg,shopN(r.shop),r.src,r.count!=null?VN2.format(Math.abs(r.count))+' '+esc(r.unit||''):'—','<span class="neg">'+dong(r.value)+'</span>',(r.hour!=null?r.hour+'h':'')+(r.who?' · '+esc(r.who):'')]))+(items.length>40?'<p class="note">Hiện 40/'+items.length+' dòng lớn nhất.</p>':'')+'</details>';}).join('')+'</section>';
+ // SP hủy nhiều theo từng shop
+ const all=[...L.tool,...L.clear.filter(r=>r.value>0),...L.can.filter(r=>r.value>0)];
+ h+='<section data-t="hy" class="card"><h2>Sản phẩm hao hụt nhiều nhất từng siêu thị</h2><div class="shopg">'+L.view.map(s=>{const m=new Map();for(const r of all.filter(r=>r.shop===s.id)){const k=r.label;const o=m.get(k)||{label:r.label,lg:r.lg,value:0,days:new Set()};o.value+=r.value;o.days.add(r.date);m.set(k,o);}
+  const top=[...m.values()].sort((a,b)=>b.value-a.value).slice(0,8);
+  return '<div class="shopc"><h3>'+esc(s.name)+' <small class="neg">'+tr(sum([...m.values()].map(o=>o.value)))+'</small></h3>'+(top.length?'<ol>'+top.map(o=>'<li><b>'+esc(o.label)+'</b> <span class="neg">'+tr(o.value)+'</span><small class="sub">'+o.lg+' · '+o.days.size+' ngày</small></li>').join('')+'</ol>':'<p class="muted">Không có</p>')+'</div>';}).join('')+'</div><p class="note">Cộng hủy qua tool, clear tồn và phần thiếu khi cân tồn hàng tươi của cả tháng.</p></section>';
+ return h;
+}
+function renderExpiry(R){
+ const E=R.exp,M=R.moves,shopN=id=>esc(shortName(R.shops.find(s=>s.id===id)?.name||id));let h='';
+ if(E)h+='<section data-t="sp" class="card"><h2>Cận date: tồn nhiều hơn lượng bán kịp</h2><div class="kpis">'+kpi('Mã có nguy cơ hủy / giảm giá',VN.format(E.rows.length),'Theo file Date SP ngày '+dmy(E.date))+kpi('Giá trị có nguy cơ','<span class="neg">'+tr(E.total)+'</span>','Phần tồn không bán kịp × giá bán TB')+'</div>'+
+  tbl(['Mặt hàng','Siêu thị','Hạn dùng','Còn','Tồn','Bán/ngày','Không bán kịp','Giá trị'],E.rows.slice(0,25).map(r=>['<b>'+esc(r.label)+'</b><small class="sub">'+esc(r.subgroup||r.group)+'</small>',shopN(r.shop),dmy(r.hsd),'<b class="'+(r.left<=1?'neg':r.left<=3?'warn':'')+'">'+(r.left<0?'quá '+(-r.left):r.left)+' ngày</b>',VN2.format(r.qty),r.perDay?VN1.format(r.perDay):'<span class="neg">chưa bán</span>',VN2.format(r.risk),r.riskVal!=null?dong(r.riskVal):'—']))+
+  '<p class="note">Mã đã vào khung cận date của chính nó (cột "Số ngày cận date") hoặc còn ≤ 7 ngày. "Không bán kịp" = tồn − sức bán/ngày × số ngày còn hạn: phần này nên giảm giá sớm, chuyển shop khác hoặc sẽ phải hủy.</p></section>';
+ if(M.length)h+='<section data-t="sp" class="card"><h2>Gợi ý chuyển hàng giữa các siêu thị</h2>'+tbl(['Mặt hàng','Từ shop (tồn nhiều, bán chậm)','Sang shop (bán tốt, sắp hết)','SL gợi ý','Giá trị'],M.slice(0,25).map(m=>['<b>'+esc(m.label)+'</b><small class="sub">'+esc(m.group||'')+'</small>',shopN(m.from)+'<small class="sub">tồn '+VN.format(m.fromStock)+' · '+(isFinite(m.fromCover)?VN.format(m.fromCover)+' ngày bán':'chưa bán')+'</small>',shopN(m.to)+'<small class="sub">tồn '+VN.format(Math.max(0,m.toStock))+' · bán '+VN1.format(m.toPerDay)+'/ngày</small>','<b>'+VN.format(m.qty)+' '+esc(m.unit)+'</b>',tr(m.val)]))+
+  '<p class="note">Chỉ hàng FMCG. Shop cho: tồn trên 45 ngày bán, giữ lại đủ 21 ngày. Shop nhận: bán từ 0,5/ngày, tồn dưới 5 ngày, nhận đủ 10 ngày bán. Kiểm tra hạn dùng và quy định điều chuyển trước khi làm.</p></section>';
+ return h;
+}
 function kpi(label,value,sub,c=''){return '<div class="kpi"><span>'+esc(label)+'</span><b class="'+c+'">'+value+'</b><small>'+sub+'</small></div>';}
 function tbl(head,rows,cap=''){return '<div class="tw"><table>'+(cap?'<caption>'+esc(cap)+'</caption>':'')+'<thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+head.length+'" class="muted">Chưa có dữ liệu phù hợp.</td></tr>')+'</tbody></table></div>';}
 const c=(v,f)=>'<span class="'+cls(v)+'">'+f(v)+'</span>';
@@ -714,7 +977,10 @@ function conclusions(R){
  const out=[];const t=R.tot;
  if(t.compN){out.push('<b>Doanh thu</b> lũy kế '+tr(t.lk)+' đến '+dmy(R.end)+'. So cùng kỳ T'+R.pm[1]+' ('+t.compN+'/'+t.viewN+' shop đủ hai kỳ): <span class="'+cls(t.g)+'">'+pcs(t.g)+'</span>; mục tiêu +20% đang đạt <b class="'+(t.paceRate>=1?'pos':'neg')+'">'+pc(t.paceRate)+'</b>.');}
  else out.push('<b>Doanh thu</b> lũy kế '+tr(t.lk)+' đến '+dmy(R.end)+'. Chưa có cùng kỳ tháng trước để so.');
- if(t.target)out.push('<b>Target tháng</b> '+tr(t.target)+': đạt tiến độ <b class="'+(t.tRate>=1?'pos':'neg')+'">'+pc(t.tRate)+'</b>, dự kiến cả tháng '+tr(t.proj)+' ('+pc(t.proj/t.target)+'). Cần bán '+tr(t.need)+'/ngày từ nay.');
+ if(t.target)out.push('<b>Target tháng</b> '+tr(t.target)+': đạt tiến độ <b class="'+(t.tRate>=1?'pos':'neg')+'">'+pc(t.tRate)+'</b> (T7/CN tính ×'+VN2.format(R.WF.f)+'), dự kiến cả tháng '+tr(t.proj)+' ('+pc(t.proj/t.target)+'). Từ nay cần bán '+tr(t.need)+' mỗi ngày thường, '+tr(t.needWe)+' mỗi T7/CN.');
+ if(t.goal!=null)out.push('<b>'+thu(R.end)+' '+dm(R.end)+'</b> bán '+tr(t.day)+', đạt <b class="'+(t.dayRate>=1?'pos':'neg')+'">'+pc(t.dayRate)+'</b> mục tiêu ngày ('+tr(t.goal)+')'+(t.gWk!=null?'; so '+thu(R.end)+' tuần trước '+c(t.gWk,pcs):'')+'.'+(R.view.length>1?(()=>{const w=R.view.filter(s=>s.dayRate!=null&&s.dayRate<0.9);return w.length?' Dưới 90% mục tiêu ngày: '+w.map(s=>'<b>'+esc(s.name)+'</b> '+pc(s.dayRate)).join(', ')+'.':'';})():''));
+ if(t.gB!=null){const why=t.g!=null&&t.g<0?(t.gB<t.gA?' DT giảm chủ yếu do <b>ít khách hơn</b> (bill giảm nhiều hơn DT/bill).':' DT giảm chủ yếu do <b>khách mua ít đi</b> (DT/bill giảm nhiều hơn số bill).'):'';
+  out.push('<b>Khách</b>: số bill so cùng kỳ '+c(t.gB,pcs)+', DT/bill '+c(t.gA,pcs)+' ('+dong(t.apv)+' đ).'+why);}
  const worst=[...R.view].filter(s=>s.g!=null).sort((a,b)=>a.g-b.g)[0], best=[...R.view].sort((a,b)=>(b.g??-9)-(a.g??-9))[0];
  if(worst&&R.view.length>1)out.push('Giảm mạnh nhất: <b>'+esc(worst.name)+'</b> '+c(worst.g,pcs)+'. '+(R.view.find(s=>s.pLK==null)?'Shop mới chưa có cùng kỳ: '+R.view.filter(s=>s.pLK==null).map(s=>'<b>'+esc(s.name)+'</b> '+tr(s.lk)).join(', ')+'.':''));
  if(R.fe){const f=R.fe,ws=[...f.byShop].sort((a,b)=>a.ln-b.ln)[0],wg=[...f.byGroup].sort((a,b)=>a.ln-b.ln)[0];
@@ -743,11 +1009,13 @@ function actions(R){
 }
 
 function dayGap(R){
- const rows=R.daily.filter(d=>d.cur!=null||d.prev!=null);if(!rows.some(d=>d.prev!=null))return '';
- let acc=0,accT=0;const out=rows.map(d=>{const t=d.prev!=null?d.prev*TARGET_UPLIFT:null,g=d.cur!=null&&t!=null?d.cur-t:null;if(d.cur!=null&&t!=null){acc+=d.cur;accT+=t;}
-  return [d.d+'/'+R.ym.slice(5),d.cur!=null?tr(d.cur):'<span class="muted">chưa đến</span>',d.prev!=null?tr(d.prev):'—',t!=null?tr(t):'—',g==null?'—':c(g,trs),d.cur!=null&&t!=null?c(acc-accT,trs):'—'];});
- const full=R.daily.filter(d=>d.prev!=null).length;
- return '<details'+(shop?' open':'')+'><summary class="h3">So sánh từng ngày T'+R.ym.slice(5)+' với T'+R.pm[1]+' và phần còn thiếu</summary>'+tbl(['Ngày','DT T'+R.ym.slice(5),'DT T'+R.pm[1],'Mục tiêu (T'+R.pm[1]+' ×120%)','Chênh lệch ngày','Chênh lệch lũy kế'],out)+'<p class="note">Mục tiêu ngày = DT cùng ngày T'+R.pm[1]+' × 120%. Số âm (đỏ) là còn thiếu. Đang có '+full+' ngày T'+R.pm[1]+(full<daysIn(+R.pym.slice(0,4),+R.pym.slice(5))?' (chưa đủ tháng: nạp DT theo siêu thị đủ T'+R.pm[1]+' để biểu đồ hiện hết các ngày và target tự đổi thành DT T'+R.pm[1]+' × 120%)':'')+'. Lũy kế chỉ cộng những ngày có cả hai tháng'+(R.am?'':'')+'.</p></details>';
+ const rows=R.daily.filter(d=>d.cur!=null||d.prev!=null);if(!rows.length)return '';
+ // Mục tiêu ngày = target tháng chia theo trọng số ngày (T7/CN × hệ số); chưa có target thì dùng cùng ngày tháng trước × 120%
+ const TT=R.tot.target??R.needLine?.T??null;
+ let acc=0,accT=0;const out=rows.map(d=>{const t=TT!=null?TT/R.Wt*d.w:d.prev!=null?d.prev*TARGET_UPLIFT:null,g=d.cur!=null&&t!=null?d.cur-t:null;if(d.cur!=null&&t!=null){acc+=d.cur;accT+=t;}
+  const wk=d.cur!=null&&d.wk?d.cur/d.wk-1:null;
+  return ['<b'+(d.we?' class="warn"':'')+'>'+d.thu+'</b> '+d.d+'/'+R.ym.slice(5),d.cur!=null?tr(d.cur):'<span class="muted">chưa đến</span>',t!=null?tr(t):'—',g==null?'—':c(g,trs),d.cur!=null&&t!=null?c(acc-accT,trs):'—',d.wk!=null?tr(d.wk)+(wk!=null?'<small class="sub">'+c(wk,pcs)+'</small>':''):'—',d.prev!=null?tr(d.prev):'—'];});
+ return '<details'+(shop?' open':'')+'><summary class="h3">Từng ngày: mục tiêu theo thứ và so cùng thứ tuần trước</summary>'+tbl(['Ngày','DT T'+R.ym.slice(5),'Mục tiêu ngày','Chênh lệch ngày','Chênh lệch lũy kế','Cùng thứ tuần trước','Cùng ngày T'+R.pm[1]],out)+'<p class="note">'+(TT!=null?'Mục tiêu ngày = target tháng chia theo trọng số: T2–T6 = 1, T7/CN = '+VN2.format(R.WF.f)+(R.WF.auto?' (lấy từ T'+R.pm[1]+')':' (mặc định)')+'. Ngày thường cần '+tr(TT/R.Wt)+', T7/CN cần '+tr(TT/R.Wt*R.WF.f)+'.':'Chưa có target: mục tiêu ngày tạm = DT cùng ngày T'+R.pm[1]+' × 120%.')+' Số âm (đỏ) là còn thiếu. "Cùng thứ tuần trước" so ngày này với đúng thứ đó 7 ngày trước, nên không bị lệch thứ như khi so cùng ngày tháng trước.</p></details>';
 }
 function chart(daily,NL,n){
  const need=NL?NL.pts:[],cw=($('app')?.clientWidth||640)-36,W=Math.max(340,Math.min(1240,cw)),H=W>700?330:250,L=44,Rm=12,T=30,B=26;
@@ -757,9 +1025,10 @@ function chart(daily,NL,n){
  for(let v=0;v<=max+1;v+=step)s+='<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+yv(v)+'" y2="'+yv(v)+'" stroke="#e6ebe8" stroke-width="1"/><text x="'+(L-6)+'" y="'+(yv(v)+4)+'" text-anchor="end" font-size="11" fill="#8a948f">'+VN.format(v/1e6)+'</text>';
  s+='<text x="'+(L-6)+'" y="'+(T-12)+'" text-anchor="end" font-size="11" fill="#8a948f">tr</text>';
  if(n<daily.length)s+='<rect x="'+(L+n*bw)+'" y="'+T+'" width="'+(W-Rm-L-n*bw)+'" height="'+(H-B-T)+'" fill="#f4f7fb"/>';
- daily.forEach((d,i)=>{if(d.cur!=null){s+='<rect x="'+(x(i)-bw*.32)+'" y="'+yv(d.cur)+'" width="'+bw*.64+'" height="'+(H-B-yv(d.cur))+'" rx="'+Math.min(4,bw*.15)+'" fill="'+(need.length&&d.cur<need[i]?'#c9d3ce':'#00843d')+'"><title>'+d.d+': '+tr(d.cur)+(need.length?' · cần '+tr(need[i])+(d.cur>=need[i]?' · đạt':' · thiếu '+tr(need[i]-d.cur)):'')+'</title></rect>';
+ daily.forEach((d,i)=>{if(d.cur!=null){s+='<rect x="'+(x(i)-bw*.32)+'" y="'+yv(d.cur)+'" width="'+bw*.64+'" height="'+(H-B-yv(d.cur))+'" rx="'+Math.min(4,bw*.15)+'" fill="'+(need.length&&d.cur<need[i]?'#c9d3ce':'#00843d')+'"><title>'+d.thu+' '+d.d+': '+tr(d.cur)+(d.wk!=null?' · '+d.thu+' tuần trước '+tr(d.wk):'')+(need.length?' · cần '+tr(need[i])+(d.cur>=need[i]?' · đạt':' · thiếu '+tr(need[i]-d.cur)):'')+'</title></rect>';
    if(!need.length&&(!small||i%2===0)||i===n-1)s+='<text x="'+x(i)+'" y="'+(yv(d.cur)-5)+'" text-anchor="middle" font-size="'+(small?9:11)+'" font-weight="600" fill="#1f5135">'+VN.format(Math.round(d.cur/1e6))+'</text>';}
-  if(!small||i%2===0||i===daily.length-1)s+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="'+(i===n-1?'#1f5135':'#8a948f')+'"'+(i===n-1?' font-weight="700"':'')+'>'+d.d+'</text>';});
+  if(d.we)s+='<rect x="'+(x(i)-bw/2)+'" y="'+(H-B+2)+'" width="'+bw+'" height="'+(B-2)+'" fill="#fff3c4"/>';
+  if(!small||i%2===0||i===daily.length-1||d.we)s+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="'+(i===n-1?'#1f5135':d.we?'#9a6a00':'#8a948f')+'"'+(i===n-1?' font-weight="700"':'')+'>'+d.d+'</text>';});
  const line=(vals,col,w,dash)=>{const p=vals.map((v,i)=>v!=null&&i<daily.length?x(i).toFixed(1)+','+yv(v).toFixed(1):null).filter(Boolean);return p.length>1?'<polyline points="'+p.join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>':'';};
  s+=line(daily.map(d=>d.prev),'#f0b400',2);
  daily.forEach((d,i)=>{if(d.prev!=null)s+='<circle cx="'+x(i)+'" cy="'+yv(d.prev)+'" r="7" fill="transparent"><title>Ngày '+d.d+' T trước: '+tr(d.prev)+'</title></circle>';});
@@ -768,7 +1037,7 @@ function chart(daily,NL,n){
   need.forEach((v,i)=>{if(i<daily.length)s+='<circle cx="'+x(i)+'" cy="'+yv(v)+'" r="7" fill="transparent"><title>Ngày '+daily[i].d+': cần bán '+tr(v)+'/ngày để đạt target</title></circle>';});
   const v=need[k],cx=x(k),lx=Math.max(L+60,Math.min((cx+W-Rm)/2,W-Rm-(W>700?120:80))),ly=yv(v)>T+40?yv(v)-10:yv(v)+18;
   s+='<circle cx="'+cx+'" cy="'+yv(v)+'" r="4.5" fill="#fff" stroke="#1565c0" stroke-width="2.5"/>';
-  s+='<text x="'+lx+'" y="'+ly+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1565c0" paint-order="stroke" stroke="#fff" stroke-width="4">'+(W>700?'Cần bán ':'Cần ')+VN1.format(v/1e6)+' tr/ngày'+(n<need.length&&W>700?' đến hết tháng':'')+'</text>';}
+  s+='<text x="'+lx+'" y="'+ly+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1565c0" paint-order="stroke" stroke="#fff" stroke-width="4">'+(W>700?'Cần bán ':'Cần ')+VN1.format(v/1e6)+' tr'+(n<need.length&&W>700?' ngày '+daily[k].d+(daily[k].we?' (cuối tuần)':''):'')+'</text>';}
  return s+'</svg>';
 }
 
@@ -795,21 +1064,23 @@ let sTop='<section data-t="tq" class="card hero"><h2>Kết luận hôm nay</h2><
  const acts=actions(R);
 sTop+='<section data-t="tq" class="card"><h2>3 việc cần xử lý trước</h2>'+(acts.length?'<ol class="acts">'+acts.map(a=>'<li class="'+a.cls+'"><div><span class="tag">'+a.tag+'</span> <b>'+esc(a.shop)+'</b> · '+esc(a.what)+'</div><div class="num">'+a.num+'</div><div class="chk">Kiểm tra: '+esc(a.check)+'</div></li>').join('')+'</ol>':'<p class="muted">Chưa có điểm bất thường vượt ngưỡng.</p>')+'<p class="note">Xếp theo số tiền ảnh hưởng. Ngưỡng do dashboard đặt để rà soát, không phải quy định BHX. Không cắt cả nhóm chỉ vì LG âm.</p></section>';
  // 3. Doanh thu
+ h+=renderScore(R);
  h+='<section data-t="tq" class="card"><h2>Doanh thu lũy kế và cùng kỳ</h2><div class="kpis">'+
   kpi('Doanh thu lũy kế',tr(t.lk),'01–'+R.end.slice(8,10)+'/'+R.ym.slice(5)+' · chưa VAT')+
   kpi('So cùng kỳ T'+R.pm[1],'<span class="'+cls(t.g)+'">'+pcs(t.g)+'</span>',t.compN?t.compN+'/'+t.viewN+' shop đủ hai kỳ':'Chưa có cùng kỳ')+
   kpi('Đạt mục tiêu +20% cùng kỳ','<span class="'+(t.paceRate==null?'':t.paceRate>=1?'pos':'neg')+'">'+pc(t.paceRate)+'</span>',t.compP?'Mốc: '+tr(t.compP*TARGET_UPLIFT):'—')+
-  kpi('Target T'+R.ym.slice(5)+(R.view.some(v=>/nhập tay|giao/.test(v.tNote))?'':' (T'+R.pm[1]+' ×120%)'),t.target!=null?tr(t.target):'—',t.target!=null?'Đạt tiến độ '+pc(t.tRate)+' · cần bán '+tr(t.need)+'/ngày':'Cần file DT đủ tháng '+R.pm[1])+
+  kpi('Target T'+R.ym.slice(5)+(R.view.some(v=>/nhập tay|giao/.test(v.tNote))?'':' (T'+R.pm[1]+' ×120%)'),t.target!=null?tr(t.target):'—',t.target!=null?'Đạt tiến độ '+pc(t.tRate)+' (T7/CN ×'+VN2.format(R.WF.f)+')':'Cần file DT đủ tháng '+R.pm[1])+
   kpi('Dự kiến tháng',tr(t.proj),t.target?'Đạt '+pc(t.proj/t.target)+' target':'Theo bình quân ngày')+
-  kpi('Doanh thu ngày '+dm(R.end),tr(t.day),VN.format(t.bills)+' bill LK · online '+pc(t.online/t.lk))+
- '</div><div class="chart">'+(R.needLine?(()=>{const N=R.needLine,bq=N.cum/R.n,up=N.now!=null&&bq?N.now/bq-1:null;return '<div class="kpis ckp">'+
+  kpi('Doanh thu '+thu(R.end)+' '+dm(R.end),'<span class="'+(t.dayRate==null?'':t.dayRate>=1?'pos':'neg')+'">'+tr(t.day)+'</span>',(t.goal!=null?'Mục tiêu ngày '+tr(t.goal)+' · đạt '+pc(t.dayRate):'Chưa có target')+(t.gWk!=null?'<br>So '+thu(R.end)+' tuần trước ('+dm(R.wk)+'): '+c(t.gWk,pcs):''))+
+  kpi('Số bill lũy kế',VN.format(t.bills),(t.gB!=null?'So CK '+c(t.gB,pcs)+' · ':'')+'DT/bill '+dong(t.apv)+(t.gA!=null?' ('+c(t.gA,pcs)+')':''))+
+ '</div><div class="chart">'+(R.needLine?(()=>{const N=R.needLine,bq=N.cum/R.n,up=N.wd!=null&&N.bqW?N.wd/N.bqW-1:null;return '<div class="kpis ckp">'+
   kpi('Còn thiếu để đạt target','<span class="neg">'+tr(N.left)+'</span>','Target '+tr(N.T)+' · đã bán '+tr(N.cum)+' ('+pc(N.cum/N.T)+')')+
-  kpi('Cần bán mỗi ngày còn lại','<span style="color:#1565c0">'+(N.now!=null?tr(N.now):'—')+'</span>',(R.monthDays-R.n)+' ngày, từ '+String(R.n+1).padStart(2,'0')+' đến '+R.monthDays+'/'+R.ym.slice(5))+
-  kpi('Bình quân đang bán',tr(bq)+'/ngày',up==null?'':up>0?'Cần tăng thêm '+pc(up)+' mỗi ngày':'Đang vượt mức cần bán')+'</div>';})():'')+
- chart(R.daily,R.needLine,R.n)+'<p class="legend">'+(R.needLine?'<i class="sq" style="background:#00843d"></i>Ngày bán ≥ mức cần bán <i class="sq" style="background:#c9d3ce"></i>Ngày bán thấp hơn ':'<i class="sq" style="background:#00843d"></i>DT ngày T'+R.ym.slice(5)+' ')+'<i class="sq" style="background:#f0b400;height:3px;vertical-align:3px"></i>Cùng ngày T'+R.pm[1]+(R.needLine?' <i class="sq" style="background:#1565c0;height:3px;vertical-align:3px"></i>Cần bán mỗi ngày':'')+'</p>'+(R.needLine?'<p class="note" style="margin-top:2px">Đường xanh = (target − DT đã bán) ÷ số ngày còn lại: bán vượt thì đường đi xuống, bán thiếu thì phần thiếu cộng dồn và đường đi lên'+(R.needLine.n<R.needLine.of?' (tính trên '+R.needLine.n+'/'+R.needLine.of+' shop có target)':'')+'. Chạm vào cột để xem số từng ngày.</p>':'')+'</div>'+dayGap(R)+
- tbl(['Siêu thị','DT lũy kế','Cùng kỳ T'+R.pm[1],'Tăng trưởng','Đạt +20%','Target tháng','% đạt tiến độ','Cần bán/ngày'],R.view.map(s=>[
-  lamp(s.paceRate,1,0.9)+'<a class="dl" data-d="shop:'+s.id+'">'+esc(s.name)+'</a><small class="sub">'+s.id+'</small>',tr(s.lk),s.pLK!=null?tr(s.pLK):'<span class="muted">'+(s.openPrev>1?'Mở '+dm(s.open):'—')+'</span>',c(s.g,pcs),'<span class="'+(s.paceRate==null?'':s.paceRate>=1?'pos':'neg')+'">'+pc(s.paceRate)+'</span>',s.target!=null?tr(s.target)+'<small class="sub">'+esc(s.tNote)+'</small>':'<span class="muted">'+esc(s.tNote)+'</span>',pc(s.tRate),s.need!=null?tr(s.need):'—']))+
- '<p class="note">"Đạt +20%" = DT lũy kế ÷ (DT cùng kỳ tháng trước × 120%). % đạt tiến độ = DT lũy kế ÷ (target × số ngày đã qua ÷ số ngày trong tháng). Khi chưa nhập target giao: target tạm = DT cả tháng trước × 120%; shop khai trương giữa tháng trước dùng bình quân ngày × '+R.monthDays+' ngày × 120% (mấy ngày khai trương thường bán cao, cần xem lại). Tăng trưởng khu vực chỉ tính trên shop đủ hai kỳ.</p></section>';
+  kpi('Cần bán mỗi ngày còn lại','<span style="color:#1565c0">'+(N.wd!=null?tr(N.wd):'—')+'</span>',N.wd!=null?'Ngày thường; T7/CN cần '+tr(N.we)+' · '+(R.monthDays-R.n)+' ngày còn lại':'Hết tháng')+
+  kpi('Bình quân đang bán',tr(bq)+'/ngày',(N.bqW?'Quy ngày thường '+tr(N.bqW)+'. ':'')+(up==null?'':up>0?'Cần tăng thêm '+pc(up)+' mỗi ngày':'Đang vượt mức cần bán'))+'</div>';})():'')+
+ chart(R.daily,R.needLine,R.n)+'<p class="legend">'+(R.needLine?'<i class="sq" style="background:#00843d"></i>Ngày bán ≥ mức cần bán <i class="sq" style="background:#c9d3ce"></i>Ngày bán thấp hơn ':'<i class="sq" style="background:#00843d"></i>DT ngày T'+R.ym.slice(5)+' ')+'<i class="sq" style="background:#f0b400;height:3px;vertical-align:3px"></i>Cùng ngày T'+R.pm[1]+(R.needLine?' <i class="sq" style="background:#1565c0;height:3px;vertical-align:3px"></i>Cần bán mỗi ngày':'')+'</p>'+(R.needLine?'<p class="note" style="margin-top:2px">Đường xanh = phần target còn thiếu chia cho các ngày còn lại, T7 và CN được chia nhiều hơn (×'+VN2.format(R.WF.f)+(R.WF.auto?', lấy từ chính T'+R.pm[1]+': BQ ngày T7+CN ÷ BQ ngày T2–T6':', mặc định vì chưa đủ DT tháng trước')+'), nên đường nhô lên vào cuối tuần. Bán vượt thì đường đi xuống, bán thiếu thì phần thiếu cộng dồn và đường đi lên'+(R.needLine.n<R.needLine.of?' (tính trên '+R.needLine.n+'/'+R.needLine.of+' shop có target)':'')+'. Chạm vào cột để xem số từng ngày.</p>':'')+'</div>'+dayGap(R)+
+ tbl(['Siêu thị','DT lũy kế','Cùng kỳ T'+R.pm[1],'Tăng trưởng','Số bill<small class="sub">so CK</small>','DT/bill<small class="sub">so CK</small>','Đạt +20%','Target tháng','% đạt tiến độ','Cần bán/ngày<small class="sub">thường · T7/CN</small>'],R.view.map(s=>[
+  lamp(s.paceRate,1,0.9)+'<a class="dl" data-d="shop:'+s.id+'">'+esc(s.name)+'</a><small class="sub">'+s.id+'</small>',tr(s.lk),s.pLK!=null?tr(s.pLK):'<span class="muted">'+(s.openPrev>1?'Mở '+dm(s.open):'—')+'</span>',c(s.g,pcs),VN.format(s.bills)+'<small class="sub">'+(s.gB!=null?c(s.gB,pcs):'—')+'</small>',dong(s.apv)+'<small class="sub">'+(s.gA!=null?c(s.gA,pcs):'—')+'</small>','<span class="'+(s.paceRate==null?'':s.paceRate>=1?'pos':'neg')+'">'+pc(s.paceRate)+'</span>',s.target!=null?tr(s.target)+'<small class="sub">'+esc(s.tNote)+'</small>':'<span class="muted">'+esc(s.tNote)+'</span>',pc(s.tRate),s.need!=null?tr(s.need)+'<small class="sub">T7/CN '+tr(s.needWe)+'</small>':'—']))+
+ '<p class="note">"Đạt +20%" = DT lũy kế ÷ (DT cùng kỳ tháng trước × 120%). % đạt tiến độ = DT lũy kế ÷ phần target của những ngày đã qua, trong đó T7/CN nặng gấp '+VN2.format(R.WF.f)+' ngày thường. Số bill và DT/bill so cùng số ngày của T'+R.pm[1]+': bill giảm là ít khách, DT/bill giảm là khách mua ít đi. Khi chưa nhập target giao: target tạm = DT cả tháng trước × 120%; shop khai trương giữa tháng trước dùng bình quân ngày × '+R.monthDays+' ngày × 120% (mấy ngày khai trương thường bán cao, cần xem lại). Tăng trưởng khu vực chỉ tính trên shop đủ hai kỳ.</p></section>';
  h+=sTop+targetBox(R);
  // 4. Fresh vs FMCG & ngành hàng
  const mcp=R.indTot-R.freshLK;
@@ -829,7 +1100,7 @@ sTop+='<section data-t="tq" class="card"><h2>3 việc cần xử lý trước</h
   tbl(['Nhóm \\ Siêu thị'].concat(shopsLG.map(s=>esc(s.name)),['Khu vực']),SNAP_GROUPS.map(g=>[ '<a class="dl" data-d="fresh:|'+g+'">'+g+'</a>'].concat(shopsLG.map(s=>{const x=R.lgCell(s.id,g);return x?'<a class="dl '+cls(x.profit)+' big" data-d="fresh:'+s.id+'|'+g+'">'+trs(x.profit)+'</a><small class="sub">ngày '+dongs(x.day)+(x.sell?' · bán '+pc(x.sell[1]):'')+'</small>':'—';}),[(()=>{const G=R.lgGroups.find(x=>x.group===g);return '<span class="'+cls(G.profit)+' big">'+trs(G.profit)+'</span><small class="sub">'+G.neg+'/'+G.n+' shop âm</small>';})()])).concat([[ '<b>Tổng Fresh</b>'].concat(shopsLG.map(s=>{const x=R.lgCell(s.id,'Tổng Fresh');return x?'<b class="'+cls(x.profit)+'">'+trs(x.profit)+'</b>':'—';}),['<b class="'+cls(R.lg.profit)+'">'+trs(R.lg.profit)+'</b>'])]))+
   '<p class="note">Bấm vào số để xem từng mặt hàng. Số lớn: LG lũy kế. Dòng nhỏ: LG ngày và % bán được. Nguồn: tab ST, bản xuất '+dmy(R.lg.date)+'. Lãi gộp không phải LNTT; ngày xuất file không chắc là ngày chốt LG.</p></section>';
  }
- h+=renderMargin(R)+renderLoss(R);
+ h+=renderHist(R)+renderMargin(R)+renderNG(R)+renderLoss(R)+renderLossDaily(R);
  // 6. Quyết định nhập Fresh
  const by=a=>R.fsku.filter(r=>r.act===a);
  const stop=by('stop').sort((a,b)=>a.profit-b.profit), fix=by('fix').sort((a,b)=>a.profit-b.profit), more=by('more').sort((a,b)=>b.profit-a.profit);
@@ -855,7 +1126,7 @@ sTop+='<section data-t="tq" class="card"><h2>3 việc cần xử lý trước</h
   '<details><summary class="h3 neg">FMCG tồn trên '+T.coverHigh+' ngày bán: chậm, cân nhắc giảm nhập / đẩy bán</summary>'+tbl(mHead.concat(['Tồn ước tính']),slow.map(r=>mRow(r,x=>tr(x.stockVal))))+'</details>'+
   '<p class="note">Sức bán = SL bán lũy kế ÷ '+R.n+' ngày (file Model không có ngày từng dòng; kỳ lấy theo DT siêu thị, tổng DT Model khớp DT lũy kế). Đủ bán = tồn ÷ sức bán/ngày. '+VN.format(dead)+' mã có tồn nhưng chưa bán trong kỳ; '+VN.format(negStock)+' mã tồn âm (cần kiểm sổ). Hàng Fresh quay vòng hằng ngày nên không xét số ngày tồn; quyết định nhập Fresh xem mục lãi gộp ở trên.</p></section>';
  // 8. Kiểm kê
- if(R.short.length||R.shrinkBy.some(x=>x.thua))h+='<section data-t="kk" class="card"><h2>Kiểm kê (không phải hủy)</h2>'+tbl(['Siêu thị','Tiền thiếu','Tiền thừa','Thiếu ròng'],R.shrinkBy.map(x=>[esc(x.name),'<span class="neg">'+dong(x.thieu)+'</span>',dong(x.thua),'<span class="'+(x.thieu-x.thua>0?'neg':'pos')+'">'+dong(x.thieu-x.thua)+'</span>']))+'<p class="note">Thiếu = tồn sổ lớn hơn kiểm đếm; thừa = ngược lại. Thiếu ròng dương (đỏ) là mất hàng.</p>'+tbl(['Mặt hàng thiếu lớn nhất','Siêu thị','Ngày','Tồn sổ / đếm','Tiền thiếu'],R.short.slice(0,8).map(r=>[esc(r.label),esc(shortName(R.shops.find(s=>s.id===r.shop)?.name)),dmy(r.date),VN2.format(r.stock)+' / '+VN2.format(r.counted),'<span class="neg">'+dong(r.value)+'</span>']))+'</section>';
+ h+=renderExpiry(R)+renderKK(R);
  h+=cloudSaveBox()+sourcesGuide(R);
  if(cloudInfo&&!cloudInfo.error&&cloudInfo.created>(src._created||'')&&cloudInfo.end>=R.end)h=cloudOpenBox('Có dữ liệu online mới hơn (chốt <b>'+dmy(cloudInfo.end)+'</b>, lưu lúc '+new Date(cloudInfo.created).toLocaleString('vi-VN')+'). Nhập mật khẩu để cập nhật.')+h;
  $('app').innerHTML=h;
@@ -922,7 +1193,7 @@ async function onFiles(list){
   try{next=await readBatch(list,{onProgress});}catch(e){
    if(e.stockChoices){next=await readBatch(list,{stockChoice:e.stockChoices[0].name,onProgress});st.dataset.warn='Có hai file tồn cùng mốc; đang dùng '+e.stockChoices[0].name+'.';}else throw e;}
   if(!next.sales.length)throw Error('Thiếu file Doanh thu theo siêu thị. Hãy chọn lại cả bộ file.');
-  next._created=new Date().toISOString();next._targets=src?._targets||(()=>{try{return JSON.parse(localStorage.getItem('bhx-dh-targets')||'null')||undefined}catch{return undefined}})();src=next;shop='';const ok=await saveLocal(next);
+  next._created=new Date().toISOString();next._hist=snapHist(next.freshSnap,snapHist(src?.freshSnap,src?._hist));next._targets=src?._targets||(()=>{try{return JSON.parse(localStorage.getItem('bhx-dh-targets')||'null')||undefined}catch{return undefined}})();src=next;shop='';const ok=await saveLocal(next);
   const read=next.audits.filter(a=>a.n>0).length,bad=next.audits.filter(a=>!a.n);
   st.textContent='Đã đọc '+read+' nguồn'+(bad.length?', '+bad.length+' file chưa nhận diện':'')+'. '+(ok?'Đã lưu trên máy này.':'')+(st.dataset.warn||'');
   render();
@@ -957,14 +1228,15 @@ function detailShop(R,id){
  const s=R.per.find(x=>x.id===id);if(!s)return;
  const cur=vs.sales.filter(r=>r.shop===id&&r.date.startsWith(R.ym)&&r.date<=R.end).sort((a,b)=>a.date.localeCompare(b.date));
  const prev=new Map(vs.sales.filter(r=>r.shop===id&&r.date.startsWith(R.pym)).map(r=>[r.date.slice(8),r]));
- const rows=cur.map(r=>{const p=prev.get(r.date.slice(8));return [dmy(r.date),tr(r.value),VN.format(r.bills),dong(r.bills?r.value/r.bills:null),p?tr(p.value):'—',p?c(r.value/p.value-1,pcs):'—'];});
+ const byDate=new Map(vs.sales.filter(r=>r.shop===id).map(r=>[r.date,r]));
+ const rows=cur.map(r=>{const p=prev.get(r.date.slice(8)),w=byDate.get(addDays(r.date,-7));return ['<b'+(isWE(r.date)?' class="warn"':'')+'>'+thu(r.date)+'</b> '+dmy(r.date),tr(r.value),VN.format(r.bills),dong(r.bills?r.value/r.bills:null),w?tr(w.value)+'<small class="sub">'+c(r.value/w.value-1,pcs)+'</small>':'—',p?tr(p.value):'—',p?c(r.value/p.value-1,pcs):'—'];});
  const inds=new Map();for(const r of vs.industry.filter(r=>r.shop===id&&r.date.startsWith(R.ym)&&r.date<=R.end))inds.set(r.group,(inds.get(r.group)||0)+r.value);
  const indRows=[...inds].sort((a,b)=>b[1]-a[1]).map(([g,v])=>['<a class="dl" data-d="ind:'+esc(g)+'">'+esc(g)+'</a>',freshFamily(g)?'<span class="pill fr">Fresh</span>':'<span class="pill">FMCG</span>',tr(v),pc(v/s.lk)]);
  const lg=SNAP_GROUPS.map(g=>R.lgCell(id,g)).filter(Boolean);
  openDetail(s.name+' · '+s.id,
-  '<div class="kpis">'+kpi('DT lũy kế',tr(s.lk),VN.format(s.bills)+' bill')+kpi('So cùng kỳ','<span class="'+cls(s.g)+'">'+pcs(s.g)+'</span>',s.pLK!=null?'Cùng kỳ '+tr(s.pLK):'Shop mới')+kpi('Đạt mục tiêu +20%',pc(s.paceRate),s.pace?'Mốc '+tr(s.pace):'—')+kpi('Target tháng',tr(s.target),s.tNote)+'</div>'+
+  '<div class="kpis">'+kpi('DT lũy kế',tr(s.lk),VN.format(s.bills)+' bill'+(s.gB!=null?' ('+pcs(s.gB)+' CK)':'')+' · DT/bill '+dong(s.apv)+(s.gA!=null?' ('+pcs(s.gA)+')':''))+kpi('So cùng kỳ','<span class="'+cls(s.g)+'">'+pcs(s.g)+'</span>',s.pLK!=null?'Cùng kỳ '+tr(s.pLK):'Shop mới')+kpi('Đạt mục tiêu +20%',pc(s.paceRate),s.pace?'Mốc '+tr(s.pace):'—')+kpi('Target tháng',tr(s.target),s.tNote)+'</div>'+
   '<p><button class="btn2" data-d="filter:'+id+'">Lọc cả trang theo shop này</button></p>'+
-  '<h3>Doanh thu từng ngày</h3>'+tbl(['Ngày','DT','Bill','DT/bill','Cùng ngày T'+R.pm[1],'Chênh lệch'],rows)+
+  '<h3>Doanh thu từng ngày</h3>'+tbl(['Ngày','DT','Bill','DT/bill','Cùng thứ tuần trước','Cùng ngày T'+R.pm[1],'Chênh lệch'],rows)+
   '<h3>Ngành hàng</h3>'+tbl(['Ngành hàng','Loại','DT lũy kế','Tỷ trọng'],indRows)+
   (lg.length?'<h3>Fresh: lãi gộp theo nhóm</h3>'+tbl(['Nhóm','LG ngày','LG lũy kế','% bán được'],lg.map(x=>['<a class="dl" data-d="fresh:'+id+'|'+x.group+'">'+x.group+'</a>',c(x.day,dongs),c(x.profit,dongs),pc(x.sell?.[1])])):''));
 }
@@ -1061,6 +1333,8 @@ function sourcesGuide(R){
   ['★','Hủy hàng (ReportProductDivisionLoss)','Tab Hủy &amp; clear tồn: hủy qua tool theo nhóm, shop','01 → ngày chốt; file toàn quốc tối đa 60 MB, tự lọc theo shop',ok(S.waste.length,S.waste.length?'Có':'Thiếu')],
   ['★','Kiểm Kê Chi Tiết','Thiếu / thừa hàng; cân tồn hàng tươi (tuần)','01 → ngày chốt',ok(S.shrink.length,S.shrink.length?VN.format(S.shrink.length)+' dòng':'Thiếu')],
   ['★','Báo Cáo Chênh Lệch Do Clear Tồn Cuối Ngày','Clear tồn rau lá, củ quả, trái cây, cá','01 → ngày chốt',ok(S.clearStock.length,S.clearStock.length?'Có':'Chưa có')],
+  ['★','_Doanh Thu Chi Tiết','Tab Nguyên giá: % bán nguyên giá, giảm giá, hủy của Fresh','01 → ngày chốt (file lớn, tự lọc shop và hàng Fresh)',ok((S.detail||[]).length,(S.detail||[]).length?VN.format(S.detail.length)+' dòng Fresh':'Thiếu')],
+  ['★','_Date Sp Tại Siêu Thị','Tab Sản phẩm: hàng cận date có nguy cơ hủy','Bản mới nhất',ok((S.expiry||[]).length,(S.expiry||[]).length?'Mốc '+dmy(stampOf('expiry')):'Thiếu')],
   ['','Target chính thức theo shop','Thay target tạm ×120%','Tháng này',opt(S.target.length,S.target.length?'Có':'Chưa có, đang dùng ×120%')]
  ];
  return '<section data-t="nap" class="card" id="nap"><h2>Nạp dữ liệu: cần gửi file gì</h2><ol class="steps"><li>Mỗi lần cập nhật, xuất các file có dấu ★ (cùng ngày chốt).</li><li>Gửi cả bộ vào dự án để Claude xử lý, hoặc tự bấm <b>Nạp file Excel</b> và chọn tất cả file trong một lượt (tối đa 20). Không nạp riêng một file vì dữ liệu cũ sẽ không tự ghép.</li><li>Nếu có hai file tồn trùng mốc, chỉ chọn một bản đúng kỳ.</li></ol>'+
