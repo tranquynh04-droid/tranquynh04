@@ -40,7 +40,7 @@ a.dl{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cu
 .btn2{border:0;border-radius:8px;background:var(--g);color:#fff;padding:8px 14px;font:inherit;cursor:pointer}.search input{width:100%;font:inherit;padding:9px 12px;border:1px solid #bcd3c4;border-radius:10px;margin:2px 0 6px}.steps{margin:0 0 8px;padding-left:20px}.steps li{margin:3px 0}
 .tag.t-stop{background:var(--r)}.tag.t-fix{background:var(--o)}.tag.t-more{background:#0a7a3a}.tag.t-ok{background:#8a9a90}.bar1 button.ghost{background:#fff}
 #tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;scrollbar-width:none;background:var(--gd);position:sticky;top:0;z-index:6;box-shadow:0 2px 6px #0003}#tabs[hidden]{display:none}#tabs button{flex:none;border:0;border-radius:18px;padding:7px 14px;font:inherit;font-weight:600;background:#ffffff26;color:#fff;cursor:pointer;white-space:nowrap}#tabs button[aria-pressed=true]{background:var(--y);color:var(--gd)}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row input{flex:1 1 200px;font:inherit;padding:9px 12px;border:1px solid #bcd3c4;border-radius:10px}.cloud{border-left-color:var(--y);background:#fffbe6}a.btn2.link{display:inline-block;text-decoration:none}code{background:#eef3ef;padding:1px 5px;border-radius:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row input{flex:1 1 200px;font:inherit;padding:9px 12px;border:1px solid #bcd3c4;border-radius:10px}.cloud{border-left-color:var(--y);background:#fffbe6}.row input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;padding:0}.rmb{display:flex;gap:8px;align-items:center;flex-basis:100%;font-size:14px}a.btn2.link{display:inline-block;text-decoration:none}code{background:#eef3ef;padding:1px 5px;border-radius:4px}
 .tgf{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;align-items:end}.tgf label span{display:block;font-size:13px;color:var(--mut)}.tgf input{width:100%;font:inherit;padding:8px 10px;border:1px solid #bcd3c4;border-radius:8px}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:10px}
 @media (max-width:600px){.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{padding:8px 10px}#dlg{padding:0}.dlg-in{max-height:100vh;height:100vh;border-radius:0}header{position:static}body{font-size:14px}.kpi b{font-size:19px}td,th{padding:6px}header h1{font-size:18px}#when{margin-left:0}}
@@ -499,9 +499,8 @@ const FE_ORDER=g=>{const n=norm(g);return n.startsWith('thit')?1:n.startsWith('t
 const SNAP_GROUPS=['Cá / Hải sản','Thịt','Trứng','Rau','Trái cây nhập khẩu','Trái cây tập trung'];
 
 let src=null, vs=null, shop='', am='', amPicked=false, view='tq';
-const TAB_ALIAS={ng:'fr',fq:'fr'};
-const TABS=[['tq','Doanh thu'],['fr','Fresh'],['hy','Hao hụt'],['nh','Ngành hàng'],['sp','Sản phẩm'],['kk','Kiểm kê'],['nap','Nạp dữ liệu']];
-function showTab(v){v=TAB_ALIAS[v]||v;view=v;document.querySelectorAll('#app [data-t]').forEach(x=>x.hidden=x.dataset.t!=='always'&&x.dataset.t!==v);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));window.scrollTo(0,0);}
+const TABS=[['tq','Doanh thu'],['nh','Ngành hàng'],['fr','Fresh lãi/lỗ'],['ng','Nguyên giá'],['hy','Hủy & clear tồn'],['fq','Fresh nhập hàng'],['sp','Sản phẩm'],['kk','Kiểm kê'],['nap','Nạp dữ liệu']];
+function showTab(v){view=v;document.querySelectorAll('#app [data-t]').forEach(x=>x.hidden=x.dataset.t!=='always'&&x.dataset.t!==v);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));window.scrollTo(0,0);}
 const DB={name:'bhx-dieu-hanh-v1',store:'s',key:'current'};
 function idb(){return new Promise((ok,no)=>{const q=indexedDB.open(DB.name,1);q.onupgradeneeded=()=>q.result.createObjectStore(DB.store);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
 async function saveLocal(v){try{const d=await idb();await new Promise((ok,no)=>{const t=d.transaction(DB.store,'readwrite');t.objectStore(DB.store).put(v,DB.key);t.oncomplete=ok;t.onerror=()=>no(t.error);});return true;}catch(e){return false;}}
@@ -906,19 +905,19 @@ function ngBar(o){if(!o||!o.out)return '';const w=v=>Math.max(0,v/o.out*100).toF
  return '<span class="ngb"><i style="width:'+w(o.fullPaid)+';background:#0a7a3a" title="Bán nguyên giá"></i><i style="width:'+w(o.discPaid)+';background:#f2b600" title="Bán giảm giá (tiền thu)"></i><i style="width:'+w(o.disc)+';background:#f6d77a" title="Tiền đã giảm"></i><i style="width:'+w(Math.max(0,o.loss))+';background:#d64545" title="Hủy"></i></span>';}
 function ngCell(o){if(!o||!o.n)return '<span class="muted">—</span>';return '<b class="'+ngCls(o.pctNG)+'">'+pc(o.pctNG)+'</b>'+ngBar(o)+'<small class="sub">giảm '+tr(o.disc)+' · hủy '+tr(o.loss)+'</small>';}
 function renderNG(R){
- const N=R.ng;if(!N)return '<section data-t="fr" class="card"><h2>Bán nguyên giá, giảm giá, hủy</h2><p class="muted">Chưa có dữ liệu. Nạp thêm file <b>_Doanh Thu Chi Tiết</b> (01 → ngày chốt) cùng bộ file hằng ngày.</p></section>';
+ const N=R.ng;if(!N)return '<section data-t="ng" class="card"><h2>Bán nguyên giá, giảm giá, hủy</h2><p class="muted">Chưa có dữ liệu. Nạp thêm file <b>_Doanh Thu Chi Tiết</b> (01 → ngày chốt) cùng bộ file hằng ngày.</p></section>';
  const a=N.all,shopN=id=>esc(shortName(R.shops.find(s=>s.id===id)?.name||id));
- let h='<section data-t="fr" class="card hero"><h2>Fresh: bán nguyên giá → giảm giá → hủy</h2><p class="note" style="margin-top:0">Thứ tự mong muốn: bán nguyên giá (lời cao nhất), sau đó giảm giá để bán hết, cuối cùng mới hủy (lỗ). Thanh màu: <i class="sq" style="background:#0a7a3a"></i>nguyên giá <i class="sq" style="background:#f2b600"></i>bán giảm giá <i class="sq" style="background:#f6d77a"></i>tiền đã giảm <i class="sq" style="background:#d64545"></i>hủy.</p><div class="kpis">'+
+ let h='<section data-t="ng" class="card hero"><h2>Fresh: bán nguyên giá → giảm giá → hủy</h2><p class="note" style="margin-top:0">Thứ tự mong muốn: bán nguyên giá (lời cao nhất), sau đó giảm giá để bán hết, cuối cùng mới hủy (lỗ). Thanh màu: <i class="sq" style="background:#0a7a3a"></i>nguyên giá <i class="sq" style="background:#f2b600"></i>bán giảm giá <i class="sq" style="background:#f6d77a"></i>tiền đã giảm <i class="sq" style="background:#d64545"></i>hủy.</p><div class="kpis">'+
   kpi('DT bán nguyên giá','<span class="'+ngCls(a.pctNG)+'">'+pc(a.pctNG)+'</span>',tr(a.fullPaid)+' / DT Fresh '+tr(a.paid)+' · theo SL '+pc(a.pctSl))+
   kpi('Tiền đã giảm giá','<span class="warn">'+tr(a.disc)+'</span>',pc(a.paid+a.disc?a.disc/(a.paid+a.disc):null)+' giá niêm yết · cận date '+tr(a.near)+', CTKM '+tr(a.promo))+
   kpi('Hủy + clear + cân tồn','<span class="neg">'+tr(a.loss)+'</span>',pc(a.lossRate)+' DT Fresh')+
   kpi('Mất do giảm giá + hủy','<span class="neg">'+tr(a.disc+Math.max(0,a.loss))+'</span>',pc(a.paid?(a.disc+Math.max(0,a.loss))/a.paid:null)+' DT Fresh')+'</div>'+
   tbl(['Nhóm \\ Siêu thị'].concat(N.view.map(s=>esc(s.name)),N.view.length>1?['Khu vực']:[]),NG_FAM.filter(g=>N.G[g].n).map(g=>['<b>'+g+'</b>'].concat(N.view.map(s=>ngCell(N.M[s.id][g])),N.view.length>1?[ngCell(N.G[g])]:[])).concat([['<b>Tổng Fresh</b>'].concat(N.view.map(s=>ngCell(N.M[s.id]._all)),N.view.length>1?[ngCell(a)]:[])]))+
   '<p class="note">Số lớn = % doanh thu Fresh bán đúng giá niêm yết (không giảm giá). Màu: xanh từ '+pc(NG_T.good)+', vàng từ '+pc(NG_T.warn)+', đỏ dưới (ngưỡng dashboard đặt để rà soát). Nguồn: _Doanh Thu Chi Tiết (SL thực xuất, SL s.thị bán giảm giá, tiền giảm giá chưa VAT). Hủy lấy từ tab Hủy &amp; clear tồn. File ERP không có giờ bán nên chưa tách được khung giờ.</p></section>';
- h+='<section data-t="fr" class="card"><h2>Theo ngày</h2>'+tbl(['Ngày','DT Fresh','% nguyên giá'].concat(NG_FAM.filter(g=>N.G[g].n).map(g=>g+'<small class="sub">% nguyên giá</small>'),['Tiền giảm giá','Hủy']),N.byDay.slice().reverse().map(x=>{const lo=R.ng&&R.loss?sum([...R.loss.tool,...R.loss.clear,...R.loss.can].filter(r=>r.date===x.d).map(r=>r.value)):0;
+ h+='<section data-t="ng" class="card"><h2>Theo ngày</h2>'+tbl(['Ngày','DT Fresh','% nguyên giá'].concat(NG_FAM.filter(g=>N.G[g].n).map(g=>g+'<small class="sub">% nguyên giá</small>'),['Tiền giảm giá','Hủy']),N.byDay.slice().reverse().map(x=>{const lo=R.ng&&R.loss?sum([...R.loss.tool,...R.loss.clear,...R.loss.can].filter(r=>r.date===x.d).map(r=>r.value)):0;
    return ['<b'+(isWE(x.d)?' class="warn"':'')+'>'+thu(x.d)+'</b> '+dm(x.d),tr(x.all.paid),'<b class="'+ngCls(x.all.pctNG)+'">'+pc(x.all.pctNG)+'</b>'].concat(NG_FAM.filter(g=>N.G[g].n).map(g=>{const o=x.fam[g];return o.n?'<span class="'+ngCls(o.pctNG)+'">'+pc(o.pctNG)+'</span>':'—';}),['<span class="warn">'+tr(x.all.disc)+'</span>','<span class="neg">'+tr(lo)+'</span>']);}))+'</section>';
  const sk=N.skus.filter(o=>o.paid+o.disc>=100000);
- h+='<section data-t="fr" class="card"><h2>Mặt hàng giảm giá nhiều</h2>'+tbl(['Mặt hàng','Siêu thị','SL bán','% SL bán giảm giá','Tiền đã giảm','% nguyên giá (DT)','Số ngày có giảm'],sk.slice().sort((x,y)=>y.disc-x.disc).slice(0,20).map(o=>['<b>'+esc(o.label)+'</b><small class="sub">'+o.fam+'</small>',shopN(o.shop),VN2.format(o.sold)+' '+esc(o.unit),pc(o.sold?o.discSl/o.sold:null),'<span class="warn">'+dong(o.disc)+'</span>','<b class="'+ngCls(o.pctNG)+'">'+pc(o.pctNG)+'</b>',o.days.size+'/'+R.n]))+
+ h+='<section data-t="ng" class="card"><h2>Mặt hàng giảm giá nhiều</h2>'+tbl(['Mặt hàng','Siêu thị','SL bán','% SL bán giảm giá','Tiền đã giảm','% nguyên giá (DT)','Số ngày có giảm'],sk.slice().sort((x,y)=>y.disc-x.disc).slice(0,20).map(o=>['<b>'+esc(o.label)+'</b><small class="sub">'+o.fam+'</small>',shopN(o.shop),VN2.format(o.sold)+' '+esc(o.unit),pc(o.sold?o.discSl/o.sold:null),'<span class="warn">'+dong(o.disc)+'</span>','<b class="'+ngCls(o.pctNG)+'">'+pc(o.pctNG)+'</b>',o.days.size+'/'+R.n]))+
   '<p class="note">Mã giảm giá gần như mọi ngày là dấu hiệu đặt dư hoặc giá niêm yết cao so với sức mua: cân nhắc giảm lượng đặt trước khi phải giảm giá hoặc hủy.</p></section>';
  return h;
 }
@@ -967,106 +966,6 @@ function renderExpiry(R){
   '<p class="note">Mã đã vào khung cận date của chính nó (cột "Số ngày cận date") hoặc còn ≤ 7 ngày. "Không bán kịp" = tồn − sức bán/ngày × số ngày còn hạn: phần này nên giảm giá sớm, chuyển shop khác hoặc sẽ phải hủy.</p></section>';
  if(M.length)h+='<section data-t="sp" class="card"><h2>Gợi ý chuyển hàng giữa các siêu thị</h2>'+tbl(['Mặt hàng','Từ shop (tồn nhiều, bán chậm)','Sang shop (bán tốt, sắp hết)','SL gợi ý','Giá trị'],M.slice(0,25).map(m=>['<b>'+esc(m.label)+'</b><small class="sub">'+esc(m.group||'')+'</small>',shopN(m.from)+'<small class="sub">tồn '+VN.format(m.fromStock)+' · '+(isFinite(m.fromCover)?VN.format(m.fromCover)+' ngày bán':'chưa bán')+'</small>',shopN(m.to)+'<small class="sub">tồn '+VN.format(Math.max(0,m.toStock))+' · bán '+VN1.format(m.toPerDay)+'/ngày</small>','<b>'+VN.format(m.qty)+' '+esc(m.unit)+'</b>',tr(m.val)]))+
   '<p class="note">Chỉ hàng FMCG. Shop cho: tồn trên 45 ngày bán, giữ lại đủ 21 ngày. Shop nhận: bán từ 0,5/ngày, tồn dưới 5 ngày, nhận đủ 10 ngày bán. Kiểm tra hạn dùng và quy định điều chuyển trước khi làm.</p></section>';
- return h;
-}
-/* ---------- Tab Fresh: bảng tổng hợp ---------- */
-const z0=v=>v&&Math.abs(v)>=500?tr(v):'0';
-const FS_FAM=['Thịt','Cá / Hải sản','Rau','Trái cây','Trứng'];
-function freshStats(R,sid,g){
- // sid '' = cả khu vực đang xem; g '' = tổng Fresh
- const ids=sid?[sid]:R.view.map(s=>s.id),N=R.ng,L=R.loss;
- const ng=N?(sid?(g?N.M[sid]?.[g]:N.M[sid]?._all):(g?N.G[g]:N.all)):null;
- const lossCells=ids.map(id=>L?.M?.[id]).filter(Boolean).map(m=>g?Object.entries(m).filter(([k])=>k!=='_all'&&lgFam(k)===g).map(([,v])=>v):[m._all]).flat();
- const loss=sum(lossCells.map(x=>x.total)),lossDt=sum(lossCells.map(x=>x.dt)),tool=sum(lossCells.map(x=>x.tool)),clear=sum(lossCells.map(x=>x.clear)),can=sum(lossCells.map(x=>x.can));
- const lgG=g==='Trái cây'?['Trái cây nhập khẩu','Trái cây tập trung']:[g||'Tổng Fresh'];
- const lgRows=ids.flatMap(id=>lgG.map(x=>R.lgCell(id,x))).filter(Boolean);
- const lg=lgRows.length?{profit:sum(lgRows.map(r=>r.profit)),day:sum(lgRows.map(r=>r.day)),proj:sum(lgRows.map(r=>r.projection))}:null;
- const feR=R.fe?R.fe.rows.filter(r=>ids.includes(r.shop)&&(!g||freshFamily(r.group)===g)):[];
- const fe=feR.length?{dt:sum(feR.map(r=>r.value)),cost:sum(feR.map(r=>r.cost)),ln:sum(feR.map(r=>r.profit))}:null;
- const dt=ng&&ng.n?ng.paid:lossDt||null;
- return {fe,dt,pctNG:ng&&ng.n?ng.pctNG:null,disc:ng&&ng.n?ng.disc:null,loss,tool,clear,can,lossRate:dt?loss/dt:null,lg,eff:fe&&fe.dt?fe.ln/fe.dt:lg&&dt?lg.profit/dt:null};
-}
-function renderFreshSum(R){
- if(!R.ng&&!R.lg.n&&!(R.loss&&R.loss.all.dt))return '';
- const rows=R.view.map(s=>({s,x:freshStats(R,s.id,'')}));
- const effCls=v=>v==null?'muted':v>=0.05?'pos':v>=0?'warn':'neg';
- const row=(name,x,b)=>[name,'<b>'+tr(x.dt)+'</b>',x.pctNG==null?'<span class="muted">—</span>':'<b class="'+ngCls(x.pctNG)+'">'+pc(x.pctNG)+'</b>',x.disc==null?'—':'<span class="warn">'+tr(x.disc)+'</span>','<span class="neg">'+tr(x.loss)+'</span><small class="sub"><span class="'+rateCls(x.lossRate)+'">'+pc(x.lossRate)+'</span> DT · tool '+tr(x.tool)+' · clear '+tr(x.clear)+' · cân '+tr(x.can)+'</small>',x.fe?'<b class="'+cls(x.fe.ln)+'">'+trs(x.fe.ln)+'</b><small class="sub">'+(x.lg?'LG file ST '+trs(x.lg.profit):'DT '+tr(x.fe.dt)+' · vốn '+tr(x.fe.cost))+'</small>':x.lg?'<b class="'+cls(x.lg.profit)+'">'+trs(x.lg.profit)+'</b><small class="sub">ngày '+trs(x.lg.day)+'</small>':'—','<b class="'+effCls(x.eff)+'">'+pc(x.eff)+'</b>'];
- const tot=freshStats(R,'','');
- const ranked=rows.filter(r=>r.x.eff!=null).sort((a,b)=>b.x.eff-a.x.eff);
- const concl=[];
- if(tot.dt)concl.push('Fresh khu vực: DT <b>'+tr(tot.dt)+'</b>'+(tot.pctNG!=null?', bán nguyên giá <b class="'+ngCls(tot.pctNG)+'">'+pc(tot.pctNG)+'</b>, đã giảm giá <b class="warn">'+tr(tot.disc)+'</b>':'')+', hao hụt <b class="neg">'+tr(tot.loss)+'</b> ('+pc(tot.lossRate)+' DT)'+(tot.fe?', <b class="'+cls(tot.fe.ln)+'">'+(tot.fe.ln<0?'lỗ ':'lời ')+tr(Math.abs(tot.fe.ln))+'</b> lũy kế':tot.lg?', lãi gộp lũy kế <b class="'+cls(tot.lg.profit)+'">'+trs(tot.lg.profit)+'</b>':'')+'.');
- if(ranked.length>1)concl.push('Hiệu quả nhất: <b>'+esc(ranked[0].s.name)+'</b> ('+(R.fe?'lời ':'lãi gộp ')+pc(ranked[0].x.eff)+' DT). Kém nhất: <b>'+esc(ranked.at(-1).s.name)+'</b> ('+pc(ranked.at(-1).x.eff)+' DT'+(ranked.at(-1).x.pctNG!=null?', nguyên giá '+pc(ranked.at(-1).x.pctNG):'')+', hao hụt '+pc(ranked.at(-1).x.lossRate)+').');
- const fams=FS_FAM.map(g=>({g,x:freshStats(R,shop||'',g)})).filter(o=>o.x.dt||o.x.loss);
- const pr=o=>o.x.fe?o.x.fe.ln:o.x.lg?.profit;
- const worst=fams.filter(o=>pr(o)<0).sort((a,b)=>pr(a)-pr(b))[0];
- if(worst)concl.push('Nhóm lỗ nhiều nhất: <b>'+worst.g+'</b> '+c(pr(worst),trs)+(worst.x.pctNG!=null?', nguyên giá '+pc(worst.x.pctNG):'')+', hao hụt '+pc(worst.x.lossRate)+' DT nhóm.');
- const head=['Siêu thị','DT Fresh','% bán nguyên giá','Tiền đã giảm giá','Hao hụt (hủy + clear + cân tồn)',R.fe?'Lời / lỗ lũy kế':'Lãi gộp lũy kế',R.fe?'Lời lỗ / DT':'Lãi gộp / DT'];
- let h='<section data-t="fr" class="card hero"><h2>Fresh: tổng hợp lời lỗ và hiệu quả từng siêu thị</h2>'+(concl.length?'<ol class="concl">'+concl.map(x=>'<li>'+x+'</li>').join('')+'</ol>':'')+
-  tbl(head,rows.sort((a,b)=>(a.x.eff??9)-(b.x.eff??9)).map(r=>row('<a class="dl" data-d="shop:'+r.s.id+'">'+esc(r.s.name)+'</a>',r.x)).concat(R.view.length>1?[row('<b>Khu vực</b>',tot)]:[]))+
-  '<p class="note">Shop kém hiệu quả nhất xếp trên cùng. '+(R.fe?'Lời lỗ / DT (theo Báo cáo hiệu quả bán Fresh)':'Lãi gộp / DT')+': xanh từ 5%, vàng 0–5%, đỏ khi lỗ. % bán nguyên giá: xanh từ '+pc(NG_T.good)+', vàng từ '+pc(NG_T.warn)+'. Hao hụt: đỏ từ '+pc(LOSS_T.high)+' DT, cam từ '+pc(LOSS_T.warn)+'. DT Fresh lấy từ _Doanh Thu Chi Tiết (chưa có thì DT theo Model); lãi gộp từ file LG (tab ST'+(R.lg.date?', bản xuất '+dmy(R.lg.date):'')+').</p></section>';
- h+='<section data-t="fr" class="card"><h2>Fresh theo nhóm hàng'+(shop?' · '+esc(R.view[0]?.name||''):'')+'</h2>'+tbl(['Nhóm','DT','% bán nguyên giá','Tiền đã giảm giá','Hủy qua tool','Clear tồn','Cân tồn','Hao hụt / DT'].concat(R.fe?['Lời / lỗ lũy kế','DT / giá vốn']:[],['Lãi gộp lũy kế (file ST)','Lãi gộp ngày']),fams.map(({g,x})=>['<b>'+g+'</b>',tr(x.dt),x.pctNG==null?'—':'<b class="'+ngCls(x.pctNG)+'">'+pc(x.pctNG)+'</b>',x.disc==null?'—':z0(x.disc),z0(x.tool),c(-x.clear,v=>z0(-v)),c(-x.can,v=>z0(-v)),'<b class="'+rateCls(x.lossRate)+'">'+pc(x.lossRate)+'</b>'].concat(R.fe?[x.fe?'<b class="'+cls(x.fe.ln)+'">'+trs(x.fe.ln)+'</b>':'—',x.fe&&x.fe.cost?pc(x.fe.dt/x.fe.cost):'—']:[],[x.lg?c(x.lg.profit,trs):'—',x.lg?c(x.lg.day,trs):'—'])))+'<p class="note">Chọn một siêu thị ở ô lọc phía trên để xem bảng này riêng cho shop đó. Bấm sang các mục bên dưới để xem chi tiết theo ngày và từng mặt hàng.</p></section>';
- return h+renderPL(R);
-}
-/* ---------- Báo cáo lời lỗ Fresh chi tiết (theo Báo cáo hiệu quả bán Fresh) ---------- */
-function renderPL(R){
- const F=R.fe;if(!F)return '<section data-t="fr" class="card"><h2>Lời lỗ Fresh chi tiết</h2><p class="muted">Cần file <b>Báo cáo hiệu quả bán Fresh siêu thị</b> có số liệu (xuất sau 10h sáng) của đủ các shop đang xem.</p></section>';
- const cols=R.view.filter(s=>F.rows.some(r=>r.shop===s.id));
- const st=id=>{const x=freshStats(R,id,'');const rs=F.rows.filter(r=>!id||r.shop===id);const b=rs.some(r=>r.benchmark!=null)?sum(rs.map(r=>r.benchmark)):null;
-  return {...x,dtFe:sum(rs.map(r=>r.value)),cost:sum(rs.map(r=>r.cost)),ln:sum(rs.map(r=>r.profit)),bench:b,inCost:sum(rs.map(r=>r.costToday)),inQty:sum(rs.map(r=>r.qtyIn))};};
- const S=cols.map(s=>({s,x:st(s.id)})),A=st('');
- const all=cols.length>1?[...S,{s:{name:'Khu vực'},x:A}]:S;
- const line=(lab,f,o={})=>['<span'+(o.b?' style="font-weight:800"':'')+(o.i?' style="padding-left:14px;display:inline-block"':'')+'>'+lab+'</span>'].concat(all.map(({x})=>f(x)));
- const money=(v,col)=>v==null||!isFinite(v)?'—':col?'<b class="'+cls(v)+'">'+trs(v)+'</b>':tr(v);
- const rows=[
-  line('Doanh thu theo giá niêm yết',x=>x.dt!=null&&x.disc!=null?tr(x.dt+x.disc):'—'),
-  line('(−) Tiền đã giảm giá',x=>x.disc!=null?'<span class="warn">−'+tr(x.disc)+'</span>':'—',{i:1}),
-  line('= Doanh thu thực thu (Fresh)',x=>tr(x.dt),{b:1}),
-  line('% bán nguyên giá',x=>x.pctNG==null?'—':'<b class="'+ngCls(x.pctNG)+'">'+pc(x.pctNG)+'</b>',{i:1}),
-  line('DT Fresh tính giá vốn',x=>tr(x.dtFe),{b:1}),
-  line('(−) Giá vốn cơ bản lũy kế',x=>'−'+tr(x.cost),{i:1}),
-  line('= LỜI / LỖ LŨY KẾ',x=>money(x.ln,1),{b:1}),
-  line('Lời lỗ / DT',x=>'<b class="'+(x.dtFe?(x.ln/x.dtFe>=0.05?'pos':x.ln>=0?'warn':'neg'):'')+'">'+pc(x.dtFe?x.ln/x.dtFe:null)+'</b>',{i:1}),
-  line('DT / giá vốn',x=>pc(x.cost?x.dtFe/x.cost:null),{i:1}),
-  line('Trong đó hao hụt (hủy + clear + cân tồn)',x=>'<span class="neg">'+tr(x.loss)+'</span>'),
-  line('Lời lỗ nếu không có hao hụt',x=>money(x.ln+Math.max(0,x.loss),1),{i:1}),
-  line('LN trung bình 3 tháng trước',x=>money(x.bench,1)),
-  line('Chênh so 3 tháng trước',x=>x.bench==null?'—':money(x.ln-x.bench,1),{i:1}),
-  line('Nhập hôm nay (giá vốn)',x=>tr(x.inCost))
- ];
- let h='<section data-t="fr" class="card"><h2>Lời lỗ Fresh chi tiết theo siêu thị</h2>'+tbl(['Khoản mục'].concat(all.map(({s})=>s.id?'<a class="dl" data-d="shop:'+s.id+'">'+esc(s.name)+'</a>':'<b>'+esc(s.name)+'</b>')),rows)+
-  '<p class="note">Nguồn: Báo cáo hiệu quả bán Fresh siêu thị (xuất '+dmy(F.date)+'): lời lỗ = DT Fresh tính giá vốn − giá vốn cơ bản lũy kế đến hôm qua. Giá niêm yết, giảm giá và % nguyên giá lấy từ _Doanh Thu Chi Tiết; hao hụt lấy từ tab Hao hụt. "Lời lỗ nếu không có hao hụt" để thấy phần lỗ do hủy, clear và cân tồn (giá trị hao hụt tính theo giá trong từng file, chỉ để tham khảo).</p></section>';
- // shop × ngành chi tiết
- const ord=[...new Set(F.rows.map(r=>r.group))].sort((a,b)=>FE_ORDER(a)-FE_ORDER(b)||a.localeCompare(b));
- const det=cols.flatMap(s=>ord.map(g=>F.rows.find(r=>r.shop===s.id&&r.group===g)).filter(Boolean).map(r=>({s,r})));
- h+='<section data-t="fr" class="card"><h2>Lời lỗ từng ngành hàng của từng siêu thị</h2>'+tbl(['Siêu thị','Ngành hàng','DT tính giá vốn','Giá vốn LK','Lời / lỗ LK','DT / giá vốn','LN TB 3 tháng','Chênh','Nhập hôm nay'],det.map(({s,r})=>[esc(s.name),'<a class="dl" data-d="fe:'+s.id+'|'+esc(r.group)+'">'+esc(r.group)+'</a>',tr(r.value),tr(r.cost),'<b class="'+cls(r.profit)+'">'+trs(r.profit)+'</b>','<span class="'+(r.cost&&r.value/r.cost<1?'neg':'pos')+'">'+pc(r.cost?r.value/r.cost:null)+'</span>',r.benchmark==null?'—':c(r.benchmark,trs),r.benchmark==null?'—':c(r.profit-r.benchmark,trs),r.qtyIn?VN1.format(r.qtyIn)+'<small class="sub">'+tr(r.costToday)+'</small>':'—']))+
-  '<p class="note">DT / giá vốn dưới 100% (đỏ) là bán chưa đủ bù giá vốn. Bấm tên ngành để xem từng mặt hàng. Lọc một siêu thị ở ô phía trên để xem riêng.</p></section>';
- return h;
-}
-/* ---------- Tab Hao hụt: bóc tách số lượng và tiền ---------- */
-function renderLossBreak(R){
- const L=R.loss,K=R.kk;if(!L||(!L.has.tool&&!L.has.clear&&!L.has.can&&!K.rows.length))return '';
- const mu=new Map();for(const x of vs.stock)if(x.unit&&!mu.has(x.shop+'|'+x.model))mu.set(x.shop+'|'+x.model,x.unit);
- const uOf=r=>r.unit||mu.get(r.shop+'|'+r.model)||'';
- const unitOf=rs=>{const m=new Map();for(const r of rs){const u=norm(uOf(r))||'?';const o=m.get(u)||{n:0,t:uOf(r)};o.n++;m.set(u,o);}const top=[...m].sort((a,b)=>b[1].n-a[1].n)[0];return top?{k:top[0],t:top[1].t}:{k:'',t:''};};
- const qty=rs=>{const u=unitOf(rs);const same=rs.filter(r=>(norm(uOf(r))||'?')===u.k);return {q:sum(same.map(r=>Math.abs(+r.count||0))),u:u.t,all:same.length===rs.length};};
- const fmtQ=o=>o.q?VN1.format(o.q)+' '+esc(o.u)+(o.all?'':'*'):'0';
- const pos=r=>r.value>0;
- const shopRow=s=>{const f=r=>r.shop===s.id,t=L.tool.filter(f),cl=L.clear.filter(f),cn=L.can.filter(f),k=K.byShop.find(x=>x.id===s.id),m=L.M[s.id]._all;
-  return ['<b>'+esc(s.name)+'</b>','<span class="neg">'+tr(sum(t.map(r=>r.value)))+'</span><small class="sub">'+t.length+' lần hủy</small>',c(-m.clear,v=>tr(-v))+'<small class="sub">thiếu '+tr(sum(cl.filter(pos).map(r=>r.value)))+' · '+cl.length+' dòng</small>',c(-m.can,v=>tr(-v))+'<small class="sub">thiếu '+tr(sum(cn.filter(pos).map(r=>r.value)))+' · '+new Set(cn.map(r=>r.date)).size+' ngày cân</small>','<b class="neg">'+tr(m.total)+'</b><small class="sub"><span class="'+rateCls(m.rate)+'">'+pc(m.rate)+'</span> DT Fresh</small>',k&&k.n?'<span class="neg">'+tr(k.real)+'</span><small class="sub">thừa '+tr(-k.du)+' · '+k.n+' dòng</small>':'—'];};
- let h='<section data-t="hy" class="card hero"><h2>Hao hụt: bóc tách theo siêu thị</h2><div class="kpis">'+
-  kpi('Hủy qua tool','<span class="neg">'+tr(L.all.tool)+'</span>',L.tool.length+' lần hủy')+
-  kpi('Clear tồn cuối ngày','<span class="neg">'+tr(L.all.clear)+'</span>','rau, củ, trái cây, cá')+
-  kpi('Cân tồn hàng tươi','<span class="neg">'+tr(L.all.can)+'</span>','thịt, cá, trái cây (kiểm cân tồn)')+
-  kpi('Tổng hao hụt Fresh','<b class="neg">'+tr(L.all.total)+'</b>',pc(L.all.rate)+' DT Fresh')+
-  kpi('Kiểm kê: tồn thực tế thiếu','<span class="neg">'+tr(K.all.real)+'</span>','thừa '+tr(-K.all.du)+' · không gồm cân tồn')+'</div>'+
-  tbl(['Siêu thị','Hủy qua tool','Clear tồn','Cân tồn hàng tươi','Tổng hao hụt Fresh','Kiểm kê tồn thực tế'],L.view.map(shopRow).concat(L.view.length>1?[['<b>Khu vực</b>','<b class="neg">'+tr(L.all.tool)+'</b>',c(-L.all.clear,v=>tr(-v)),c(-L.all.can,v=>tr(-v)),'<b class="neg">'+tr(L.all.total)+'</b><small class="sub">'+pc(L.all.rate)+' DT Fresh</small>',K.rows.length?'<b class="neg">'+tr(K.all.real)+'</b>':'—']]:[]))+
-  '<p class="note">Tổng hao hụt Fresh = hủy qua tool + clear tồn + cân tồn (ròng, số âm/xanh là tồn thực nhiều hơn sổ). "Kiểm kê tồn thực tế" là chênh lệch giữa tồn sổ và số đếm thực tế ở các đợt kiểm kê (mọi ngành hàng, không gồm cân tồn), xem chi tiết ở tab Kiểm kê.</p></section>';
- // theo nhóm: số lượng + tiền
- const groups=L.groups.filter(g=>[...L.tool,...L.clear,...L.can].some(r=>r.lg===g));
- h+='<section data-t="hy" class="card"><h2>Số lượng hao hụt theo nhóm hàng'+(shop?' · '+esc(R.view[0]?.name||''):'')+'</h2>'+
-  tbl(['Nhóm','Hủy qua tool<small class="sub">SL · tiền</small>','Clear tồn (thiếu)<small class="sub">SL · tiền</small>','Cân tồn (thiếu)<small class="sub">SL · tiền</small>','Tổng tiền','DT nhóm','Hao hụt / DT'],groups.map(g=>{const f=r=>r.lg===g,t=L.tool.filter(f),cl=L.clear.filter(r=>f(r)&&pos(r)),cn=L.can.filter(r=>f(r)&&pos(r)),G=L.G[g];
-   return ['<b>'+g+'</b>',fmtQ(qty(t))+'<small class="sub neg">'+z0(sum(t.map(r=>r.value)))+'</small>',fmtQ(qty(cl))+'<small class="sub neg">'+z0(sum(cl.map(r=>r.value)))+'</small>',fmtQ(qty(cn))+'<small class="sub neg">'+z0(sum(cn.map(r=>r.value)))+'</small>','<b class="neg">'+tr(G.total)+'</b>',tr(G.dt),'<b class="'+rateCls(G.rate)+'">'+pc(G.rate)+'</b>'];}))+
-  '<p class="note">SL tính theo đơn vị phổ biến nhất của nhóm (thường là kg); dấu * là nhóm có cả đơn vị khác (khay, gói…) chưa cộng vào SL nhưng đã cộng vào tiền. Clear và cân tồn chỉ cộng các dòng thiếu. Tổng tiền là số ròng như bảng trên. Chọn một siêu thị ở ô lọc phía trên để xem riêng shop đó.</p></section>';
  return h;
 }
 function kpi(label,value,sub,c=''){return '<div class="kpi"><span>'+esc(label)+'</span><b class="'+c+'">'+value+'</b><small>'+sub+'</small></div>';}
@@ -1183,7 +1082,6 @@ sTop+='<section data-t="tq" class="card"><h2>3 việc cần xử lý trước</h
   lamp(s.paceRate,1,0.9)+'<a class="dl" data-d="shop:'+s.id+'">'+esc(s.name)+'</a><small class="sub">'+s.id+'</small>',tr(s.lk),s.pLK!=null?tr(s.pLK):'<span class="muted">'+(s.openPrev>1?'Mở '+dm(s.open):'—')+'</span>',c(s.g,pcs),VN.format(s.bills)+'<small class="sub">'+(s.gB!=null?c(s.gB,pcs):'—')+'</small>',dong(s.apv)+'<small class="sub">'+(s.gA!=null?c(s.gA,pcs):'—')+'</small>','<span class="'+(s.paceRate==null?'':s.paceRate>=1?'pos':'neg')+'">'+pc(s.paceRate)+'</span>',s.target!=null?tr(s.target)+'<small class="sub">'+esc(s.tNote)+'</small>':'<span class="muted">'+esc(s.tNote)+'</span>',pc(s.tRate),s.need!=null?tr(s.need)+'<small class="sub">T7/CN '+tr(s.needWe)+'</small>':'—']))+
  '<p class="note">"Đạt +20%" = DT lũy kế ÷ (DT cùng kỳ tháng trước × 120%). % đạt tiến độ = DT lũy kế ÷ phần target của những ngày đã qua, trong đó T7/CN nặng gấp '+VN2.format(R.WF.f)+' ngày thường. Số bill và DT/bill so cùng số ngày của T'+R.pm[1]+': bill giảm là ít khách, DT/bill giảm là khách mua ít đi. Khi chưa nhập target giao: target tạm = DT cả tháng trước × 120%; shop khai trương giữa tháng trước dùng bình quân ngày × '+R.monthDays+' ngày × 120% (mấy ngày khai trương thường bán cao, cần xem lại). Tăng trưởng khu vực chỉ tính trên shop đủ hai kỳ.</p></section>';
  h+=sTop+targetBox(R);
- h+=renderFreshSum(R);
  // 4. Fresh vs FMCG & ngành hàng
  const mcp=R.indTot-R.freshLK;
  h+='<section data-t="nh" class="card"><h2>Fresh và FMCG</h2><p class="note" style="margin-top:0">Bấm tên ngành hàng để xem từng shop, từng ngày và sản phẩm bán tốt / chưa tốt.</p><div class="split"><div class="bar"><span style="width:'+(R.indTot?R.freshLK/R.indTot*100:0)+'%"></span></div><p><b class="fr">Fresh '+tr(R.freshLK)+' · '+pc(R.freshLK/R.indTot)+'</b> &nbsp; <b>FMCG '+tr(mcp)+' · '+pc(mcp/R.indTot)+'</b></p></div>'+
@@ -1202,13 +1100,13 @@ sTop+='<section data-t="tq" class="card"><h2>3 việc cần xử lý trước</h
   tbl(['Nhóm \\ Siêu thị'].concat(shopsLG.map(s=>esc(s.name)),['Khu vực']),SNAP_GROUPS.map(g=>[ '<a class="dl" data-d="fresh:|'+g+'">'+g+'</a>'].concat(shopsLG.map(s=>{const x=R.lgCell(s.id,g);return x?'<a class="dl '+cls(x.profit)+' big" data-d="fresh:'+s.id+'|'+g+'">'+trs(x.profit)+'</a><small class="sub">ngày '+dongs(x.day)+(x.sell?' · bán '+pc(x.sell[1]):'')+'</small>':'—';}),[(()=>{const G=R.lgGroups.find(x=>x.group===g);return '<span class="'+cls(G.profit)+' big">'+trs(G.profit)+'</span><small class="sub">'+G.neg+'/'+G.n+' shop âm</small>';})()])).concat([[ '<b>Tổng Fresh</b>'].concat(shopsLG.map(s=>{const x=R.lgCell(s.id,'Tổng Fresh');return x?'<b class="'+cls(x.profit)+'">'+trs(x.profit)+'</b>':'—';}),['<b class="'+cls(R.lg.profit)+'">'+trs(R.lg.profit)+'</b>'])]))+
   '<p class="note">Bấm vào số để xem từng mặt hàng. Số lớn: LG lũy kế. Dòng nhỏ: LG ngày và % bán được. Nguồn: tab ST, bản xuất '+dmy(R.lg.date)+'. Lãi gộp không phải LNTT; ngày xuất file không chắc là ngày chốt LG.</p></section>';
  }
- h+=renderHist(R)+renderMargin(R)+renderNG(R)+renderLossBreak(R)+renderLoss(R)+renderLossDaily(R);
+ h+=renderHist(R)+renderMargin(R)+renderNG(R)+renderLoss(R)+renderLossDaily(R);
  // 6. Quyết định nhập Fresh
  const by=a=>R.fsku.filter(r=>r.act===a);
  const stop=by('stop').sort((a,b)=>a.profit-b.profit), fix=by('fix').sort((a,b)=>a.profit-b.profit), more=by('more').sort((a,b)=>b.profit-a.profit);
  const skuRow=r=>['<b>'+esc(r.label)+'</b><small class="sub">'+esc(r.group)+(r.kind?' · '+esc(r.kind):'')+'</small>',esc(r.shopName),c(r.day,dongs),c(r.profit,dongs),pc(r.sellLK),dong(r.buyLK)+' / '+dong(r.priceLK),esc(r.why)+'<small class="sub">'+esc(r.check)+'</small>'];
  const skuHead=['Mặt hàng','Siêu thị','LG ngày','LG lũy kế','% bán được','Giá mua / bán TB','Lý do · kiểm tra'];
- if(R.fsku.length)h+='<section data-t="fr" class="card"><h2>Fresh: nên dừng, giữ hay nhập thêm?</h2><div class="kpis">'+kpi('Cân nhắc giảm/dừng nhập','<span class="neg">'+stop.length+'</span>','LG âm, bán được dưới '+pc(T.slowSell))+kpi('Giữ, sửa giá / hao hụt','<span class="warn">'+fix.length+'</span>','LG âm nhưng vẫn bán được')+kpi('Có thể nhập thêm','<span class="pos">'+more.length+'</span>','LG ≥ '+tr(T.freshGoodSku)+', bán được ≥ '+pc(T.fastSell))+'</div>'+
+ if(R.fsku.length)h+='<section data-t="fq" class="card"><h2>Fresh: nên dừng, giữ hay nhập thêm?</h2><div class="kpis">'+kpi('Cân nhắc giảm/dừng nhập','<span class="neg">'+stop.length+'</span>','LG âm, bán được dưới '+pc(T.slowSell))+kpi('Giữ, sửa giá / hao hụt','<span class="warn">'+fix.length+'</span>','LG âm nhưng vẫn bán được')+kpi('Có thể nhập thêm','<span class="pos">'+more.length+'</span>','LG ≥ '+tr(T.freshGoodSku)+', bán được ≥ '+pc(T.fastSell))+'</div>'+
   '<details open><summary class="h3 neg">Cân nhắc giảm hoặc tạm dừng nhập ('+stop.length+')</summary>'+tbl(skuHead,stop.slice(0,15).map(skuRow))+'</details>'+
   '<details><summary class="h3 warn">Giữ, nhưng sửa giá / KM / hao hụt ('+fix.length+')</summary>'+tbl(skuHead,fix.slice(0,15).map(skuRow))+'</details>'+
   '<details><summary class="h3 pos">Bán tốt, có thể nhập thêm ('+more.length+')</summary>'+tbl(skuHead,more.slice(0,15).map(skuRow))+'</details>'+
@@ -1310,8 +1208,9 @@ window.addEventListener('DOMContentLoaded',async()=>{
  $('guide').onclick=()=>{if(src)showTab('nap');};
  $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)showTab(b.dataset.v);});
  const saved=await loadLocal();if(saved){src=saved;$('status').textContent='Đang xem bộ dữ liệu đã lưu trên máy này (chốt '+dmy(saved.dates?.at(-1))+').';}
+ await loadKey();
  render();
- if(location.protocol==='https:'){await peekCloud();if(cloudInfo&&!cloudInfo.error&&(!src||cloudInfo.created>(src._created||'')))render();}
+ if(location.protocol==='https:'){await peekCloud();if(cloudInfo&&!cloudInfo.error&&(!src||cloudInfo.created>(src._created||''))){render();await autoOpen();}}
 });
 
 /* ---------- Xem chi tiết (bấm để mở) ---------- */
@@ -1452,7 +1351,14 @@ function cryptoOk(){if(!globalThis.crypto?.subtle||!globalThis.CompressionStream
 const b64=x=>{let s='';for(let i=0;i<x.length;i+=16384)s+=String.fromCharCode(...x.subarray(i,i+16384));return btoa(s);};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function gz(bytes,inv){const st=new Blob([bytes]).stream().pipeThrough(inv?new DecompressionStream('gzip'):new CompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer());}
-async function keyOf(pass,salt,use){const k=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ROUNDS,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,[use]);}
+/* Ghi nhớ mật khẩu: chỉ lưu khóa gốc không xuất ra được (CryptoKey) trong IndexedDB của trình duyệt, không lưu chữ mật khẩu và không gửi đi đâu. */
+const PASS_KEY='passKey';let savedKey=null;
+async function idbDo(mode,fn){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction(DB.store,mode),q=fn(t.objectStore(DB.store));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);});}
+async function loadKey(){try{savedKey=await idbDo('readonly',s=>s.get(PASS_KEY))||null;}catch{savedKey=null;}}
+async function rememberKey(k){try{await idbDo('readwrite',s=>s.put(k,PASS_KEY));savedKey=k;return true;}catch{return false;}}
+async function forgetKey(){savedKey=null;try{await idbDo('readwrite',s=>s.delete(PASS_KEY));}catch{}}
+function passBase(pass){cryptoOk();return crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);}
+async function keyOf(pass,salt,use){const k=typeof pass==='string'?await passBase(pass):pass;return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ROUNDS,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,[use]);}
 async function seal(S,pass){
  cryptoOk();const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
  const body=await gz(enc.encode(JSON.stringify({...S,shops:[...S.shops]})));
@@ -1476,8 +1382,20 @@ async function fetchCloud(){
 }
 let cloudInfo=null;
 async function peekCloud(){try{const t=await fetchCloud();const p=JSON.parse(t);cloudInfo={end:p.end,created:p.created,text:t};}catch(e){cloudInfo={error:e.message};}return cloudInfo;}
+async function openCloud(key){
+ const t=cloudInfo?.text||await fetchCloud();const S=await unseal(t,key);src=S;shop='';await saveLocal(S);$('status').textContent='Đã mở dữ liệu online, chốt '+dmy(S.dates.at(-1))+'. Đã lưu trên máy này.';cloudInfo=null;render();
+}
+/* Máy đã ghi nhớ mật khẩu: có số mới trên link thì tự mở. */
+async function autoOpen(){
+ if(!savedKey||!cloudInfo||cloudInfo.error)return;
+ if(src&&!(cloudInfo.created>(src._created||'')&&cloudInfo.end>=(src.dates?.at(-1)||'')))return;
+ $('status').textContent='Đang tự cập nhật số mới…';
+ try{await openCloud(savedKey);}
+ catch(e){if(e.message==='Sai mật khẩu.'){await forgetKey();$('status').textContent='Mật khẩu đã đổi. Hãy nhập mật khẩu mới để xem số mới.';}else $('status').textContent='Chưa tự cập nhật được: '+e.message;render();}
+}
+const rmbBox=id=>'<label class="rmb"><input id="'+id+'" type="checkbox"> Ghi nhớ mật khẩu trên máy này (chỉ tích trên máy của riêng bạn)</label>';
 function cloudOpenBox(msg){
- return '<section class="card cloud" data-t="always"><h2>Mở dữ liệu online</h2><p>'+msg+'</p><form id="cloudOpen" class="row" autocomplete="off"><input id="cloudPass" type="password" inputmode="numeric" placeholder="Mật khẩu 6 số" autocomplete="current-password" required><button class="btn2" type="submit">Mở dữ liệu</button></form><p id="cloudMsg" class="note"></p></section>';
+ return '<section class="card cloud" data-t="always"><h2>Mở dữ liệu online</h2><p>'+msg+'</p><form id="cloudOpen" class="row" autocomplete="off"><input id="cloudPass" type="password" inputmode="numeric" placeholder="Mật khẩu 6 số" autocomplete="current-password" required><button class="btn2" type="submit">Mở dữ liệu</button>'+rmbBox('rmbOpen')+'</form><p id="cloudMsg" class="note"></p></section>';
 }
 function cloudSaveBox(){
  return '<section class="card" data-t="nap" id="luu"><h2>Lưu online để mở trên nhiều máy</h2>'+
@@ -1485,18 +1403,21 @@ function cloudSaveBox(){
  '<li>Bấm <b>Mở trang tải lên GitHub</b>, kéo file vừa tải vào, rồi bấm nút xanh <b>Commit changes</b>.</li>'+
  '<li>Đợi khoảng 2 phút. Trên điện thoại hoặc máy khác, mở link trang này, nhập mật khẩu là xem được.</li>'+
  '<li>Mỗi lần có số mới: nạp file Excel trên máy này rồi làm lại bước 1–2. Máy khác sẽ báo có số mới.</li></ol>'+
- '<form id="cloudSave" class="row" autocomplete="off"><input id="sp1" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Mật khẩu 6 số" autocomplete="new-password" required><input id="sp2" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập lại 6 số" autocomplete="new-password" required><button class="btn2" type="submit">Tạo file lưu online</button></form>'+
+ '<form id="cloudSave" class="row" autocomplete="off">'+(savedKey
+  ?'<button class="btn2" type="submit">Tạo file lưu online</button><button id="forget" class="btn2" type="button">Quên mật khẩu trên máy này</button><span class="note">Máy này đã ghi nhớ mật khẩu, không cần gõ lại.</span>'
+  :'<input id="sp1" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Mật khẩu 6 số" autocomplete="new-password" required><input id="sp2" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Nhập lại 6 số" autocomplete="new-password" required><button class="btn2" type="submit">Tạo file lưu online</button>'+rmbBox('rmbSave'))+'</form>'+
  '<p><a class="btn2 link" href="'+UPLOAD_URL+'" target="_blank" rel="noopener">Mở trang tải lên GitHub</a></p>'+
  '<p id="saveMsg" class="note">Không gửi mật khẩu qua chat hay LINE. Quên mật khẩu thì chỉ cần nạp lại Excel và tạo file mới. Kho GitHub đang công khai: chỉ file đã mã hóa được đưa lên, không đưa file Excel.</p></section>';
 }
 function wireCloud(){
  const f=$('cloudOpen');if(f)f.onsubmit=async e=>{e.preventDefault();const m=$('cloudMsg');m.textContent='Đang mở…';m.className='note';
-  try{const t=cloudInfo?.text||await fetchCloud();const S=await unseal(t,$('cloudPass').value);src=S;shop='';await saveLocal(S);$('status').textContent='Đã mở dữ liệu online, chốt '+dmy(S.dates.at(-1))+'. Đã lưu trên máy này.';cloudInfo=null;render();}
+  try{const keep=$('rmbOpen').checked,key=await passBase($('cloudPass').value);await openCloud(key);if(keep&&await rememberKey(key))render();}
   catch(err){m.textContent=err.message;m.className='note neg';}};
- const g=$('cloudSave');if(g)g.onsubmit=async e=>{e.preventDefault();const m=$('saveMsg'),a=$('sp1').value,b=$('sp2').value;
-  if(!/^\d{6}$/.test(a)){m.textContent='Mật khẩu cần đúng 6 chữ số.';m.className='note neg';return;}if(a!==b){m.textContent='Hai lần nhập mật khẩu chưa khớp.';m.className='note neg';return;}
+ const x0=$('forget');if(x0)x0.onclick=async()=>{await forgetKey();render();};
+ const g=$('cloudSave');if(g)g.onsubmit=async e=>{e.preventDefault();const m=$('saveMsg'),a=$('sp1')?.value,b=$('sp2')?.value,keep=!!$('rmbSave')?.checked;
+  if(!savedKey){if(!/^\d{6}$/.test(a)){m.textContent='Mật khẩu cần đúng 6 chữ số.';m.className='note neg';return;}if(a!==b){m.textContent='Hai lần nhập mật khẩu chưa khớp.';m.className='note neg';return;}}
   m.textContent='Đang mã hóa…';m.className='note';
-  try{const t=await seal(src,a);const u=URL.createObjectURL(new Blob([t],{type:'application/json'}));const x=document.createElement('a');x.href=u;x.download=CLOUD_FILE;document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(u);x.remove();},3000);
+  try{const key=savedKey||await passBase(a);const t=await seal(src,key);if(keep)await rememberKey(key);const u=URL.createObjectURL(new Blob([t],{type:'application/json'}));const x=document.createElement('a');x.href=u;x.download=CLOUD_FILE;document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(u);x.remove();},3000);
    $('sp1').value=$('sp2').value='';m.innerHTML='<b class="pos">Đã tạo file '+CLOUD_FILE+' (chốt '+dmy(src.dates.at(-1))+').</b> Bước tiếp: bấm <b>Mở trang tải lên GitHub</b>, kéo file vào và bấm <b>Commit changes</b>.';}
   catch(err){m.textContent=err.message;m.className='note neg';}};
 }
