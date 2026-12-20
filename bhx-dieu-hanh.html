@@ -119,7 +119,7 @@ body:not(.xm) #xl,body:not(.xm) #snow,body:not(.xm) #sleigh{display:none}
 .hrs{display:flex;align-items:flex-end;gap:4px;height:120px;margin:10px 0 4px}.hrs .hr{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}.hrs .hr i{display:block;width:100%;background:#00843d;border-radius:4px 4px 0 0;min-height:2px}.hrs .hr.late i{background:#d64545}.hrs .hr small{font-size:10.5px;color:var(--mut);margin-top:2px}
 .nws{background:#f6f8f7;border-radius:10px;padding:10px 12px;white-space:pre-wrap;font-size:13.5px;line-height:1.5}
 a.dl.neg,a.dl .neg{color:var(--r)}a.dl.warn,a.dl .warn{color:var(--o)}a.dl.pos,a.dl .pos{color:#0a7a3a}
-.flt{width:100%;font:inherit;padding:9px 12px;border:1px solid #bcd3c4;border-radius:10px;margin:4px 0 6px}a.dl .sc{cursor:pointer}#dlgBody h3{margin:16px 0 6px}.tdreq{margin:6px 0 10px;padding-left:18px}.tdreq li{margin:6px 0;line-height:1.45}#dlgBody td:first-child{min-width:240px}
+.flt{width:100%;font:inherit;padding:9px 12px;border:1px solid #bcd3c4;border-radius:10px;margin:4px 0 6px}a.dl .sc{cursor:pointer}#dlgBody h3{margin:16px 0 6px}.tdbtn{display:inline-block;background:#0b7a3e;color:#fff;font-weight:700;font-size:16px;padding:12px 20px;border-radius:12px;cursor:pointer;margin:4px 0 8px;box-shadow:0 2px 6px rgba(0,0,0,.15)}.tdbtn:active{transform:scale(.97)}.tdDel{border:1px solid #c62828;color:#c62828;background:#fff;border-radius:8px;padding:2px 8px;cursor:pointer}.tdreq{margin:6px 0 10px;padding-left:18px}.tdreq li{margin:6px 0;line-height:1.45}#dlgBody td:first-child{min-width:240px}
 
 /* ===== Giao diện dễ nhìn (học theo báo cáo KV Thu Hồng): nền sáng, thẻ viền mảnh, số to, ít hiệu ứng ===== */
 :root{--bg:#f7f5ee;--line:#e6e0cc;--card:#fff;--fg:#13261b;--mut:#5c685e;--accT:#e3f4ea;--yelT:#fff4cc;--badT:#fde7e7}
@@ -939,12 +939,101 @@ function tdBuild(rows){
 function tdMerge(old,neu){const o={...(old||{})};for(const [k,v] of Object.entries(neu||{}))if(!o[k]||(v.date||'')>=(o[k].date||''))o[k]=v;return o;}
 const TD_DEFS=[{comp:'fish',title:'Tỷ lệ bán cá, hải sản',file:'39. SL-LG MODEL-GDMH',render:renderTDFish}];
 function renderThiDua(R){
- const T=(src&&src.thidua)||{};let h='';
- for(const d of TD_DEFS){
-  const c=T[d.comp];
-  h+=c&&c.st.length?d.render(R,c):'<section data-t="td" class="card"><h2>Thi đua: '+esc(d.title)+'</h2><p>Chưa có file. Tải file <b>'+esc(d.file)+'</b> (link POS gửi trong nhóm LINE) rồi chọn ở tab <b>Nạp dữ liệu</b>. Có thể nạp riêng file này, không cần chọn lại cả bộ 13 file.</p></section>';
- }
+ const T=(src&&src.thidua)||{};
+ let h='<section data-t="td" class="card"><h2>Lab dữ liệu thi đua</h2><p style="margin-top:0">Nạp file thi đua riêng ở đây, <b>không cần</b> chọn lại 13 file hằng ngày. Mỗi lần nạp, web tự lọc 4 siêu thị của khu vực, xếp hạng và đưa ra yêu cầu bên dưới. File cùng tên sẽ thay bản cũ.</p><label class="tdbtn" for="tdPick">📥 Nạp file thi đua</label><input id="tdPick" type="file" multiple accept=".xlsx" hidden><p id="tdStatus" class="status"'+(tdMsg?'':' hidden')+'>'+esc(tdMsg)+'</p></section>';
+ for(const d of TD_DEFS){const c=T[d.comp];if(c&&c.st.length)h+=d.render(R,c);}
+ const files=Object.entries(T).filter(([k,c])=>c.comp==='file').sort((a,b)=>(b[1].loaded||'').localeCompare(a[1].loaded||''));
+ for(const [k,c] of files)h+=renderTDGeneric(R,k,c);
+ if(!files.length&&!TD_DEFS.some(d=>T[d.comp]?.st?.length))h+='<section data-t="td" class="card"><p class="muted">Chưa có file thi đua nào. Ví dụ: file <b>39. SL-LG MODEL-GDMH</b> (tỷ lệ bán cá, hải sản) tải từ link POS.</p></section>';
  return h;
+}
+/* ---------- Lab dữ liệu thi đua: nạp file bất kỳ, tự lọc 4 siêu thị và phân tích ---------- */
+const TD_NAMES=[['30999','van khe'],['34685','terra an hung'],['34895','huu hung'],['35940','44 y la']];
+function tdShopOf(row){
+ for(let j=0;j<Math.min(row.length,12);j++){const v=row[j];if(v==null||v==='')continue;
+  const d=id(v);if(d&&HQ_SHOPS.has(d))return d;
+  const n=norm(v);if(n.length>=6)for(const [sid,k] of TD_NAMES)if(n.endsWith(k)||n.includes(' '+k))return sid;}
+ return '';
+}
+const tdIsKV=row=>row.slice(0,12).some(v=>/18307/.test(text(v)));
+async function tdSheetNames(z){
+ const wb=await z.read('xl/workbook.xml'),rel=z.names.includes('xl/_rels/workbook.xml.rels')?await z.read('xl/_rels/workbook.xml.rels'):'';
+ const tg=new Map([...rel.matchAll(/<Relationship\b[^>]*>/g)].map(m=>[attr(m[0],'Id'),attr(m[0],'Target')]));
+ return [...wb.matchAll(/<sheet\b[^>]*>/g)].map(m=>{const t=(tg.get(attr(m[0],'r:id'))||'').replace(/^\/?(xl\/)?/,'');return {name:xml(attr(m[0],'name')||''),path:t?'xl/'+t:''};});
+}
+function tdGeneric(raw,sheet){
+ const isNum=v=>typeof v==='number'||(v!==''&&v!=null&&Number.isFinite(+v));
+ const nN=r=>r.filter(isNum).length;
+ const hits=[];raw.forEach((r,i)=>{const sid=tdShopOf(r);if(sid&&nN(r)>=1)hits.push({i,sid});else if(!sid&&tdIsKV(r)&&nN(r)>=2)hits.push({i,sid:'KV'});});
+ if(!hits.some(h=>h.sid!=='KV'))return null;
+ const first=hits[0].i;let ds=first;
+ while(ds>0&&raw[ds-1].filter(isNum).length>=3&&ds>first-400)ds--; // lùi về dòng dữ liệu đầu tiên
+ const hdr=[];for(let k=ds-1;k>=0&&hdr.length<3;k--){const r=raw[k];if(r.filter(v=>text(v)).length>=2)hdr.unshift(r);}
+ const W=Math.min(Math.max(...hits.map(h=>raw[h.i].length)),80);
+ const fill=r=>{const o=[];let last='';for(let j=0;j<W;j++){const t=text(r[j]);if(t)last=t;o[j]=r===hdr[hdr.length-1]?t:(t||last);}return o;};
+ const H=hdr.map(fill);
+ const lab=j=>{const ps=[];for(const r of H){let t=r[j]||'';if(/^4\d{4}(\.\d+)?$/.test(t))t=dm(tdDate(t))||t;if(t&&!ps.includes(t))ps.push(t);}return ps.join(' · ')||('Cột '+(j+1));};
+ // Giữ dòng: 1 dòng mỗi siêu thị (dòng đầu tiên gặp), dòng khu vực
+ const rows=hits.slice(0,80).map(h=>({sid:h.sid,v:raw[h.i].slice(0,W)}));
+ const cols=[];for(let j=0;j<W;j++){if(rows.some(r=>isNum(r.v[j])))cols.push(j);}
+ const txtCols=[...Array(W).keys()].filter(j=>rows.every(r=>!isNum(r.v[j]))&&rows.some(r=>text(r.v[j]).length>1));
+ const shopCol=txtCols.find(j=>rows.some(r=>r.sid!=='KV'&&norm(r.v[j]).length>=6&&TD_NAMES.some(([sid,k])=>sid===r.sid&&norm(r.v[j]).includes(k))));
+ const subCols=txtCols.filter(j=>j!==shopCol&&j>(shopCol??-1)).slice(0,2);
+ const C=cols.filter(j=>!rows.filter(r=>r.sid!=='KV').every(r=>id(r.v[j])===r.sid)).slice(0,30).map(j=>{
+  const label=lab(j),n=norm(label),vals=rows.map(r=>num(r.v[j])).filter(v=>v!=null);
+  const ratio=vals.length>0&&((/(^| )(ty le|ti le|tl|tlb|hoan thanh)( |$)/.test(n)||label.includes('%'))&&vals.every(v=>Math.abs(v)<=3)||vals.every(v=>Math.abs(v)<=1.5)&&vals.some(v=>v%1!==0));
+  return {j,label,ratio,diff:/\+\/ ?-|tang giam|chenh/.test(n)||/^\+\/-/.test(label)};});
+ if(!C.length)return null;
+ return {sheet,cols:C.map(c=>({label:c.label,ratio:c.ratio,diff:c.diff})),rows:rows.map(r=>({sid:r.sid,sub:subCols.map(j=>text(r.v[j])).filter(Boolean).join(' · '),v:C.map(c=>num(r.v[c.j]))}))};
+}
+async function tdReadFile(f){
+ if(!/\.xlsx$/i.test(f.name)||f.size>60*1024*1024)throw Error('Chỉ nhận .xlsx tối đa 60 MB.');
+ const z=await openZip(await f.arrayBuffer());if(!z.names.includes('xl/workbook.xml'))throw Error('Không phải bảng Excel .xlsx.');
+ const sx=z.names.includes('xl/sharedStrings.xml')?await z.read('xl/sharedStrings.xml'):'';
+ const shared=[...sx.matchAll(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g)].map(x=>onlyText(x[1]));
+ const sheets=(await tdSheetNames(z)).filter(s=>z.names.includes(s.path)).slice(0,20);
+ const known=[],gen=[];
+ for(const s of sheets){
+  const raw=z.size(s.path)>30*1024*1024?await parseSheetStream(z.stream(s.path),shared,r=>!!tdShopOf(r)||tdIsKV(r)):parseSheet(await z.read(s.path),shared);
+  const td=tdParts(raw,f.name,s.path);if(td?.records.length){known.push(...td.records);continue;}
+  const g=tdGeneric(raw,s.name);if(g&&g.rows.length)gen.push(g);
+ }
+ return {known,gen};
+}
+async function tdOnFiles(list){
+ const st=$('tdStatus');st.hidden=false;st.className='status';st.textContent='Đang đọc '+list.length+' file thi đua…';
+ const T={...(src.thidua||{})},msg=[];
+ for(const f of list){
+  try{const {known,gen}=await tdReadFile(f);
+   if(known.length){const b=tdBuild(known);for(const [k,v] of Object.entries(tdMerge(T,b)))T[k]=v;msg.push(f.name+': nhận ra mẫu thi đua cá, hải sản');}
+   else if(gen.length){T['f:'+f.name.replace(/[-_ ]*\d{6,8}.*(?=\.xlsx$)/i,'')]={comp:'file',file:f.name,loaded:new Date().toISOString(),sheets:gen};msg.push(f.name+': '+gen.length+' tab có số của khu vực');}
+   else msg.push(f.name+': không thấy dòng nào của 4 siêu thị hoặc khu vực 18307');
+  }catch(e){msg.push(f.name+': '+e.message);}
+ }
+ src.thidua=T;const ok=await saveLocal(src);tdMsg=msg.join(' · ')+(ok?'. Đã lưu trên máy này.':'');view='td';render();
+}
+let tdMsg='';
+const TD_HIGH_BAD=/huy|hao hut|mat mat|thieu|ton|that thoat|tra hang|am/;
+function renderTDGeneric(R,key,c){
+ const shopNm=sid=>sid==='KV'?'Khu vực':shortName(R.shops.find(s=>s.id===sid)?.name||sid);
+ let h='<section data-t="td" class="card"><h2>Thi đua: '+esc(c.file.replace(/\.xlsx$/i,''))+'</h2><p class="muted" style="margin-top:0">Nạp lúc '+new Date(c.loaded).toLocaleString('vi-VN')+' · <button type="button" class="tdDel" data-k="'+esc(key)+'">Xóa file này</button></p>';
+ for(const s of c.sheets){
+  const shops=s.rows.filter(r=>r.sid!=='KV'),kv=s.rows.find(r=>r.sid==='KV');
+  const fmt=(col,v)=>v==null?'—':col.ratio?(col.diff?pcs(v):pc(v)):col.diff?(v>0?'+':'')+VN2.format(v):VN2.format(v);
+  // Cột chính: cột tỷ lệ cuối cùng không phải cột chênh lệch (thường là kỳ mới nhất/lũy kế) — ưu tiên cột tỷ lệ đầu tiên
+  const once=new Set(shops.map(r=>r.sid)).size===shops.length;
+  const main=once?s.cols.findIndex(c=>c.ratio&&!c.diff):-1;
+  let req='';
+  if(main>=0&&shops.length>1){
+   const col=s.cols[main],bad=TD_HIGH_BAD.test(norm(col.label));
+   const ok=shops.filter(r=>r.v[main]!=null),ref=kv?.v[main]??(ok.reduce((a,r)=>a+r.v[main],0)/(ok.length||1));
+   const rk=[...ok].sort((a,b)=>bad?a.v[main]-b.v[main]:b.v[main]-a.v[main]);
+   req='<h3>Xếp hạng theo "'+esc(col.label)+'"'+(bad?' (thấp là tốt)':'')+'</h3><ul class="tdreq">'+rk.map((r,i)=>{const gap=(r.v[main]-ref)*100,worse=bad?gap>0:gap<0;
+    return '<li><b>'+(i+1)+'. '+esc(shopNm(r.sid))+'</b>: <b class="'+(worse?'neg':'pos')+'">'+pc(r.v[main])+'</b>'+(ref!=null?' ('+(gap>0?'+':'')+VN1.format(gap)+' điểm so với '+(kv?'khu vực':'trung bình 4 shop')+')':'')+'. '+(worse?'<b class="neg">Yêu cầu:</b> kéo '+(bad?'xuống':'lên')+' tối thiểu bằng '+(kv?'khu vực':'trung bình')+' '+pc(ref)+(i===rk.length-1?', đang đứng cuối khu vực':'')+'.':'Đạt, giữ mức này.')+'</li>';}).join('')+'</ul>';
+  }
+  h+='<h3>Tab '+esc(s.sheet)+'</h3>'+tbl(['Siêu thị'].concat(s.cols.map(c=>esc(c.label))),s.rows.map(r=>['<b>'+esc(shopNm(r.sid))+'</b>'+(r.sub?'<small class="sub">'+esc(r.sub)+'</small>':'')].concat(r.v.map((v,i)=>{const col=s.cols[i],t=fmt(col,v);return i===main?'<b>'+t+'</b>':(col.diff&&v!=null&&v<0?'<span class="neg">'+t+'</span>':t);}))))+req;
+ }
+ return h+'<p class="note">Web tự tìm dòng của 4 siêu thị (theo mã hoặc tên) và dòng khu vực 18307 trong từng tab, rồi lấy cột tỷ lệ đầu tiên để xếp hạng. Mẫu file nào cần phân tích sâu hơn (như file cá, hải sản), gửi Claude để làm riêng.</p></section>';
 }
 function renderTDFish(R,c){
  const kv=c.qltp.find(TD_KV),peers=c.qltp.filter(r=>r.fish[0]!=null).sort((a,b)=>b.fish[0]-a.fish[0]);
@@ -1747,6 +1836,8 @@ function onDrill(e){
 }
 function wireApp(R){
  const q=$('q');if(q)q.oninput=()=>search(R,q.value);
+ const tp=$('tdPick');if(tp)tp.onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)tdOnFiles(f);};
+ document.querySelectorAll('.tdDel').forEach(b=>b.onclick=async()=>{if(!src?.thidua)return;delete src.thidua[b.dataset.k];await saveLocal(src);render();});
 }
 /* ---------- Hướng dẫn nạp dữ liệu ---------- */
 function sourcesGuide(R){
