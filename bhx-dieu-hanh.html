@@ -1158,7 +1158,6 @@ function renderOps(R){
  let h='<section data-t="bt" class="card hero"><h2>Mất ở đâu, tồn thế nào, shop nào lệch</h2><div class="kpis">'+
   kpi('Hao hụt tươi sống','<span class="'+cc(hhC)+'">−'+tr(HH)+'</span>',pc(HH/DT)+' DT · hủy '+tr(T0)+' · clear '+tr(C0)+' · cân '+tr(N0)+' · ngưỡng ≤ '+pc(OPS_T.haoHut[0]))+
   kpi('Mất kiểm kê (không cấn chéo)','<span class="'+cc(kkC)+'">−'+tr(KKm)+'</span>',pc(KKm/DT)+' DT · dư không bù '+trs(KKo)+' · ngưỡng ≤ '+pc(OPS_T.kk[0]))+
-  kpi('Hủy từ 21h trở đi','<span class="'+(lateR>=OPS_T.late?'warn':'')+'">'+pc(lateR)+'</span>',tr(O.late)+' / '+tr(O.toolAll)+' tiền hủy · cao là hủy dồn cuối ngày')+
   kpi('Tồn cao + không bán','<span class="'+(hiV>0?'warn':'')+'">'+tr(hiV)+'</span>',VN.format(O.hi.length)+' dòng · đủ bán ≥ '+OPS_T.coverHigh+' ngày hoặc chưa bán')+
   kpi('Tồn bất thường','<span class="'+(O.odd.length?'warn':'')+'">'+VN.format(O.odd.length)+' mã</span>','~'+tr(oddV)+' · tồn ≥ '+OPS_T.odd+' lần shop khác')+
   kpi('Hết hàng bán chạy','<span class="'+(O.out.length?'neg':'')+'">'+VN.format(O.out.length)+' mã</span>','tồn âm '+VN.format(O.neg.length)+' mã · cần bổ sung / kiểm sổ')+
@@ -1168,7 +1167,7 @@ function renderOps(R){
  const shopLines=s=>{
   const L=[],t=R.loss?R.loss.tool.filter(r=>r.shop===s.id):[],m=new Map();for(const r of t)m.set(r.label,(m.get(r.label)||0)+r.value);
   const top=[...m.entries()].sort((x,y)=>y[1]-x[1]).slice(0,3);
-  if(s.toolAll&&s.late/s.toolAll>=0.8)L.push('Hủy tập trung sau 21h: '+pc(s.late/s.toolAll)+' tiền hủy ('+tr(s.late)+') — hủy đều trong ngày thay vì dồn cuối ngày');
+  
   if(top.length)L.push('Hủy nhiều nhất: '+top.map(([k,v])=>k+' '+tr(v)).join('; '));
   const ks=R.short.filter(r=>r.shop===s.id).slice(0,3);if(ks.length)L.push('Kiểm kê mất cao: '+ks.map(r=>r.label+' '+tr(r.value)).join('; ')+' — kiểm lại');
   const pn=O.pairs.filter(p=>p.shop===s.id);if(pn.length)L.push('Nghi kiểm nhầm '+pn.length+' cặp mã mất / dư bù nhau');
@@ -1191,9 +1190,9 @@ function renderOps(R){
  // Hủy
  const hrs=[...O.hours.keys()].sort((x,y)=>x-y),mx=Math.max(1,...O.hours.values());
  const skuTop=O.skus.slice(0,12);
- h+='<section data-t="bt" class="card"><h2>Hủy hàng: giờ nào, ai hủy, mã nào</h2>'+(hrs.length?'<p class="note" style="margin-top:0">Tiền hủy theo giờ. Cột đỏ là hủy từ 21h: hủy dồn cuối ngày, nghi giữ hàng đến hết ngày rồi mới hủy hoặc hủy để che mất mát.</p><div class="hrs">'+hrs.map(x=>'<div class="hr'+(x>=21?' late':'')+'" title="'+x+'h: '+tr(O.hours.get(x))+'"><i style="height:'+Math.max(2,O.hours.get(x)/mx*100).toFixed(0)+'%"></i><small>'+x+'</small></div>').join('')+'</div>':'<p class="muted">File hủy hàng chưa có giờ hủy.</p>')+
-  '<h3 class="h3">Người hủy nhiều tiền nhất</h3>'+tbl(['Người hủy','Siêu thị','Số dòng','Tiền hủy','% hủy từ 21h'],O.people.slice(0,10).map(p=>[esc(p.who),esc(shortName(R.shops.find(s=>s.id===p.shop)?.name||p.shop)),VN.format(p.n),tr(p.value),'<span class="'+(p.value&&p.late/p.value>=OPS_T.late?'neg':'')+'">'+pc(p.value?p.late/p.value:null)+'</span>']))+
-  '<h3 class="h3">Mã mất nhiều nhất (hủy + clear + cân tồn + kiểm kê thiếu)</h3>'+tbl(['Sản phẩm','Shop','Hủy','Clear','Cân tồn','KK thiếu','Tổng mất','% hủy từ 21h'],skuTop.map(x=>['<b>'+esc(x.label)+'</b>',VN.format(x.shops.size)+' shop',tr(x.tool),tr(x.clear),tr(x.can),tr(x.kk),'<b class="neg">'+tr(x.total)+'</b>',x.tool?pc(x.late/x.tool):'—']))+'</section>';
+ h+='<section data-t="bt" class="card"><h2>Hủy hàng: ai hủy, mã nào</h2>'+
+  '<h3 class="h3">Người hủy nhiều tiền nhất</h3>'+tbl(['Người hủy','Siêu thị','Số dòng','Tiền hủy'],O.people.slice(0,10).map(p=>[esc(p.who),esc(shortName(R.shops.find(s=>s.id===p.shop)?.name||p.shop)),VN.format(p.n),tr(p.value)]))+
+  '<h3 class="h3">Mã mất nhiều nhất (hủy + clear + cân tồn + kiểm kê thiếu)</h3>'+tbl(['Sản phẩm','Shop','Hủy','Clear','Cân tồn','KK thiếu','Tổng mất'],skuTop.map(x=>['<b>'+esc(x.label)+'</b>',VN.format(x.shops.size)+' shop',tr(x.tool),tr(x.clear),tr(x.can),tr(x.kk),'<b class="neg">'+tr(x.total)+'</b>']))+'</section>';
  // Tồn
  const sh=id=>esc(shortName(R.shops.find(s=>s.id===id)?.name||id));
  h+='<section data-t="bt" class="card"><h2>Tồn thế nào: cao, bất thường, hết, âm</h2><p class="note" style="margin-top:0">Chỉ hàng khô / FMCG. Tồn cao: đủ bán từ '+OPS_T.coverHigh+' ngày theo tốc độ bán kỳ này, hoặc còn tồn mà chưa bán; giá trị ước tính theo giá bán trung bình. Hàng Fresh quay vòng hằng ngày nên không xét ở đây.</p>'+
@@ -1207,7 +1206,6 @@ function renderOps(R){
  const news=['BÁO CÁO NHANH khu vực — chốt '+dmy(R.end),
   '• Hao hụt tươi sống '+tr(HH)+' ('+pc(HH/DT)+' DT, ngưỡng ≤ '+pc(OPS_T.haoHut[0])+'): hủy '+tr(T0)+', clear '+tr(C0)+', cân tồn '+tr(N0)+'.',
   '• Mất kiểm kê (không cấn chéo) '+tr(KKm)+' ('+pc(KKm/DT)+' DT).',
-  '• Hủy từ 21h trở đi: '+pc(lateR)+' tiền hủy.',
   worst?'• Nặng nhất: '+worst.s.name+' (hao hụt '+pc(worst.s.hhRate)+', mất KK '+pc(worst.s.kkRate)+').':'',
   '• Tồn: tồn cao + không bán ~'+tr(hiV)+'; '+O.odd.length+' mã tồn bất thường; '+O.out.length+' mã bán chạy hết hàng; '+O.neg.length+' mã tồn âm.'].filter(Boolean).join('\n');
  window.__CP.news=news;
