@@ -118,6 +118,7 @@ body:not(.xm) #xl,body:not(.xm) #snow,body:not(.xm) #sleigh{display:none}
 .cpb{border:1px solid #cfd9d3;background:#f6f8f7;border-radius:8px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
 .hrs{display:flex;align-items:flex-end;gap:4px;height:120px;margin:10px 0 4px}.hrs .hr{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}.hrs .hr i{display:block;width:100%;background:#00843d;border-radius:4px 4px 0 0;min-height:2px}.hrs .hr.late i{background:#d64545}.hrs .hr small{font-size:10.5px;color:var(--mut);margin-top:2px}
 .nws{background:#f6f8f7;border-radius:10px;padding:10px 12px;white-space:pre-wrap;font-size:13.5px;line-height:1.5}
+a.dl.neg,a.dl .neg{color:var(--r)}a.dl.warn,a.dl .warn{color:var(--o)}a.dl.pos,a.dl .pos{color:#0a7a3a}
 .flt{width:100%;font:inherit;padding:9px 12px;border:1px solid #bcd3c4;border-radius:10px;margin:4px 0 6px}a.dl .sc{cursor:pointer}#dlgBody h3{margin:16px 0 6px}#dlgBody td:first-child{min-width:240px}
 </style></head><body>
 <header><h1>BÁCH HÓA XANH · Điều hành khu vực</h1><div class="sub"><span id="areaSub">Hoàng Quỳnh – 18307 · 4 siêu thị</span> · <a href="bao-cao-bhx-v8.html" style="color:#fff">Mở bản chi tiết v8</a></div>
@@ -1157,10 +1158,10 @@ function renderOps(R){
  const cell=(c,t,s)=>'<span class="sc '+c+'"><b>'+t+'</b><small>'+s+'</small></span>';
  const neg=v=>v?'<span class="neg">−'+tr(Math.abs(v))+'</span>':'<span class="muted">0</span>';
  let h='<section data-t="bt" class="card hero"><h2>Mất ở đâu, tồn thế nào, shop nào lệch</h2><div class="kpis">'+
-  kpi('Hao hụt tươi sống','<a class="dl '+cc(hhC)+'" data-d="hh:">−'+tr(HH)+'</a>','<b>Bấm số để xem từng SKU</b> · '+pc(HH/DT)+' DT · hủy '+tr(T0)+' · clear '+tr(C0)+' · cân '+tr(N0)+' · ngưỡng ≤ '+pc(OPS_T.haoHut[0]))+
-  kpi('Kiểm kê nhập thiếu','<a class="dl '+cc(kkC)+'" data-d="kk:|">−'+tr(KKm)+'</a>','<b>Bấm số để xem từng SKU thiếu / thừa</b> · '+pc(KKm/DT)+' DT · nhập thừa '+trs(KKo)+' · ngưỡng ≤ '+pc(OPS_T.kk[0]))+
-  kpi('Tồn cao + không bán','<span class="'+(hiV>0?'warn':'')+'">'+tr(hiV)+'</span>',VN.format(O.hi.length)+' dòng · đủ bán ≥ '+OPS_T.coverHigh+' ngày hoặc chưa bán')+
-  kpi('Tồn bất thường','<span class="'+(O.odd.length?'warn':'')+'">'+VN.format(O.odd.length)+' mã</span>','~'+tr(oddV)+' · tồn ≥ '+OPS_T.odd+' lần shop khác')+
+  kpi('Hao hụt tươi sống','<a class="dl neg" data-d="hh:">−'+tr(HH)+'</a>',pc(HH/DT)+' DT · hủy '+tr(T0)+' · clear '+tr(C0)+' · cân '+tr(N0)+' · ngưỡng ≤ '+pc(OPS_T.haoHut[0]))+
+  kpi('Kiểm kê nhập thiếu','<a class="dl neg" data-d="kk:|">−'+tr(KKm)+'</a>',pc(KKm/DT)+' DT · nhập thừa '+trs(KKo)+' · ngưỡng ≤ '+pc(OPS_T.kk[0]))+
+  kpi('Tồn cao + không bán','<a class="dl warn" data-d="hi:">'+tr(hiV)+'</a>',VN.format(O.hi.length)+' dòng · đủ bán ≥ '+OPS_T.coverHigh+' ngày hoặc chưa bán')+
+  kpi('Tồn bất thường','<a class="dl warn" data-d="odd:">'+VN.format(O.odd.length)+' mã</a>','~'+tr(oddV)+' · tồn ≥ '+OPS_T.odd+' lần shop khác')+
   kpi('Hết hàng bán chạy','<span class="'+(O.out.length?'neg':'')+'">'+VN.format(O.out.length)+' mã</span>','tồn âm '+VN.format(O.neg.length)+' mã · cần bổ sung / kiểm sổ')+
   '</div><p class="note" style="margin-top:0">Ngưỡng do dashboard đặt để rà soát, không phải quy định BHX. Hao hụt tươi sống = hủy qua tool + clear tồn + cân tồn, chia cho doanh thu cả shop. Mất kiểm kê chỉ tính hàng bị thiếu, không lấy hàng dư bù.</p></section>';
  // Cần xử lý theo shop
@@ -1186,7 +1187,7 @@ function renderOps(R){
  const rows=a.slice().sort((x,y)=>y.total-x.total);
  const tot={dt:DT,tool:T0,clear:C0,can:N0,hh:HH,hhRate:HH/DT,kk:KKm,kkRate:KKm/DT,kkOver:KKo,total:HH+KKm};
  const mrow=(s,b)=>[(b?'<b>':'<a class="dl scn" data-d="shop:'+s.id+'">')+esc(s.name)+(b?'</b>':'</a>'),tr(s.dt),neg(s.tool),neg(s.clear),s.can<0?'<span class="pos">+'+tr(-s.can)+'</span>':neg(s.can),'<a class="dl" data-d="hh:'+(b?'':s.id)+'">'+cell(down(s.hhRate,OPS_T.haoHut),'−'+tr(s.hh),pc(s.hhRate)+' DT'+(b?'':' · KV '+pc(HH/DT)))+'</a>','<a class="dl" data-d="kk:'+(b?'':s.id)+'|">'+cell(down(s.kkRate,OPS_T.kk),'−'+tr(s.kk),pc(s.kkRate)+' DT'+(b?'':' · KV '+pc(KKm/DT)))+'</a>','<b class="neg">−'+tr(s.total)+'</b>','<a class="dl" data-d="kk:'+(b?'':s.id)+'|thua"><span class="pos">'+trs(s.kkOver)+'</span></a>'];
- h+='<section data-t="bt" class="card"><h2>Mất ở đâu theo siêu thị</h2><p class="note" style="margin-top:0">Bấm vào ô hao hụt hoặc kiểm kê để xem từng SKU. Số đỏ là tiền mất, số xanh là hàng dư. Ô tô màu theo ngưỡng: xanh tốt, vàng theo dõi, đỏ cần xử lý. Dòng nhỏ so với bình quân khu vực (KV).</p>'+
+ h+='<section data-t="bt" class="card"><h2>Mất ở đâu theo siêu thị</h2><p class="note" style="margin-top:0">Số đỏ là tiền mất, số xanh là hàng dư. Ô tô màu theo ngưỡng: xanh tốt, vàng theo dõi, đỏ cần xử lý. Dòng nhỏ so với bình quân khu vực (KV).</p>'+
   tbl(['Siêu thị','DT lũy kế','Hủy qua tool','Clear tồn','Cân tồn','Hao hụt tươi sống','Kiểm kê thiếu','Tổng mất','Kiểm kê thừa'],rows.map(s=>mrow(s,false)).concat([mrow({...tot,name:'Cả khu vực'},true)]))+'</section>';
  // Hủy
  const hrs=[...O.hours.keys()].sort((x,y)=>x-y),mx=Math.max(1,...O.hours.values());
@@ -1197,7 +1198,7 @@ function renderOps(R){
  // Tồn
  const sh=id=>esc(shortName(R.shops.find(s=>s.id===id)?.name||id));
  h+='<section data-t="bt" class="card"><h2>Tồn thế nào: cao, bất thường, hết, âm</h2><p class="note" style="margin-top:0">Chỉ hàng khô / FMCG. Tồn cao: đủ bán từ '+OPS_T.coverHigh+' ngày theo tốc độ bán kỳ này, hoặc còn tồn mà chưa bán; giá trị ước tính theo giá bán trung bình. Hàng Fresh quay vòng hằng ngày nên không xét ở đây.</p>'+
-  tbl(['Siêu thị','Tồn cao + không bán','Mã tồn bất thường','Hết hàng bán chạy','Tồn âm (mã)'],a.map(s=>[esc(s.name),(s.hiVal?'<b class="warn">'+tr(s.hiVal)+'</b>':'—')+'<small class="sub">'+VN.format(s.hiN)+' dòng</small>',s.oddN?'<b class="warn">'+s.oddN+'</b>':'—',s.outN?'<b class="neg">'+s.outN+'</b>':'—',s.negN?'<b class="neg">'+s.negN+'</b>':'—']))+
+  tbl(['Siêu thị','Tồn cao + không bán','Mã tồn bất thường','Hết hàng bán chạy','Tồn âm (mã)'],a.map(s=>[esc(s.name),'<a class="dl" data-d="hi:'+s.id+'">'+(s.hiVal?'<b class="warn">'+tr(s.hiVal)+'</b>':'—')+'</a><small class="sub">'+VN.format(s.hiN)+' dòng</small>',s.oddN?'<a class="dl" data-d="odd:'+s.id+'"><b class="warn">'+s.oddN+'</b></a>':'—',s.outN?'<b class="neg">'+s.outN+'</b>':'—',s.negN?'<b class="neg">'+s.negN+'</b>':'—']))+
   '<details open><summary class="h3">Tồn bất thường: gấp '+OPS_T.odd+' lần bình quân các shop khác</summary>'+tbl(['Sản phẩm','Shop','Tồn','Gấp','Giá trị ~','Kiểm kê tháng này'],O.odd.slice(0,12).map(x=>['<b>'+esc(x.label)+'</b>',sh(x.shop),VN.format(x.stock)+' '+esc(x.unit||''),VN1.format(x.ratio)+' lần','<b class="warn">'+tr(x.val)+'</b>',x.checked?'Đã kiểm':'<span class="neg">Chưa kiểm</span>']))+'</details>'+
   '<details><summary class="h3">Hết hàng sản phẩm bán chạy: bổ sung hàng</summary>'+tbl(['Sản phẩm','Shop','DT kỳ này','Bán / ngày','Tồn'],O.out.slice(0,15).map(x=>['<b>'+esc(x.label)+'</b>',sh(x.shop),tr(x.value),VN1.format(x.perDay)+' '+esc(x.unit||''),'<span class="neg">'+VN.format(x.stock)+'</span>']))+'</details>'+
   '<details><summary class="h3">Tồn âm: kiểm sổ</summary>'+tbl(['Sản phẩm','Shop','Tồn','Giá trị ~'],O.neg.slice(0,15).map(x=>['<b>'+esc(x.label)+'</b>',sh(x.shop),'<span class="neg">'+VN.format(x.stock)+' '+esc(x.unit||'')+'</span>',tr(x.val)]))+'</details>'+
@@ -1483,10 +1484,10 @@ function detailHH(R,sid){
  let h='<div class="kpis">'+kpi('Tổng hao hụt','<span class="neg">−'+tr(H)+'</span>',pc(DT?H/DT:null)+' DT lũy kế '+tr(DT))+kpi('Hủy qua tool','−'+tr(T),pc(H?T/H:null)+' tổng hao hụt')+kpi('Clear tồn cuối ngày','−'+tr(C),pc(H?C/H:null)+' tổng hao hụt')+kpi('Cân tồn hàng tươi',v(K),pc(H?K/H:null)+' tổng hao hụt')+'</div>';
  if(!sid){
   const rs=shops.map(s=>{const g=x=>sum(x.filter(r=>r.shop===s.id).map(r=>r.value));const t=g(L.tool),c=g(L.clear),k=g(L.can),d=dtOf(s.id);return {s,t,c,k,tot:t+c+k,d};}).sort((a,b)=>b.tot-a.tot);
-  h+='<h3>Theo siêu thị <small class="muted">(bấm tên để xem riêng shop đó)</small></h3>'+tbl(['Siêu thị','DT lũy kế','Hủy qua tool','Clear tồn','Cân tồn','Tổng hao hụt','% DT'],rs.map(o=>['<a class="dl" data-d="hh:'+o.s.id+'">'+esc(o.s.name)+'</a>',tr(o.d),v(o.t),v(o.c),v(o.k),'<b class="neg">−'+tr(o.tot)+'</b>','<span class="'+({g:'pos',y:'warn',r:'neg'}[down(o.d?o.tot/o.d:null,OPS_T.haoHut)]||'')+'">'+pc(o.d?o.tot/o.d:null)+'</span>']));
+  h+='<h3>Theo siêu thị</h3>'+tbl(['Siêu thị','DT lũy kế','Hủy qua tool','Clear tồn','Cân tồn','Tổng hao hụt','% DT'],rs.map(o=>['<a class="dl" data-d="hh:'+o.s.id+'">'+esc(o.s.name)+'</a>',tr(o.d),v(o.t),v(o.c),v(o.k),'<b class="neg">−'+tr(o.tot)+'</b>','<span class="'+({g:'pos',y:'warn',r:'neg'}[down(o.d?o.tot/o.d:null,OPS_T.haoHut)]||'')+'">'+pc(o.d?o.tot/o.d:null)+'</span>']));
  }
  const gm=new Map();for(const [k,rows] of [['t',tool],['c',clear],['k',can]])for(const r of rows){const o=gm.get(r.lg)||{lg:r.lg,t:0,c:0,k:0};o[k]+=r.value;gm.set(r.lg,o);}
- h+='<h3>Theo nhóm hàng <small class="muted">(bấm để xem từng nguồn)</small></h3>'+tbl(['Nhóm hàng','Hủy qua tool','Clear tồn','Cân tồn','Tổng'],[...gm.values()].map(o=>({...o,tot:o.t+o.c+o.k})).sort((a,b)=>b.tot-a.tot).map(o=>['<a class="dl" data-d="loss:'+(sid||'')+'|'+esc(o.lg)+'">'+esc(o.lg)+'</a>',v(o.t),v(o.c),v(o.k),'<b>'+v(o.tot)+'</b>']));
+ h+='<h3>Theo nhóm hàng</h3>'+tbl(['Nhóm hàng','Hủy qua tool','Clear tồn','Cân tồn','Tổng'],[...gm.values()].map(o=>({...o,tot:o.t+o.c+o.k})).sort((a,b)=>b.tot-a.tot).map(o=>['<a class="dl" data-d="loss:'+(sid||'')+'|'+esc(o.lg)+'">'+esc(o.lg)+'</a>',v(o.t),v(o.c),v(o.k),'<b>'+v(o.tot)+'</b>']));
  const sk=new Map(),add=(r,k)=>{const key=r.shop+'|'+norm(r.label);const o=sk.get(key)||{shop:r.shop,label:r.label,code:r.model||r.barcode||'',lg:r.lg,unit:r.unit||'',t:0,c:0,k:0,qt:0,qc:0,qk:0,days:new Set()};o[k]+=r.value;o['q'+k]+=(+r.count||0);if(r.date)o.days.add(r.date);sk.set(key,o);};
  for(const r of tool)add(r,'t');for(const r of clear)add(r,'c');for(const r of can)add(r,'k');
  const skus=[...sk.values()].map(o=>({...o,tot:o.t+o.c+o.k})).sort((a,b)=>b.tot-a.tot);
@@ -1494,7 +1495,7 @@ function detailHH(R,sid){
  h+='<h3>Từng SKU ('+VN.format(skus.length)+' mã)</h3>'+fltBox()+tbl(['Sản phẩm','Siêu thị','Hủy qua tool','Clear tồn','Cân tồn','Tổng hao hụt','Số ngày có hao hụt'],skus.slice(0,400).map(o=>['<b>'+esc(o.label)+'</b><small class="sub">'+esc(o.code)+' · '+esc(o.lg)+'</small>',esc(shopName(R,o.shop)),v(o.t)+(o.qt?'<small class="sub">'+q(o.qt,o.unit)+'</small>':''),v(o.c)+(o.qc?'<small class="sub">'+q(o.qc,o.unit)+'</small>':''),v(o.k)+(o.qk?'<small class="sub">'+q(o.qk,o.unit)+'</small>':''),'<b>'+v(o.tot)+'</b>',o.days.size]))+(skus.length>400?'<p class="note">Hiện 400 mã lớn nhất. Gõ vào ô lọc để tìm mã khác.</p>':'');
  const dm=new Map();for(const [k,rows] of [['t',tool],['c',clear],['k',can]])for(const r of rows){if(!r.date)continue;const o=dm.get(r.date)||{d:r.date,t:0,c:0,k:0};o[k]+=r.value;dm.set(r.date,o);}
  h+='<h3>Theo ngày</h3>'+tbl(['Ngày','Hủy qua tool','Clear tồn','Cân tồn','Tổng'],[...dm.values()].sort((a,b)=>b.d.localeCompare(a.d)).map(o=>[dmy(o.d),v(o.t),v(o.c),v(o.k),'<b>'+v(o.t+o.c+o.k)+'</b>']));
- h+='<p class="note">Hao hụt tươi sống = hủy qua tool + clear tồn cuối ngày + cân tồn hàng tươi (từ file Kiểm Kê Chi Tiết). Số đỏ là mất, số xanh là cân tồn ra dư (ghi tăng). Bấm tiêu đề cột để sắp xếp.</p>';
+ h+='<p class="note">Hao hụt tươi sống = hủy qua tool + clear tồn cuối ngày + cân tồn hàng tươi (từ file Kiểm Kê Chi Tiết). Số đỏ là mất, số xanh là cân tồn ra dư (ghi tăng).</p>';
  openDetail('Hao hụt tươi sống · '+(sid?shopName(R,sid):'cả khu vực'),h);
 }
 function kkShops(R){const K=R.kk;return K.byShop.map(s=>{const rs=K.rows.filter(r=>r.shop===s.id),th=rs.filter(r=>r.value>0),du=rs.filter(r=>r.value<0);return {id:s.id,name:s.name,lk:s.lk,thieu:sum(th.map(r=>r.value)),nThieu:th.length,thua:-sum(du.map(r=>r.value)),nThua:du.length,de:s.de,it:s.it,n:rs.length};});}
@@ -1505,19 +1506,49 @@ function detailKK(R,sid,mode){
  const rs=K.rows.filter(r=>!sid||r.shop===sid),th=rs.filter(r=>r.value>0).sort((a,b)=>b.value-a.value),du=rs.filter(r=>r.value<0).sort((a,b)=>a.value-b.value);
  const T=sum(th.map(r=>r.value)),D=-sum(du.map(r=>r.value));
  let h='<div class="kpis">'+kpi('Nhập thiếu (mất)','<span class="neg">−'+tr(T)+'</span>',VN.format(th.length)+' dòng SKU')+kpi('Nhập thừa (dư)','<span class="pos">+'+tr(D)+'</span>',VN.format(du.length)+' dòng SKU')+kpi('Chênh lệch ròng','<span class="'+(T-D>0?'neg':'pos')+'">'+(T-D>0?'−':'+')+tr(Math.abs(T-D))+'</span>','Thiếu trừ thừa, chỉ để tham khảo')+'</div>';
- if(!sid)h+='<h3>Theo siêu thị <small class="muted">(bấm tên để xem riêng shop)</small></h3>'+kkShopTbl(R);
+ if(!sid)h+='<h3>Theo siêu thị</h3>'+kkShopTbl(R);
  if(mode!=='thua')h+='<h3 class="neg">SKU nhập thiếu ('+th.length+')</h3>'+fltBox()+kkRowsTbl(R,th,1);
  if(mode!=='thieu')h+='<h3 class="pos">SKU nhập thừa ('+du.length+')</h3>'+fltBox()+kkRowsTbl(R,du,-1);
- h+='<p class="note">Lấy từ file Kiểm Kê Chi Tiết tháng này, không tính cân tồn hàng tươi (phần đó nằm trong hao hụt tươi sống). Thiếu và thừa để riêng, không bù trừ cho nhau. Bấm tiêu đề cột để sắp xếp.</p>';
+ h+='<p class="note">Lấy từ file Kiểm Kê Chi Tiết tháng này, không tính cân tồn hàng tươi (phần đó nằm trong hao hụt tươi sống). Thiếu và thừa để riêng, không bù trừ cho nhau.</p>';
  openDetail('Kiểm kê · '+(sid?shopName(R,sid):'cả khu vực')+(mode==='thieu'?' · nhập thiếu':mode==='thua'?' · nhập thừa':''),h);
 }
 function kkShopTbl(R){const a=kkShops(R).sort((x,y)=>y.thieu-x.thieu),tot={thieu:sum(a.map(x=>x.thieu)),nThieu:sum(a.map(x=>x.nThieu)),thua:sum(a.map(x=>x.thua)),nThua:sum(a.map(x=>x.nThua)),lk:sum(a.map(x=>x.lk))};
  const row=(x,b)=>[b?'<b>Cả khu vực</b>':'<a class="dl" data-d="kk:'+x.id+'|">'+esc(x.name)+'</a>','<a class="dl" data-d="kk:'+(b?'':x.id)+'|thieu"><b class="neg">−'+tr(x.thieu)+'</b></a><small class="sub">'+x.nThieu+' SKU</small>','<a class="dl" data-d="kk:'+(b?'':x.id)+'|thua"><b class="pos">+'+tr(x.thua)+'</b></a><small class="sub">'+x.nThua+' SKU</small>','<span class="'+(x.thieu-x.thua>0?'neg':'pos')+'">'+(x.thieu-x.thua>0?'−':'+')+tr(Math.abs(x.thieu-x.thua))+'</span>','<span class="'+({g:'pos',y:'warn',r:'neg'}[down(x.lk?x.thieu/x.lk:null,SC.kk)]||'')+'">'+pc(x.lk?x.thieu/x.lk:null)+'</span>'];
  return tbl(['Siêu thị','Nhập thiếu (mất)','Nhập thừa (dư)','Chênh lệch ròng','Thiếu / DT lũy kế'],a.map(x=>row(x,false)).concat([row(tot,true)]));}
 function renderKKShops(R){const K=R.kk;if(!K||!K.rows.length)return '';
- return '<section data-t="kk" class="card hero"><h2>Kiểm kê từng siêu thị: thiếu bao nhiêu, thừa bao nhiêu</h2><p class="note" style="margin-top:0">Bấm số tiền thiếu hoặc thừa để ra danh sách từng SKU. Bấm tên shop để xem cả hai danh sách của shop đó.</p>'+kkShopTbl(R)+
+ return '<section data-t="kk" class="card hero"><h2>Kiểm kê từng siêu thị: thiếu bao nhiêu, thừa bao nhiêu</h2>'+kkShopTbl(R)+
   '<p><button type="button" class="btn2" data-d="kk:|thieu">Xem tất cả SKU nhập thiếu</button> <button type="button" class="btn2" data-d="kk:|thua">Xem tất cả SKU nhập thừa</button></p></section>';}
 document.addEventListener('input',e=>{const x=e.target;if(!x.classList||!x.classList.contains('flt'))return;let n=x.nextElementSibling;while(n&&!n.classList.contains('tw'))n=n.nextElementSibling;if(!n)return;const q=norm(x.value);n.querySelectorAll('tbody tr').forEach(tr=>{tr.style.display=!q||norm(tr.textContent).includes(q)?'':'none';});});
+/* ---------- Chi tiết tồn: không bán, tồn cao, tồn bất thường ---------- */
+function stockRows(R,sid){
+ const ids=new Set(R.view.map(s=>s.id)),mk=new Map(R.models.map(m=>[m.shop+'|'+m.model,m])),pr=new Map();
+ for(const m of R.models)if(m.price>0)(pr.get(m.model)||pr.set(m.model,[]).get(m.model)).push(m.price);
+ const avgP=md=>{const a=pr.get(md);return a&&a.length?sum(a)/a.length:null;};
+ return (vs&&vs.stock||[]).filter(r=>ids.has(r.shop)&&(!sid||r.shop===sid)&&!freshFamily(r.ind||r.group||'')).map(r=>{const m=mk.get(r.shop+'|'+r.model),perDay=m?m.perDay:0,price=(m&&m.price)||avgP(r.model);
+  return {shop:r.shop,model:r.model,label:r.label,unit:r.unit||'',ind:r.ind||r.group||'',sub:r.subgroup||'',stock:r.stock,inbound:r.inbound||0,sold:m?m.sold:0,perDay,price,val:price&&r.stock>0?r.stock*price:null,cover:perDay>0&&r.stock>0?r.stock/perDay:null};});
+}
+function detailHi(R,sid){
+ const n=R.n,rows=stockRows(R,sid),dead=rows.filter(o=>o.stock>0&&!(o.sold>0)).sort((a,b)=>(b.val||0)-(a.val||0)||b.stock-a.stock),hi=rows.filter(o=>o.stock>0&&o.sold>0&&o.cover>=OPS_T.coverHigh).sort((a,b)=>(b.val||0)-(a.val||0));
+ const days=n>=15?'từ 15 ngày trở lên ('+n+' ngày, 01–'+R.end.slice(8,10)+'/'+R.ym.slice(5)+')':n+' ngày (01–'+R.end.slice(8,10)+'/'+R.ym.slice(5)+')';
+ const dv=sum(dead.map(o=>o.val||0)),hv=sum(hi.map(o=>o.val||0));
+ let h='<div class="kpis">'+kpi('SKU không bán','<span class="neg">'+VN.format(dead.length)+' mã</span>','Không bán '+days+' · ~'+tr(dv))+kpi('SKU tồn cao','<span class="warn">'+VN.format(hi.length)+' mã</span>','Đủ bán từ '+OPS_T.coverHigh+' ngày · ~'+tr(hv))+'</div>';
+ if(!sid){const by=R.view.map(s=>{const d=dead.filter(o=>o.shop===s.id),x=hi.filter(o=>o.shop===s.id);return [ '<a class="dl" data-d="hi:'+s.id+'">'+esc(s.name)+'</a>','<b class="neg">'+d.length+' mã</b><small class="sub">~'+tr(sum(d.map(o=>o.val||0)))+'</small>','<b class="warn">'+x.length+' mã</b><small class="sub">~'+tr(sum(x.map(o=>o.val||0)))+'</small>'];});
+  h+='<h3>Theo siêu thị</h3>'+tbl(['Siêu thị','Không bán','Tồn cao'],by);}
+ const val=o=>o.val!=null?tr(o.val):'—';
+ h+='<h3 class="neg">SKU không bán '+days+' ('+dead.length+')</h3>'+fltBox()+tbl(['Sản phẩm','Siêu thị','Tồn','Hàng đang về','Giá trị ~','Shop khác bán / ngày'],dead.slice(0,500).map(o=>{const oth=R.models.filter(m=>m.model===o.model&&m.shop!==o.shop&&m.perDay>0);return ['<b>'+esc(o.label)+'</b><small class="sub">'+esc(o.model)+' · '+esc(o.sub||o.ind)+'</small>',esc(shopName(R,o.shop)),VN2.format(o.stock)+' '+esc(o.unit),o.inbound?VN2.format(o.inbound):'—','<b class="neg">'+val(o)+'</b>',oth.length?oth.map(m=>esc(shopName(R,m.shop))+' '+VN1.format(m.perDay)).join(' · '):'<span class="muted">Không shop nào bán</span>'];}))+(dead.length>500?'<p class="note">Hiện 500 mã giá trị lớn nhất.</p>':'');
+ h+='<h3 class="warn">SKU tồn cao, bán chậm ('+hi.length+')</h3>'+fltBox()+tbl(['Sản phẩm','Siêu thị','Tồn','Bán / ngày','Đủ bán','Giá trị ~'],hi.slice(0,300).map(o=>['<b>'+esc(o.label)+'</b><small class="sub">'+esc(o.model)+' · '+esc(o.sub||o.ind)+'</small>',esc(shopName(R,o.shop)),VN2.format(o.stock)+' '+esc(o.unit),VN1.format(o.perDay),VN.format(o.cover)+' ngày','<b class="warn">'+val(o)+'</b>']));
+ h+='<p class="note">Chỉ hàng khô / FMCG (Fresh quay vòng hằng ngày nên không xét). "Không bán" = còn tồn nhưng không có doanh số trong kỳ của file Doanh Thu Theo Model'+(n<15?'; kỳ hiện mới có '+n+' ngày, nạp file đủ từ 15 ngày để lọc đúng 15 ngày':'')+'. Giá trị ước tính theo giá bán trung bình các shop; "—" là mã chưa shop nào bán nên chưa có giá. Cột cuối: nếu shop khác đang bán được thì nên chuyển hàng sang.</p>';
+ openDetail('Tồn không bán & tồn cao · '+(sid?shopName(R,sid):'cả khu vực'),h);
+}
+function detailOdd(R,sid){
+ const O=R.ops;if(!O){return;}
+ const odd=O.odd.filter(x=>!sid||x.shop===sid),all=stockRows(R,'');
+ let h='<div class="kpis">'+kpi('Mã tồn bất thường','<span class="warn">'+VN.format(odd.length)+' mã</span>','Tồn ≥ '+OPS_T.odd+' lần bình quân các shop khác')+kpi('Giá trị ~','<span class="warn">'+tr(sum(odd.map(x=>x.val||0)))+'</span>','Theo giá bán trung bình')+'</div>';
+ if(!sid)h+='<h3>Theo siêu thị</h3>'+tbl(['Siêu thị','Số mã','Giá trị ~'],R.view.map(s=>{const a=odd.filter(x=>x.shop===s.id);return ['<a class="dl" data-d="odd:'+s.id+'">'+esc(s.name)+'</a>','<b class="warn">'+a.length+'</b>',tr(sum(a.map(x=>x.val||0)))];}));
+ h+='<h3>Từng SKU ('+odd.length+')</h3>'+fltBox()+tbl(['Sản phẩm','Shop tồn lệch','Tồn shop này','Bán / ngày','Đủ bán','Gấp shop khác','Giá trị ~','Tồn & bán / ngày ở shop khác','Kiểm kê tháng này'],odd.map(x=>{const oth=all.filter(o=>o.model===x.model&&o.shop!==x.shop);return ['<b>'+esc(x.label)+'</b><small class="sub">'+esc(x.model)+'</small>',esc(shopName(R,x.shop)),'<b class="warn">'+VN2.format(x.stock)+' '+esc(x.unit||'')+'</b>',x.perDay?VN1.format(x.perDay):'0',x.cover!=null?VN.format(x.cover)+' ngày':'chưa bán',VN1.format(x.ratio)+' lần','<b class="warn">'+tr(x.val)+'</b>',oth.length?oth.map(o=>esc(shopName(R,o.shop))+': '+VN2.format(o.stock)+' / '+VN1.format(o.perDay||0)).join('<br>'):'—',x.checked?'Đã kiểm':'<span class="neg">Chưa kiểm</span>'];}));
+ h+='<p class="note">Tồn bất thường: một shop tồn từ '+OPS_T.odd+' lần bình quân các shop khác trở lên, giá trị từ '+tr(OPS_T.oddVal)+'. Nên kiểm đếm lại (nhất là mã chưa kiểm kê tháng này) và chuyển bớt sang shop đang bán được.</p>';
+ openDetail('Tồn bất thường · '+(sid?shopName(R,sid):'cả khu vực'),h);
+}
 function onDrill(e){
  const th=e.target.closest('th');if(th){sortTable(th);return;}
  const a=e.target.closest('[data-d]');if(!a)return;e.preventDefault();
@@ -1527,6 +1558,8 @@ function onDrill(e){
  else if(k==='ind')detailInd(R,v);
  else if(k==='fresh'){const [s,g]=v.split('|');detailFresh(R,s,g);}
  else if(k==='hh')detailHH(R,v);
+ else if(k==='hi')detailHi(R,v);
+ else if(k==='odd')detailOdd(R,v);
  else if(k==='kk'){const [s,m]=v.split('|');detailKK(R,s,m);}
  else if(k==='loss'){const [s,g]=v.split('|');detailLoss(R,s,g);}
  else if(k==='fe'){const i=v.indexOf('|');detailFe(R,v.slice(0,i),v.slice(i+1));}
