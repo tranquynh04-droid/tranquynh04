@@ -455,6 +455,12 @@ const dm=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'';
 const daysIn=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
 const shortName=n=>String(n||'').replace(/^BHX_[A-Z_]+\s*-\s*/,'');
 const AREA='Hoàng Quỳnh – 18307';
+// 4 siêu thị của KV 18307 (dùng khi file không có cột AM/QLTP)
+const HQ_SHOPS=new Set(['30999','34685','34895','35940']);
+const isHQ=id=>HQ_SHOPS.has(String(id))||/18307/.test((src&&src.amOf||{})[id]||'');
+function hqView(S){const keep=isHQ;const o={...S};
+ for(const [k,v] of Object.entries(S))if(Array.isArray(v)&&k!=='audits'&&k!=='errors'&&k!=='dates'&&k!=='promo')o[k]=v.filter(r=>!r||!r.shop||keep(r.shop));
+ o.shops=new Map([...S.shops].filter(([id])=>keep(id)));return o;}
 const TARGET_UPLIFT=1.2;
 // Trọng số ngày: T7/CN bán cao hơn ngày thường. Hệ số lấy từ chính tháng trước (BQ ngày T7+CN ÷ BQ ngày T2–T6), thiếu số thì dùng 1,3.
 const WE_DEFAULT=1.3, THU=['CN','T2','T3','T4','T5','T6','T7'];
@@ -1214,18 +1220,13 @@ function renderOps(R){
 function render(){
  if(!src){$('tabs').hidden=true;$('app').innerHTML=(cloudInfo&&!cloudInfo.error?cloudOpenBox('Có dữ liệu online chốt <b>'+dmy(cloudInfo.end)+'</b>. Nhập mật khẩu để xem trên máy này.'):'')+'<section class="card empty"><h2>Chưa có dữ liệu</h2><p>Bấm <b>Nạp file Excel</b> và chọn cả bộ file trong một lượt: Doanh thu theo siêu thị (tháng này và tháng trước), Doanh thu ngành hàng, Doanh thu theo Model, BC tồn theo model, Lãi gộp Fresh, Kiểm kê chi tiết. File được đọc ngay trên máy, không gửi đi đâu.</p></section>';wireCloud();return;}
  if(!src.amOf)src.amOf=amMap(src);
- const ams=[...new Set(Object.values(src.amOf))].sort();if(am&&!ams.includes(am))am='';
- if(ams.length>1&&!amPicked){$('tabs').hidden=true;$('amSel').hidden=true;
-  $('app').innerHTML='<section class="card hero" data-t="always"><h2>Chọn quản lý tiên phong</h2><p>Dữ liệu chốt <b>'+dmy(src.dates?.at(-1))+'</b> có '+ams.length+' khu vực. Chọn QLTP để xem kết quả khu vực đó.</p><div class="kpis">'+
-   ams.map(a=>{const ids=Object.keys(src.amOf).filter(k=>src.amOf[k]===a);return '<button type="button" class="kpi" data-am="'+esc(a)+'" style="border:2px solid var(--g);cursor:pointer;text-align:left;font:inherit"><span>Quản lý tiên phong</span><b>'+esc(a)+'</b><small>'+ids.length+' siêu thị: '+ids.map(k=>esc(shortName(src.shops.get(k)?.name||k))).join(', ')+'</small></button>';}).join('')+
-   '</div><p><button type="button" class="btn2" data-am="">Xem tất cả '+Object.keys(src.amOf).length+' siêu thị</button></p></section>';
-  $('app').querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{am=b.dataset.am;amPicked=true;shop='';render();});
-  $('areaSub').textContent=ams.length+' quản lý tiên phong';$('shopSel').innerHTML='<option>Chọn QLTP trước</option>';return;}
- vs=amView(src,am);if(shop&&!vs.shops.has(shop))shop='';
+ // Chỉ hiện KV Hoàng Quỳnh 18307: tự lọc, không hỏi chọn khu vực / QLTP.
+ const ams=[AREA];am=AREA;amPicked=true;
+ vs=hqView(src);if(shop&&!vs.shops.has(shop))shop='';
  const R=compute(vs,shop);R.am=am;R.ams=ams;window.__R=R;
- $('amSel').hidden=ams.length<2;$('amSel').innerHTML='<option value="">Tất cả QLTP ('+ams.length+')</option>'+ams.map(a=>'<option value="'+esc(a)+'"'+(a===am?' selected':'')+'>'+esc(a)+' ('+Object.values(src.amOf).filter(x=>x===a).length+' shop)</option>').join('');
- $('areaSub').textContent=(am||(ams.length===1?ams[0]:ams.length?ams.length+' quản lý tiên phong':'Khu vực'))+' · '+R.shops.length+' siêu thị';
- $('shopSel').innerHTML='<option value="">'+(am?'Cả khu vực':'Tất cả')+' ('+R.shops.length+' shop)</option>'+R.shops.map(s=>'<option value="'+s.id+'"'+(s.id===shop?' selected':'')+'>'+s.id+' · '+esc(s.name)+'</option>').join('');
+ $('amSel').hidden=true;
+ $('areaSub').textContent=AREA+' · '+R.shops.length+' siêu thị';
+ $('shopSel').innerHTML='<option value="">Cả khu vực ('+R.shops.length+' shop)</option>'+R.shops.map(s=>'<option value="'+s.id+'"'+(s.id===shop?' selected':'')+'>'+s.id+' · '+esc(s.name)+'</option>').join('');
  $('when').textContent='Chốt '+dmy(R.end);
  const t=R.tot;let h='';
  // 1. Kết luận
