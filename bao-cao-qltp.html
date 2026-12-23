@@ -293,7 +293,6 @@
           <h3 class="text-sm font-bold">Kiểm tra nhanh siêu thị cần chú ý</h3>
           <div class="flex flex-wrap gap-1.5">
             <button data-filter="all" class="alert-filter px-2.5 py-1 rounded-md text-xs font-semibold bhx-green text-white cursor-pointer">Tất cả</button>
-            <button data-filter="neg" class="alert-filter px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">Tồn âm</button>
             <button data-filter="zero" class="alert-filter px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">Có tồn chưa bán</button>
           </div>
         </div>
@@ -830,17 +829,17 @@
         const today = qltps.reduce((a, q) => a + q.g[gi].today, 0);
         const prev = qltps.reduce((a, q) => a + q.g[gi].prev, 0);
         const stock = qltps.reduce((a, q) => a + q.g[gi].stock, 0);
-        return { today, prev, diff: hasPrevFile ? (today - prev) : null, stock };
+        const zeroSale = stores.filter(s => s.g[gi].today === 0 && s.g[gi].stock > 0).length;
+        return { today, prev, diff: hasPrevFile ? (today - prev) : null, stock, avgPerShop: storeCount ? today / storeCount : 0, zeroSale };
       });
-      let negStockCount = 0, zeroSaleWithStock = 0;
+      let zeroSaleWithStock = 0;
       stores.forEach(s => {
-        if (s.g.some(x => x.stock < 0)) negStockCount++;
         if (s.g.some(x => x.today === 0 && x.stock > 0)) zeroSaleWithStock++;
       });
       return {
         isDemo, hasPrevFile, slot, slotTotals, groupsMeta: cfg.groups.map((g, i) => ({ ...g, pal: GROUP_PALETTE[i % GROUP_PALETTE.length] })),
         qltps, allStores: stores,
-        totals: { storeCount, totalToday, avgPerShop: storeCount ? totalToday / storeCount : 0, g: gTotals, negStockCount, zeroSaleWithStock }
+        totals: { storeCount, totalToday, avgPerShop: storeCount ? totalToday / storeCount : 0, g: gTotals, zeroSaleWithStock }
       };
     }
 
@@ -934,11 +933,16 @@
       const scaleLast = actualTableW - tableW;
       if (scaleLast > 0) cols[1].w += scaleLast;
 
-      const heroH = 138, kpiH = 108;
+      const heroH = 138;
+      const summaryBarH = 62;
+      const colsPerRow = meta.length === 1 ? 1 : (meta.length === 2 || meta.length === 4 ? 2 : 3);
+      const cardRows = Math.ceil(meta.length / colsPerRow);
+      const cardH = 136, cardGap = 14;
+      const kpiBlockH = summaryBarH + 14 + cardRows * cardH + (cardRows - 1) * cardGap;
       const hasSlots = (data.slotTotals || []).filter(x => x.total !== null).length >= 2;
       const slotStripH = hasSlots ? 64 : 0;
       const h1 = 54, h2 = 46, rowH = 58, footH = 60, noteH = 72;
-      const H = pad + heroH + 16 + kpiH + (hasSlots ? slotStripH + 14 : 0) + 16 + h1 + h2 + data.qltps.length * rowH + footH + noteH;
+      const H = pad + heroH + 16 + kpiBlockH + (hasSlots ? slotStripH + 14 : 0) + 16 + h1 + h2 + data.qltps.length * rowH + footH + noteH;
 
       const { canvas, ctx } = createHiDpiCanvas(W, H);
       ctx.fillStyle = '#f3f6f4'; ctx.fillRect(0, 0, W, H);
@@ -966,26 +970,87 @@
         lx -= pw + 8;
       }
 
-      // 4 KPI Cards
-      const t = data.totals, ky = pad + heroH + 16, kpiGap = 16, kpiW = (actualTableW - kpiGap * 3) / 4;
-      const g0 = t.g[0];
-      const kpis = [
-        { lbl: 'TỔNG BÁN TOÀN MIỀN', val: fmtNum(t.totalToday), sub: `${t.storeCount} ST · ${data.qltps.length} QLTP`, accent: '#177a3f' },
-        { lbl: 'TRUNG BÌNH / SHOP', val: fmtDec1(t.avgPerShop), sub: t.g.slice(0, 3).map((x, i) => `N${i + 1}: ${fmtNum(x.today)}`).join(' · '), accent: '#0f766e' },
-        { lbl: `NHÓM 1 VS ${cfg.prevLabel.toUpperCase()}`, val: data.hasPrevFile ? fmtPct(g0.diff, g0.prev) : '-', sub: data.hasPrevFile ? `${fmtSigned(g0.diff)} (tồn ${fmtNum(g0.stock)})` : `Tồn ${fmtNum(g0.stock)}`, accent: (g0.diff >= 0 ? '#16a34a' : '#e11d48') },
-        { lbl: 'CẢNH BÁO TỒN KHO', val: `${t.negStockCount} âm`, sub: `${t.zeroSaleWithStock} ST có tồn chưa bán`, accent: (t.negStockCount > 0 ? '#dc2626' : '#d97706') }
-      ];
-      kpis.forEach((k, i) => {
-        const kx = pad + i * (kpiW + kpiGap);
-        ctx.fillStyle = '#ffffff'; roundRect(ctx, kx, ky, kpiW, kpiH, 14); ctx.fill();
+      // Compact TOÀN MIỀN summary bar
+      const t = data.totals;
+      const sby = pad + heroH + 16;
+      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, sby, actualTableW, summaryBarH, 14); ctx.fill();
+      ctx.strokeStyle = '#dbe4de'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#0f5c30'; ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(`TOÀN MIỀN (${t.storeCount} ST · ${data.qltps.length} QLTP)   |   Tổng bán: ${fmtNum(t.totalToday)}   ·   TB chung: ${fmtDec1(t.avgPerShop)} / shop`, pad + 22, sby + summaryBarH / 2 + 0.5);
+      const alertTxt = t.zeroSaleWithStock > 0 ? `Lưu ý: ${t.zeroSaleWithStock} ST có tồn chưa bán` : 'Tất cả ST có tồn đều đã bán';
+      ctx.font = '700 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const apw = ctx.measureText(alertTxt).width + 24;
+      drawPill(ctx, alertTxt, W - pad - 18 - apw / 2, sby + summaryBarH / 2, t.zeroSaleWithStock > 0 ? '#fef3c7' : '#dcfce7', t.zeroSaleWithStock > 0 ? '#92400e' : '#166534', '700 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
+
+      // Per-group KPI Card Grid (every active group gets full stats!)
+      const gridY = sby + summaryBarH + 14;
+      const cardW = (actualTableW - cardGap * (colsPerRow - 1)) / colsPerRow;
+      meta.forEach((gm, gi) => {
+        const row = Math.floor(gi / colsPerRow);
+        const col = gi % colsPerRow;
+        const kx = pad + col * (cardW + cardGap);
+        const ky = gridY + row * (cardH + cardGap);
+        const gv = t.g[gi];
+
+        ctx.fillStyle = '#ffffff'; roundRect(ctx, kx, ky, cardW, cardH, 14); ctx.fill();
         ctx.strokeStyle = '#dbe4de'; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = k.accent; roundRect(ctx, kx, ky, 7, kpiH, 4); ctx.fill();
-        ctx.fillStyle = '#6b7280'; ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(k.lbl, kx + 20, ky + 16);
-        ctx.fillStyle = '#111827'; ctx.font = '800 33px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'; ctx.fillText(k.val, kx + 20, ky + 38);
-        ctx.fillStyle = '#4b5563'; ctx.font = '500 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'; ctx.fillText(k.sub, kx + 20, ky + 78);
+        ctx.fillStyle = gm.pal.header; roundRect(ctx, kx, ky, 8, cardH, 4); ctx.fill();
+
+        // Group title (truncated cleanly)
+        ctx.fillStyle = gm.pal.header;
+        ctx.font = '800 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        let gTitle = `N${gi + 1} · ${gm.name || 'Nhóm ' + (gi + 1)}`;
+        const maxTitleW = cardW - 40;
+        if (ctx.measureText(gTitle).width > maxTitleW) {
+          while (gTitle.length > 4 && ctx.measureText(gTitle + '…').width > maxTitleW) gTitle = gTitle.slice(0, -1);
+          gTitle += '…';
+        }
+        ctx.fillText(gTitle, kx + 20, ky + 14);
+
+        // Main row: Big Tổng bán + TB/shop pill
+        ctx.fillStyle = '#111827';
+        ctx.font = '800 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText(fmtNum(gv.today), kx + 20, ky + 40);
+
+        const avgTxt = `TB/shop: ${fmtDec1(gv.avgPerShop)}`;
+        ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        const avgW = ctx.measureText(avgTxt).width + 20;
+        drawPill(ctx, avgTxt, kx + cardW - 18 - avgW / 2, ky + 56, '#f1f5f9', '#0f172a', '700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
+
+        // Comparison row vs prior week
+        ctx.font = '600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = '#4b5563';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        if (data.hasPrevFile) {
+          const cmpLbl = `So ${cfg.prevLabel}:`;
+          ctx.fillText(cmpLbl, kx + 20, ky + 83);
+          const lblW = ctx.measureText(cmpLbl).width;
+          const isUp = gv.diff > 0;
+          const isDn = gv.diff < 0;
+          const cmpTxt = `${fmtSigned(gv.diff)} (${fmtPct(gv.diff, gv.prev)})`;
+          ctx.font = '700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          const cpw = ctx.measureText(cmpTxt).width + 18;
+          drawPill(ctx, cmpTxt, kx + 28 + lblW + cpw / 2, ky + 91, isUp ? '#dcfce7' : (isDn ? '#fee2e2' : '#f3f4f6'), isUp ? '#166534' : (isDn ? '#991b1b' : '#374151'), '700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
+        } else {
+          ctx.fillText(`So ${cfg.prevLabel}: chưa nạp file`, kx + 20, ky + 83);
+        }
+
+        // Bottom row: Tồn + ST có tồn chưa bán
+        ctx.font = '600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = '#374151';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText(`Tồn: ${fmtNum(gv.stock)}`, kx + 20, ky + 109);
+
+        const zeroTxt = gv.zeroSale > 0 ? `${gv.zeroSale} ST chưa bán` : '0 ST chưa bán';
+        ctx.fillStyle = gv.zeroSale > 0 ? '#b45309' : '#166534';
+        ctx.font = '700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(zeroTxt, kx + cardW - 18, ky + 109);
       });
 
-      let y0 = ky + kpiH + 16;
+      let y0 = gridY + cardRows * cardH + (cardRows - 1) * cardGap + 16;
       if (hasSlots) {
         ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, slotStripH, 14); ctx.fill();
         ctx.strokeStyle = '#dbe4de'; ctx.stroke();
@@ -1062,7 +1127,7 @@
             else if (c.k === 'avg') { text = fmtDec1(q.avgPerShop); br = true; }
             else if (c.k === 'gt') { text = fmtNum(q.g[c.gi].today); font = boldF; }
             else if (c.k === 'gp') { text = data.hasPrevFile ? fmtNum(q.g[c.gi].prev) : '-'; color = '#6b7280'; }
-            else if (c.k === 'gs') { text = fmtNum(q.g[c.gi].stock); br = c.gi < meta.length - 1; if (q.g[c.gi].stock < 0) { bg = '#c81e1e'; color = '#ffffff'; font = boldF; } }
+            else if (c.k === 'gs') { text = fmtNum(q.g[c.gi].stock); br = c.gi < meta.length - 1; }
             drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, borderRight: br });
           }
           rx += c.w;
@@ -1093,7 +1158,7 @@
       ctx.fillStyle = '#4b5563'; ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       ctx.fillText(`Xếp theo tổng bán khung ${data.slot}h · ${meta.map((m, i) => `N${i + 1}: ${m.name}`).join(' | ')}`, pad + 6, ry);
-      ctx.fillText('Badge xanh = tăng so với tuần trước · đỏ = giảm · đỏ đậm = tồn âm cần kiểm kê' + (data.isDemo ? ' · (Dữ liệu mẫu)' : ''), pad + 6, ry + 23);
+      ctx.fillText('Badge xanh = tăng so với tuần trước · đỏ = giảm · Lưu ý các ST có tồn kho nhưng chưa bán' + (data.isDemo ? ' · (Dữ liệu mẫu)' : ''), pad + 6, ry + 23);
       return canvas;
     }
 
@@ -1176,7 +1241,7 @@
               if (c.k === 'gt') { text = fmtNum(gv.today); font = boldF; if (gv.today === 0 && gv.stock > 0) { bg = '#fecaca'; color = '#991b1b'; } }
               else if (c.k === 'gp') { text = gv.hasPrev ? fmtNum(gv.prev) : '-'; color = '#6b7280'; }
               else if (c.k === 'gd') { text = gv.hasPrev ? fmtSigned(gv.diff) : '-'; if (gv.hasPrev && gv.diff > 0) { bg = '#dcfce7'; color = '#166534'; } else if (gv.hasPrev && gv.diff < 0) { bg = '#fee2e2'; color = '#991b1b'; } }
-              else if (c.k === 'gs') { text = fmtNum(gv.stock); br = c.gi < meta.length - 1; if (gv.stock < 0) { bg = '#c81e1e'; color = '#ffffff'; font = boldF; } }
+              else if (c.k === 'gs') { text = fmtNum(gv.stock); br = c.gi < meta.length - 1; }
             }
             drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, borderRight: br });
             rx += c.w;
@@ -1204,7 +1269,7 @@
       ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; roundRect(ctx, pad, y0, actualTableW, totalH, 14); ctx.stroke();
       ctx.fillStyle = '#4b5563'; ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText('+/-: xanh = tăng, đỏ = giảm · Hôm nay đỏ = có tồn chưa bán · Tồn đỏ đậm = tồn âm cần kiểm kê lại', pad + 6, y0 + totalH + 14);
+      ctx.fillText('+/-: xanh = tăng, đỏ = giảm · Ô Hôm nay nền đỏ = có tồn kho nhưng chưa bán (cần lưu ý đôn đốc)', pad + 6, y0 + totalH + 14);
       return canvas;
     }
 
@@ -1217,10 +1282,10 @@
       const t = reportData.totals;
       document.getElementById('kpiStrip').innerHTML = [
         { lbl: `Tổng bán (${reportData.slot}h)`, val: fmtNum(t.totalToday), cls: 'bhx-text' },
-        { lbl: 'TB / shop', val: fmtDec1(t.avgPerShop), cls: 'text-[var(--foreground)]' },
+        { lbl: 'TB / shop (chung)', val: fmtDec1(t.avgPerShop), cls: 'text-[var(--foreground)]' },
+        { lbl: 'Tổng ST / QLTP', val: `${t.storeCount} / ${reportData.qltps.length}`, cls: 'text-[var(--foreground)]' },
         { lbl: 'Số nhóm SP', val: String(reportData.groupsMeta.length), cls: 'text-[var(--foreground)]' },
-        { lbl: 'Có tồn chưa bán', val: fmtNum(t.zeroSaleWithStock), cls: t.zeroSaleWithStock ? 'text-amber-600' : 'text-[var(--foreground)]' },
-        { lbl: 'ST tồn âm', val: fmtNum(t.negStockCount), cls: t.negStockCount ? 'text-red-600' : 'text-[var(--foreground)]' }
+        { lbl: 'Có tồn chưa bán', val: fmtNum(t.zeroSaleWithStock), cls: t.zeroSaleWithStock ? 'text-amber-600' : 'text-emerald-600' }
       ].map((k, i) => `
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 text-center anim-in" style="animation-delay:${i * 0.04}s">
           <div class="text-xs text-[var(--muted-foreground)]">${k.lbl}</div>
@@ -1264,7 +1329,6 @@
       </tr>`;
       const q = norm(document.getElementById('searchStore').value);
       const rows = reportData.allStores.filter(st => {
-        if (currentAlertFilter === 'neg' && !st.g.some(x => x.stock < 0)) return false;
         if (currentAlertFilter === 'zero' && !st.g.some(x => x.today === 0 && x.stock > 0)) return false;
         return !q || norm(`${st.id} ${st.name} ${st.qltp}`).includes(q);
       }).sort((a, b) => b.totalToday - a.totalToday);
@@ -1273,7 +1337,7 @@
           <td class="px-2 py-1.5 font-medium whitespace-nowrap">${st.id} ${st.name}</td>
           <td class="px-2 py-1.5 text-[var(--muted-foreground)] whitespace-nowrap">${st.qltp}</td>
           <td class="px-2 py-1.5 text-right font-bold tabular-nums">${fmtNum(st.totalToday)}</td>
-          ${st.g.map(x => `<td class="px-2 py-1.5 text-right tabular-nums ${x.today === 0 && x.stock > 0 ? 'bg-red-500/15 text-red-700 font-bold' : ''}">${fmtNum(x.today)}</td><td class="px-2 py-1.5 text-right tabular-nums ${x.stock < 0 ? 'bg-red-600 text-white font-bold' : ''}">${fmtNum(x.stock)}</td>`).join('')}
+          ${st.g.map(x => `<td class="px-2 py-1.5 text-right tabular-nums ${x.today === 0 && x.stock > 0 ? 'bg-red-500/15 text-red-700 font-bold' : ''}">${fmtNum(x.today)}</td><td class="px-2 py-1.5 text-right tabular-nums">${fmtNum(x.stock)}</td>`).join('')}
         </tr>
       `).join('') || `<tr><td colspan="${3 + meta.length * 2}" class="px-2 py-4 text-center text-[var(--muted-foreground)]">Không có siêu thị phù hợp.</td></tr>`;
     }
