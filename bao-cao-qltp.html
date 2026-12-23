@@ -891,28 +891,27 @@
     }
 
     // =========================================================================
-    // 6. DYNAMIC MULTI-GROUP 2× PNG RENDERER (BALANCED TIGHT TYPOGRAPHY)
+    // 6. DYNAMIC MULTI-GROUP 2× PNG RENDERER (PORTRAIT MOBILE BALANCED)
     // =========================================================================
-    const FONT_UI = '"Arial Narrow", "Roboto Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const FONT_UI = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
     function createHiDpiCanvas(w, h) {
       const dpr = 2, c = document.createElement('canvas');
       c.width = w * dpr; c.height = h * dpr;
       const ctx = c.getContext('2d');
       ctx.scale(dpr, dpr);
-      if ('letterSpacing' in ctx) ctx.letterSpacing = '-0.3px';
       return { canvas: c, ctx };
     }
     function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-    function drawPill(ctx, text, cx, cy, bg, fg, font = `800 15.5px ${FONT_UI}`, ph = 24) {
-      ctx.font = font; const pw = ctx.measureText(text).width + 12;
+    function drawPill(ctx, text, cx, cy, bg, fg, font = `700 12.5px ${FONT_UI}`, ph = 22) {
+      ctx.font = font; const pw = ctx.measureText(text).width + 14;
       ctx.fillStyle = bg; roundRect(ctx, cx - pw / 2, cy - ph / 2, pw, ph, ph / 2); ctx.fill();
       ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, cx, cy + 0.5);
     }
     function drawCellText(ctx, text, x, y, w, h, opts = {}) {
-      const { bg = null, color = '#111827', align = 'right', font = `700 19.5px ${FONT_UI}`, px = 4, border = '#cbd5e1', borderRight = false } = opts;
+      const { bg = null, color = '#111827', align = 'right', font = `500 14px ${FONT_UI}`, px = 6, border = '#e2e8f0', borderRight = false } = opts;
       if (bg) { ctx.fillStyle = bg; ctx.fillRect(x, y, w, h); }
       if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x + w, y + h); ctx.stroke(); }
-      if (borderRight) { ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.stroke(); }
+      if (borderRight) { ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.stroke(); }
       ctx.fillStyle = color; ctx.font = font; ctx.textBaseline = 'middle';
       ctx.textAlign = align;
       const tx = align === 'left' ? x + px : align === 'center' ? x + w / 2 : x + w - px;
@@ -920,36 +919,36 @@
       const maxW = Math.max(8, w - px * 2);
       ctx.fillText(s, tx, y + h / 2 + 0.5, maxW);
     }
-    function drawHeaderCell(ctx, text, x, y, w, h, bg, fSize = 15.5) {
+    function drawHeaderCell(ctx, text, x, y, w, h, bg, fSize = 13) {
       ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
-      ctx.fillStyle = '#ffffff'; ctx.font = `800 ${fSize}px ${FONT_UI}`;
+      ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = '#ffffff'; ctx.font = `700 ${fSize}px ${FONT_UI}`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const words = String(text || '').split(' '), lines = []; let line = '';
       for (const word of words) {
         const test = line ? line + ' ' + word : word;
-        if (ctx.measureText(test).width > w - 6 && line) { lines.push(line); line = word; } else line = test;
+        if (ctx.measureText(test).width > w - 8 && line) { lines.push(line); line = word; } else line = test;
       }
       if (line) lines.push(line);
       const show = lines.slice(0, 2);
-      const lh = fSize + 2.5;
+      const lh = fSize + 3;
       const startY = y + h / 2 - ((show.length - 1) * lh) / 2;
       show.forEach((ln, i) => ctx.fillText(ln, x + w / 2, startY + i * lh + 0.5, Math.max(10, w - 6)));
     }
 
     function buildDynamicCols(meta, includePct, isDetail) {
       const cols = isDetail
-        ? [{ k: 'idx', w: 40, label: '#' }, { k: 'name', w: 268, label: 'Siêu thị' }, { k: 'total', w: 80, label: 'Tổng' }]
-        : [{ k: 'idx', w: 48, label: '#' }, { k: 'name', w: 238, label: 'QLTP (ST)' }, { k: 'total', w: 112, label: 'Tổng' }, { k: 'avg', w: 74, label: 'TB' }];
+        ? [{ k: 'idx', w: 36, label: '#' }, { k: 'name', w: 230, label: 'Siêu thị' }, { k: 'total', w: 68, label: 'Tổng' }]
+        : [{ k: 'idx', w: 40, label: '#' }, { k: 'name', w: 204, label: 'QLTP (ST)' }, { k: 'total', w: 88, label: 'Tổng' }, { k: 'avg', w: 60, label: 'TB' }];
       const cw = isDetail
-        ? (meta.length >= 4 ? 64 : 72)
-        : (meta.length >= 4 ? 68 : 76);
+        ? (meta.length >= 4 ? 54 : 62)
+        : (meta.length >= 4 ? 58 : 66);
       meta.forEach((_, gi) => {
         cols.push({ k: 'gt', gi, w: cw, label: 'Nay', grp: gi });
         cols.push({ k: 'gp', gi, w: cw, label: cfg.prevLabel, grp: gi });
-        cols.push({ k: 'gd', gi, w: cw + 8, label: '+/-', grp: gi });
-        if (!isDetail && includePct && gi === 0) cols.push({ k: 'gpct', gi, w: 76, label: '%', grp: gi });
-        cols.push({ k: 'gs', gi, w: cw + 14, label: 'Tồn', grp: gi });
+        cols.push({ k: 'gd', gi, w: cw + 6, label: '+/-', grp: gi });
+        if (!isDetail && includePct && gi === 0) cols.push({ k: 'gpct', gi, w: 62, label: '%', grp: gi });
+        cols.push({ k: 'gs', gi, w: cw + 10, label: 'Tồn', grp: gi });
       });
       return cols;
     }
@@ -957,19 +956,19 @@
     function renderQltpSummaryCanvas(data) {
       const meta = data.groupsMeta;
       const cols = buildDynamicCols(meta, cfg.showPct, false);
-      const pad = 10, tableW = cols.reduce((s, c) => s + c.w, 0), W = tableW + pad * 2;
+      const pad = 12, tableW = cols.reduce((s, c) => s + c.w, 0), W = tableW + pad * 2;
       const actualTableW = tableW;
 
       const heroH = 92;
       const summaryBarH = 44;
       const colsPerRow = meta.length === 1 ? 1 : (meta.length === 2 || meta.length === 4 ? 2 : 3);
       const cardRows = Math.ceil(meta.length / colsPerRow);
-      const cardH = 112, cardGap = 8;
-      const kpiBlockH = summaryBarH + 8 + cardRows * cardH + (cardRows - 1) * cardGap;
+      const cardH = 104, cardGap = 10;
+      const kpiBlockH = summaryBarH + 10 + cardRows * cardH + (cardRows - 1) * cardGap;
       const hasSlots = (data.slotTotals || []).filter(x => x.total !== null).length >= 2;
       const slotStripH = hasSlots ? 46 : 0;
-      const h1 = 38, h2 = 34, rowH = 46, footH = 46, noteH = 46;
-      const H = pad + heroH + 8 + kpiBlockH + (hasSlots ? slotStripH + 8 : 0) + 10 + h1 + h2 + data.qltps.length * rowH + footH + noteH;
+      const h1 = 40, h2 = 34, rowH = 50, footH = 48, noteH = 52;
+      const H = pad + heroH + 10 + kpiBlockH + (hasSlots ? slotStripH + 10 : 0) + 12 + h1 + h2 + data.qltps.length * rowH + footH + noteH;
 
       const { canvas, ctx } = createHiDpiCanvas(W, H);
       ctx.fillStyle = '#eef2ef'; ctx.fillRect(0, 0, W, H);
@@ -978,40 +977,40 @@
       grad.addColorStop(0, '#0a4a26'); grad.addColorStop(0.55, '#177a3f'); grad.addColorStop(1, '#1ea858');
       ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 12); ctx.fill();
 
-      drawPill(ctx, `KHUNG ${data.slot}H`, pad + 60, pad + 22, '#fcd34d', '#064e3b', `800 14px ${FONT_UI}`, 22);
-      drawPill(ctx, `${meta.length} NHÓM SP`, pad + 158, pad + 22, 'rgba(255,255,255,0.22)', '#ffffff', `800 13.5px ${FONT_UI}`, 22);
+      drawPill(ctx, `KHUNG ${data.slot}H`, pad + 56, pad + 24, '#fcd34d', '#064e3b', `700 12px ${FONT_UI}`, 22);
+      drawPill(ctx, `${meta.length} NHÓM SP`, pad + 146, pad + 24, 'rgba(255,255,255,0.22)', '#ffffff', `700 11.5px ${FONT_UI}`, 22);
 
       // Legend pills for all N groups
       let lx = W - pad - 12;
       for (let i = meta.length - 1; i >= 0; i--) {
         const txt = `■ N${i + 1}`;
-        ctx.font = `800 13.5px ${FONT_UI}`;
+        ctx.font = `700 12px ${FONT_UI}`;
         const pw = ctx.measureText(txt).width + 12;
-        drawPill(ctx, txt, lx - pw / 2, pad + 22, 'rgba(255,255,255,0.2)', meta[i].pal.pillBg, `800 13.5px ${FONT_UI}`, 22);
+        drawPill(ctx, txt, lx - pw / 2, pad + 24, 'rgba(255,255,255,0.2)', meta[i].pal.pillBg, `700 12px ${FONT_UI}`, 22);
         lx -= pw + 6;
       }
 
-      ctx.fillStyle = '#ffffff'; ctx.font = `800 28px ${FONT_UI}`;
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 22px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText(cfg.title || DEFAULT_CFG.title, pad + 16, pad + 42, actualTableW - 32);
+      ctx.fillText(cfg.title || DEFAULT_CFG.title, pad + 16, pad + 48, actualTableW - 32);
 
       // Compact TOÀN MIỀN summary bar
       const t = data.totals;
-      const sby = pad + heroH + 8;
+      const sby = pad + heroH + 10;
       ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, sby, actualTableW, summaryBarH, 10); ctx.fill();
-      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = '#0f5c30'; ctx.font = `800 18px ${FONT_UI}`;
+      ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#0f5c30'; ctx.font = `700 14.5px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      const sumTxt = `TOÀN MIỀN (${t.storeCount} ST · ${data.qltps.length} QLTP) | Tổng: ${fmtNum(t.totalToday)} · TB: ${fmtDec1(t.avgPerShop)}`;
+      const sumTxt = `TOÀN MIỀN (${t.storeCount} ST · ${data.qltps.length} QLTP)  |  Tổng: ${fmtNum(t.totalToday)}  ·  TB: ${fmtDec1(t.avgPerShop)}`;
       const alertTxt = t.zeroSaleWithStock > 0 ? `Lưu ý: ${t.zeroSaleWithStock} ST chưa bán` : '0 ST chưa bán';
-      ctx.font = `800 15px ${FONT_UI}`;
+      ctx.font = `700 12.5px ${FONT_UI}`;
       const apw = ctx.measureText(alertTxt).width + 16;
-      ctx.font = `800 18px ${FONT_UI}`;
+      ctx.font = `700 14.5px ${FONT_UI}`;
       ctx.fillText(sumTxt, pad + 14, sby + summaryBarH / 2 + 0.5, actualTableW - apw - 34);
-      drawPill(ctx, alertTxt, W - pad - 10 - apw / 2, sby + summaryBarH / 2, t.zeroSaleWithStock > 0 ? '#fef3c7' : '#dcfce7', t.zeroSaleWithStock > 0 ? '#92400e' : '#166534', `800 15px ${FONT_UI}`, 26);
+      drawPill(ctx, alertTxt, W - pad - 12 - apw / 2, sby + summaryBarH / 2, t.zeroSaleWithStock > 0 ? '#fef3c7' : '#dcfce7', t.zeroSaleWithStock > 0 ? '#92400e' : '#166534', `700 12.5px ${FONT_UI}`, 24);
 
       // Per-group KPI Card Grid (every active group gets full stats!)
-      const gridY = sby + summaryBarH + 8;
+      const gridY = sby + summaryBarH + 10;
       const cardW = (actualTableW - cardGap * (colsPerRow - 1)) / colsPerRow;
       meta.forEach((gm, gi) => {
         const row = Math.floor(gi / colsPerRow);
@@ -1021,68 +1020,68 @@
         const gv = t.g[gi];
 
         ctx.fillStyle = '#ffffff'; roundRect(ctx, kx, ky, cardW, cardH, 10); ctx.fill();
-        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = gm.pal.header; roundRect(ctx, kx, ky, 7, cardH, 3); ctx.fill();
+        ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = gm.pal.header; roundRect(ctx, kx, ky, 6, cardH, 3); ctx.fill();
 
         // Group title
         ctx.fillStyle = gm.pal.header;
-        ctx.font = `800 16px ${FONT_UI}`;
+        ctx.font = `700 13.5px ${FONT_UI}`;
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-        ctx.fillText(`N${gi + 1} · ${gm.name || 'Nhóm ' + (gi + 1)}`, kx + 15, ky + 9, cardW - 24);
+        ctx.fillText(`N${gi + 1} · ${gm.name || 'Nhóm ' + (gi + 1)}`, kx + 14, ky + 10, cardW - 22);
 
-        // Big Tổng bán + TB/shop pill
+        // Balanced Tổng bán + TB/shop pill
         ctx.fillStyle = '#111827';
-        ctx.font = `900 34px ${FONT_UI}`;
-        ctx.fillText(fmtNum(gv.today), kx + 15, ky + 29, cardW * 0.5);
+        ctx.font = `800 24px ${FONT_UI}`;
+        ctx.fillText(fmtNum(gv.today), kx + 14, ky + 31, cardW * 0.48);
 
         const avgTxt = `TB/shop: ${fmtDec1(gv.avgPerShop)}`;
-        ctx.font = `800 15.5px ${FONT_UI}`;
-        const avgW = Math.min(cardW * 0.45, ctx.measureText(avgTxt).width + 16);
-        drawPill(ctx, avgTxt, kx + cardW - 12 - avgW / 2, ky + 46, '#e2e8f0', '#0f172a', `800 15.5px ${FONT_UI}`, 26);
+        ctx.font = `700 12.5px ${FONT_UI}`;
+        const avgW = Math.min(cardW * 0.46, ctx.measureText(avgTxt).width + 16);
+        drawPill(ctx, avgTxt, kx + cardW - 12 - avgW / 2, ky + 43, '#f1f5f9', '#0f172a', `700 12.5px ${FONT_UI}`, 24);
 
         // Comparison row vs prior week
-        ctx.font = `700 15.5px ${FONT_UI}`;
-        ctx.fillStyle = '#374151';
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         if (data.hasPrevFile) {
           const cmpTxt = `So ${cfg.prevLabel}: ${fmtSigned(gv.diff)} (${fmtPct(gv.diff, gv.prev)})`;
           const isUp = gv.diff > 0, isDn = gv.diff < 0;
           ctx.fillStyle = isUp ? '#15803d' : (isDn ? '#b91c1c' : '#374151');
-          ctx.font = `800 16px ${FONT_UI}`;
-          ctx.fillText(cmpTxt, kx + 15, ky + 69, cardW - 24);
+          ctx.font = `700 13px ${FONT_UI}`;
+          ctx.fillText(cmpTxt, kx + 14, ky + 62, cardW - 22);
         } else {
-          ctx.fillText(`So ${cfg.prevLabel}: chưa nạp file`, kx + 15, ky + 69, cardW - 24);
+          ctx.fillStyle = '#6b7280';
+          ctx.font = `600 13px ${FONT_UI}`;
+          ctx.fillText(`So ${cfg.prevLabel}: chưa nạp file`, kx + 14, ky + 62, cardW - 22);
         }
 
         // Bottom row: Tồn + ST có tồn chưa bán
-        ctx.font = `700 15.5px ${FONT_UI}`;
-        ctx.fillStyle = '#1f2937';
+        ctx.font = `600 13px ${FONT_UI}`;
+        ctx.fillStyle = '#374151';
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-        ctx.fillText(`Tồn: ${fmtNum(gv.stock)}`, kx + 15, ky + 89, cardW * 0.48);
+        ctx.fillText(`Tồn: ${fmtNum(gv.stock)}`, kx + 14, ky + 82, cardW * 0.48);
 
         const zeroTxt = gv.zeroSale > 0 ? `${gv.zeroSale} ST chưa bán` : '0 ST chưa bán';
         ctx.fillStyle = gv.zeroSale > 0 ? '#b45309' : '#15803d';
-        ctx.font = `800 15.5px ${FONT_UI}`;
+        ctx.font = `700 13px ${FONT_UI}`;
         ctx.textAlign = 'right';
-        ctx.fillText(zeroTxt, kx + cardW - 14, ky + 89, cardW * 0.48);
+        ctx.fillText(zeroTxt, kx + cardW - 14, ky + 82, cardW * 0.48);
       });
 
-      let y0 = gridY + cardRows * cardH + (cardRows - 1) * cardGap + 8;
+      let y0 = gridY + cardRows * cardH + (cardRows - 1) * cardGap + 10;
       if (hasSlots) {
         ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, slotStripH, 10); ctx.fill();
-        ctx.strokeStyle = '#cbd5e1'; ctx.stroke();
-        ctx.fillStyle = '#0f5c30'; ctx.font = `800 15.5px ${FONT_UI}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.strokeStyle = '#d1d5db'; ctx.stroke();
+        ctx.fillStyle = '#0f5c30'; ctx.font = `700 13px ${FONT_UI}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText('TIẾN ĐỘ:', pad + 14, y0 + slotStripH / 2);
-        const slotW = (actualTableW - 110) / 4;
+        const slotW = (actualTableW - 102) / 4;
         data.slotTotals.forEach((st, i) => {
-          const sx = pad + 100 + i * slotW, isCur = st.slot === data.slot;
+          const sx = pad + 92 + i * slotW, isCur = st.slot === data.slot;
           ctx.fillStyle = isCur ? '#177a3f' : (st.total !== null ? '#dcfce7' : '#f1f5f9');
-          roundRect(ctx, sx, y0 + 7, slotW - 8, slotStripH - 14, 7); ctx.fill();
+          roundRect(ctx, sx, y0 + 8, slotW - 8, slotStripH - 16, 7); ctx.fill();
           ctx.fillStyle = isCur ? '#ffffff' : (st.total !== null ? '#0f5c30' : '#94a3b8');
-          ctx.font = `800 16px ${FONT_UI}`; ctx.textAlign = 'center';
-          ctx.fillText(`${st.slot}h: ${st.total !== null ? fmtNum(st.total) : '—'}`, sx + (slotW - 8) / 2, y0 + slotStripH / 2 + 0.5, slotW - 14);
+          ctx.font = `700 13.5px ${FONT_UI}`; ctx.textAlign = 'center';
+          ctx.fillText(`${st.slot}h: ${st.total !== null ? fmtNum(st.total) : '—'}`, sx + (slotW - 8) / 2, y0 + slotStripH / 2 + 0.5, slotW - 12);
         });
-        y0 += slotStripH + 8;
+        y0 += slotStripH + 10;
       }
 
       const tableTotalH = h1 + h2 + data.qltps.length * rowH + footH;
@@ -1090,36 +1089,36 @@
       ctx.save(); roundRect(ctx, pad, y0, actualTableW, tableTotalH, 10); ctx.clip();
 
       let cx = pad;
-      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b', 15.5); cx += c.w; } });
+      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b', 13); cx += c.w; } });
       meta.forEach((gm, gi) => {
         const gCols = cols.filter(c => c.grp === gi), gW = gCols.reduce((s, c) => s + c.w, 0);
-        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header, 15.5);
-        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub, 14); sx += c.w; });
+        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header, 13);
+        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub, 12); sx += c.w; });
         cx += gW;
       });
 
       const maxTotal = Math.max(...data.qltps.map(q => q.totalToday), 1);
       let ry = y0 + h1 + h2;
-      const boldF = `800 20.5px ${FONT_UI}`;
-      const regF = `700 19.5px ${FONT_UI}`;
+      const boldF = `700 14.5px ${FONT_UI}`;
+      const regF = `500 14px ${FONT_UI}`;
 
       data.qltps.forEach((q, idx) => {
-        const zebra = idx % 2 === 1 ? '#f4f7f5' : '#ffffff';
+        const zebra = idx % 2 === 1 ? '#f8faf9' : '#ffffff';
         let rx = pad;
         cols.forEach(c => {
           if (c.k === 'idx') {
             ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
-            ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
-            if (idx < 3) drawPill(ctx, String(idx + 1), rx + c.w / 2, ry + rowH / 2, ['#fef3c7', '#e5e7eb', '#ffedd5'][idx], ['#b45309', '#374151', '#c2410c'][idx], `800 16.5px ${FONT_UI}`, 24);
-            else drawCellText(ctx, idx + 1, rx, ry, c.w, rowH, { color: '#475569', align: 'center', border: null, font: regF });
-            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(rx + c.w, ry); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke(); ctx.lineWidth = 1;
+            ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
+            if (idx < 3) drawPill(ctx, String(idx + 1), rx + c.w / 2, ry + rowH / 2, ['#fef3c7', '#e5e7eb', '#ffedd5'][idx], ['#b45309', '#374151', '#c2410c'][idx], `700 12.5px ${FONT_UI}`, 22);
+            else drawCellText(ctx, idx + 1, rx, ry, c.w, rowH, { color: '#64748b', align: 'center', border: null, font: regF });
+            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(rx + c.w, ry); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
           } else if (c.k === 'total') {
             ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
-            ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
-            ctx.fillStyle = '#0f3d21'; ctx.font = `900 22px ${FONT_UI}`;
-            ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(fmtNum(q.totalToday), rx + c.w - 5, ry + 17, c.w - 10);
-            const bw = c.w - 10, bx = rx + 5, by = ry + 32, bh = 8;
-            ctx.fillStyle = '#e2e8f0'; roundRect(ctx, bx, by, bw, bh, 4); ctx.fill();
+            ctx.strokeStyle = '#e2e8f0'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
+            ctx.fillStyle = '#0f3d21'; ctx.font = `700 15px ${FONT_UI}`;
+            ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(fmtNum(q.totalToday), rx + c.w - 6, ry + 20, c.w - 12);
+            const bw = c.w - 12, bx = rx + 6, by = ry + 34, bh = 6;
+            ctx.fillStyle = '#e2e8f0'; roundRect(ctx, bx, by, bw, bh, 3); ctx.fill();
             let bxOff = bx;
             q.g.forEach((gv, gi) => {
               const segW = (gv.today / maxTotal) * bw;
@@ -1129,20 +1128,20 @@
             const val = q.g[c.gi].diff;
             const bg = (data.hasPrevFile && val > 0) ? '#dcfce7' : (data.hasPrevFile && val < 0) ? '#fee2e2' : zebra;
             const col = (data.hasPrevFile && val > 0) ? '#14532d' : (data.hasPrevFile && val < 0) ? '#991b1b' : '#475569';
-            drawCellText(ctx, fmtSigned(val), rx, ry, c.w, rowH, { bg, color: col, align: 'right', font: boldF, px: 4 });
+            drawCellText(ctx, fmtSigned(val), rx, ry, c.w, rowH, { bg, color: col, align: 'right', font: boldF, px: 6 });
           } else if (c.k === 'gpct') {
             const gv = q.g[c.gi];
             const bg = (data.hasPrevFile && gv.diff > 0) ? '#dcfce7' : zebra;
             const col = (data.hasPrevFile && gv.diff > 0) ? '#14532d' : '#334155';
-            drawCellText(ctx, fmtPct(gv.diff, gv.prev), rx, ry, c.w, rowH, { bg, color: col, align: 'center', font: boldF, px: 3 });
+            drawCellText(ctx, fmtPct(gv.diff, gv.prev), rx, ry, c.w, rowH, { bg, color: col, align: 'center', font: boldF, px: 4 });
           } else {
             let text = '', align = 'right', bg = zebra, color = '#111827', font = regF, br = false;
-            if (c.k === 'name') { text = `${q.name} (${q.storeCount})`; align = 'left'; font = `800 19.5px ${FONT_UI}`; br = true; }
-            else if (c.k === 'avg') { text = fmtDec1(q.avgPerShop); br = true; font = boldF; }
+            if (c.k === 'name') { text = `${q.name} (${q.storeCount})`; align = 'left'; font = `700 14px ${FONT_UI}`; br = true; }
+            else if (c.k === 'avg') { text = fmtDec1(q.avgPerShop); br = true; font = regF; }
             else if (c.k === 'gt') { text = fmtNum(q.g[c.gi].today); font = boldF; }
-            else if (c.k === 'gp') { text = data.hasPrevFile ? fmtNum(q.g[c.gi].prev) : '-'; color = '#475569'; }
+            else if (c.k === 'gp') { text = data.hasPrevFile ? fmtNum(q.g[c.gi].prev) : '-'; color = '#64748b'; }
             else if (c.k === 'gs') { text = fmtNum(q.g[c.gi].stock); br = c.gi < meta.length - 1; }
-            drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, px: 4, borderRight: br });
+            drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, px: 6, borderRight: br });
           }
           rx += c.w;
         });
@@ -1162,17 +1161,17 @@
         else if (c.k === 'gd') text = fmtSigned(t.g[c.gi].diff);
         else if (c.k === 'gpct') text = fmtPct(t.g[c.gi].diff, t.g[c.gi].prev);
         else if (c.k === 'gs') { text = fmtNum(t.g[c.gi].stock); br = c.gi < meta.length - 1; }
-        drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#063318', align, font: `900 20.5px ${FONT_UI}`, px: 4, border: '#6ea884', borderRight: br });
+        drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#063318', align, font: `700 14.5px ${FONT_UI}`, px: 6, border: '#86b99a', borderRight: br });
         tx += c.w;
       });
       ctx.restore();
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 10); ctx.stroke();
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 10); ctx.stroke();
 
-      ry += footH + 9;
-      ctx.fillStyle = '#334155'; ctx.font = `700 14px ${FONT_UI}`;
+      ry += footH + 10;
+      ctx.fillStyle = '#475569'; ctx.font = `500 12px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       ctx.fillText(`Xếp theo tổng bán khung ${data.slot}h · ${meta.map((m, i) => `N${i + 1}: ${m.name}`).join(' | ')}`, pad + 4, ry, actualTableW - 8);
-      ctx.fillText('Xanh = tăng · Đỏ = giảm · Lưu ý các ST có tồn kho nhưng chưa bán' + (data.isDemo ? ' · (Dữ liệu mẫu)' : ''), pad + 4, ry + 19, actualTableW - 8);
+      ctx.fillText('Xanh = tăng · Đỏ = giảm · Lưu ý các ST có tồn kho nhưng chưa bán' + (data.isDemo ? ' · (Dữ liệu mẫu)' : ''), pad + 4, ry + 18, actualTableW - 8);
       return canvas;
     }
 
@@ -1190,41 +1189,41 @@
     function renderStorePageCanvas(pageQltps, pageIdx, totalPages, data, isLastPage) {
       const meta = data.groupsMeta;
       const cols = buildDynamicCols(meta, false, true);
-      const pad = 10, tableW = cols.reduce((s, c) => s + c.w, 0), W = tableW + pad * 2;
+      const pad = 12, tableW = cols.reduce((s, c) => s + c.w, 0), W = tableW + pad * 2;
       const actualTableW = tableW;
 
-      const heroH = 68, h1 = 34, h2 = 30, rowH = 38, hdrRowH = 40, footH = isLastPage ? 44 : 0, noteH = 34;
+      const heroH = 72, h1 = 36, h2 = 32, rowH = 42, hdrRowH = 44, footH = isLastPage ? 46 : 0, noteH = 38;
       const bodyH = pageQltps.reduce((sum, q) => sum + hdrRowH + q.stores.length * rowH, 0);
-      const H = pad + heroH + 8 + h1 + h2 + bodyH + footH + noteH;
+      const H = pad + heroH + 10 + h1 + h2 + bodyH + footH + noteH;
       const { canvas, ctx } = createHiDpiCanvas(W, H);
       ctx.fillStyle = '#eef2ef'; ctx.fillRect(0, 0, W, H);
 
       const grad = ctx.createLinearGradient(pad, pad, W - pad, pad + heroH);
       grad.addColorStop(0, '#0a4a26'); grad.addColorStop(1, '#177a3f');
       ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 10); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.font = `800 24px ${FONT_UI}`;
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 19px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText(`${cfg.titleDetail || DEFAULT_CFG.titleDetail} (${pageIdx + 1}/${totalPages})`, pad + 14, pad + 11, actualTableW - 140);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = `600 14px ${FONT_UI}`;
-      ctx.fillText(`Khung ${data.slot}h · ${meta.length} nhóm SP · So với ${cfg.prevLabel}`, pad + 14, pad + 42, actualTableW - 140);
-      drawPill(ctx, `${pageIdx + 1}/${totalPages}`, W - pad - 44, pad + heroH / 2, '#fcd34d', '#064e3b', `900 17px ${FONT_UI}`, 28);
+      ctx.fillText(`${cfg.titleDetail || DEFAULT_CFG.titleDetail} (${pageIdx + 1}/${totalPages})`, pad + 14, pad + 14, actualTableW - 120);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = `500 12.5px ${FONT_UI}`;
+      ctx.fillText(`Khung ${data.slot}h · ${meta.length} nhóm SP · So với ${cfg.prevLabel}`, pad + 14, pad + 42, actualTableW - 120);
+      drawPill(ctx, `${pageIdx + 1}/${totalPages}`, W - pad - 38, pad + heroH / 2, '#fcd34d', '#064e3b', `800 14px ${FONT_UI}`, 26);
 
-      const y0 = pad + heroH + 8, totalH = h1 + h2 + bodyH + footH;
+      const y0 = pad + heroH + 10, totalH = h1 + h2 + bodyH + footH;
       ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, totalH, 10); ctx.fill();
       ctx.save(); roundRect(ctx, pad, y0, actualTableW, totalH, 10); ctx.clip();
 
       let cx = pad;
-      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b', 15.5); cx += c.w; } });
+      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b', 13); cx += c.w; } });
       meta.forEach((gm, gi) => {
         const gCols = cols.filter(c => c.grp === gi), gW = gCols.reduce((s, c) => s + c.w, 0);
-        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header, 15.5);
-        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub, 14); sx += c.w; });
+        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header, 13);
+        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub, 12); sx += c.w; });
         cx += gW;
       });
 
       let ry = y0 + h1 + h2;
-      const boldF = `800 19.5px ${FONT_UI}`;
-      const regF = `700 19px ${FONT_UI}`;
+      const boldF = `700 14px ${FONT_UI}`;
+      const regF = `500 13.5px ${FONT_UI}`;
 
       pageQltps.forEach(q => {
         let gx = pad;
@@ -1237,26 +1236,26 @@
           else if (c.k === 'gp') text = data.hasPrevFile ? fmtNum(q.g[c.gi].prev) : '-';
           else if (c.k === 'gd') text = fmtSigned(q.g[c.gi].diff);
           else if (c.k === 'gs') { text = fmtNum(q.g[c.gi].stock); br = c.gi < meta.length - 1; }
-          drawCellText(ctx, text, gx, ry, c.w, hdrRowH, { bg: '#cde5d6', color: '#063318', align, font: boldF, px: 4, border: '#6ea884', borderRight: br });
+          drawCellText(ctx, text, gx, ry, c.w, hdrRowH, { bg: '#cde5d6', color: '#063318', align, font: boldF, px: 5, border: '#86b99a', borderRight: br });
           gx += c.w;
         });
         ry += hdrRowH;
 
         q.stores.forEach((st, sIdx) => {
-          const zebra = sIdx % 2 === 1 ? '#f4f7f5' : '#ffffff'; let rx = pad;
+          const zebra = sIdx % 2 === 1 ? '#f8faf9' : '#ffffff'; let rx = pad;
           cols.forEach(c => {
             let text = '', align = 'right', bg = zebra, color = '#111827', font = regF, br = false;
-            if (c.k === 'idx') { text = sIdx + 1; align = 'center'; color = '#475569'; br = true; font = `700 15.5px ${FONT_UI}`; }
-            else if (c.k === 'name') { text = `${st.id} ${st.name}`; align = 'left'; br = true; font = `700 18px ${FONT_UI}`; }
+            if (c.k === 'idx') { text = sIdx + 1; align = 'center'; color = '#64748b'; br = true; font = `500 12px ${FONT_UI}`; }
+            else if (c.k === 'name') { text = `${st.id} ${st.name}`; align = 'left'; br = true; font = `600 13.5px ${FONT_UI}`; }
             else if (c.k === 'total') { text = fmtNum(st.totalToday); font = boldF; br = true; }
             else {
               const gv = st.g[c.gi];
               if (c.k === 'gt') { text = fmtNum(gv.today); font = boldF; if (gv.today === 0 && gv.stock > 0) { bg = '#fecaca'; color = '#991b1b'; } }
-              else if (c.k === 'gp') { text = gv.hasPrev ? fmtNum(gv.prev) : '-'; color = '#475569'; }
+              else if (c.k === 'gp') { text = gv.hasPrev ? fmtNum(gv.prev) : '-'; color = '#64748b'; }
               else if (c.k === 'gd') { text = gv.hasPrev ? fmtSigned(gv.diff) : '-'; if (gv.hasPrev && gv.diff > 0) { bg = '#dcfce7'; color = '#14532d'; } else if (gv.hasPrev && gv.diff < 0) { bg = '#fee2e2'; color = '#991b1b'; } }
               else if (c.k === 'gs') { text = fmtNum(gv.stock); br = c.gi < meta.length - 1; }
             }
-            drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, px: 3, borderRight: br });
+            drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, px: 5, borderRight: br });
             rx += c.w;
           });
           ry += rowH;
@@ -1274,15 +1273,15 @@
           else if (c.k === 'gp') text = data.hasPrevFile ? fmtNum(t.g[c.gi].prev) : '-';
           else if (c.k === 'gd') text = fmtSigned(t.g[c.gi].diff);
           else if (c.k === 'gs') { text = fmtNum(t.g[c.gi].stock); br = c.gi < meta.length - 1; }
-          drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#063318', align, font: `900 19.5px ${FONT_UI}`, px: 4, border: '#6ea884', borderRight: br });
+          drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#063318', align, font: boldF, px: 5, border: '#86b99a', borderRight: br });
           tx += c.w;
         });
       }
       ctx.restore();
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; roundRect(ctx, pad, y0, actualTableW, totalH, 10); ctx.stroke();
-      ctx.fillStyle = '#334155'; ctx.font = `700 14px ${FONT_UI}`;
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; roundRect(ctx, pad, y0, actualTableW, totalH, 10); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.font = `500 12px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText('+/-: xanh = tăng, đỏ = giảm · Ô Nay nền đỏ = có tồn kho nhưng chưa bán', pad + 4, y0 + totalH + 9, actualTableW - 8);
+      ctx.fillText('+/-: xanh = tăng, đỏ = giảm · Ô Nay nền đỏ = có tồn kho nhưng chưa bán', pad + 4, y0 + totalH + 10, actualTableW - 8);
       return canvas;
     }
 
