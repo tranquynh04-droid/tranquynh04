@@ -186,8 +186,12 @@
         <h2 class="text-sm font-bold">Thông tin tiêu đề báo cáo</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-[var(--muted-foreground)] mb-1">Tiêu đề chính</label>
-            <input id="cfgTitle" type="text" class="w-full px-3 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] bhx-ring" />
+            <label class="block text-xs text-[var(--muted-foreground)] mb-1">Tiêu đề Ảnh 1 (Tổng hợp QLTP)</label>
+            <input id="cfgTitle" type="text" placeholder="VD: BVS & KẸO THEO QLTP – SO TUẦN TRƯỚC" class="w-full px-3 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] bhx-ring" />
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] mb-1">Tiêu đề Ảnh chi tiết ST (tự thêm trang 1/5)</label>
+            <input id="cfgTitleDetail" type="text" placeholder="VD: BVS & KẸO THEO SIÊU THỊ" class="w-full px-3 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] bhx-ring" />
           </div>
           <div>
             <label class="block text-xs text-[var(--muted-foreground)] mb-1">Nhãn cột so sánh</label>
@@ -326,7 +330,8 @@
     ];
 
     const DEFAULT_CFG = {
-      title: 'BVS & KẸO',
+      title: 'BVS & KẸO THEO QLTP – SO TUẦN TRƯỚC',
+      titleDetail: 'BVS & KẸO THEO SIÊU THỊ',
       prevLabel: 'T4 trước',
       sub2: 'Tồn thực tế đã trừ hàng đi đường · Dữ liệu lưu trên thiết bị',
       showPct: true,
@@ -357,7 +362,14 @@
       try {
         const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
         if (!s || !Array.isArray(s.groups) || !s.groups.length) return JSON.parse(JSON.stringify(DEFAULT_CFG));
-        return { ...DEFAULT_CFG, ...s, groups: s.groups.slice(0, MAX_GROUPS) };
+        const merged = { ...DEFAULT_CFG, ...s, groups: s.groups.slice(0, MAX_GROUPS) };
+        if (merged.title && !/qltp|siêu thị|tổng hợp|báo cáo/i.test(merged.title)) {
+          merged.title = `${merged.title} THEO QLTP – SO TUẦN TRƯỚC`;
+        }
+        if (!s.titleDetail) {
+          merged.titleDetail = DEFAULT_CFG.titleDetail;
+        }
+        return merged;
       } catch {
         return JSON.parse(JSON.stringify(DEFAULT_CFG));
       }
@@ -365,6 +377,7 @@
 
     function saveCfg() {
       cfg.title = document.getElementById('cfgTitle').value.trim() || DEFAULT_CFG.title;
+      cfg.titleDetail = document.getElementById('cfgTitleDetail').value.trim() || DEFAULT_CFG.titleDetail;
       cfg.prevLabel = document.getElementById('cfgPrevLabel').value.trim() || DEFAULT_CFG.prevLabel;
       cfg.sub2 = document.getElementById('cfgSub2').value.trim();
       cfg.showPct = document.getElementById('cfgShowPct').checked;
@@ -446,6 +459,7 @@
 
     function populateCfgUI() {
       document.getElementById('cfgTitle').value = cfg.title;
+      document.getElementById('cfgTitleDetail').value = cfg.titleDetail;
       document.getElementById('cfgPrevLabel').value = cfg.prevLabel;
       document.getElementById('cfgSub2').value = cfg.sub2;
       document.getElementById('cfgShowPct').checked = cfg.showPct;
@@ -877,7 +891,7 @@
     }
 
     // =========================================================================
-    // 6. DYNAMIC MULTI-GROUP 2× PNG RENDERER (MOBILE ULTRA-READABLE, TIGHT)
+    // 6. DYNAMIC MULTI-GROUP 2× PNG RENDERER (BALANCED TIGHT TYPOGRAPHY)
     // =========================================================================
     const FONT_UI = '"Arial Narrow", "Roboto Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     function createHiDpiCanvas(w, h) {
@@ -885,17 +899,17 @@
       c.width = w * dpr; c.height = h * dpr;
       const ctx = c.getContext('2d');
       ctx.scale(dpr, dpr);
-      if ('letterSpacing' in ctx) ctx.letterSpacing = '-0.4px';
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '-0.3px';
       return { canvas: c, ctx };
     }
     function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-    function drawPill(ctx, text, cx, cy, bg, fg, font = `800 22px ${FONT_UI}`, ph = 34) {
-      ctx.font = font; const pw = ctx.measureText(text).width + 14;
+    function drawPill(ctx, text, cx, cy, bg, fg, font = `800 15.5px ${FONT_UI}`, ph = 24) {
+      ctx.font = font; const pw = ctx.measureText(text).width + 12;
       ctx.fillStyle = bg; roundRect(ctx, cx - pw / 2, cy - ph / 2, pw, ph, ph / 2); ctx.fill();
       ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, cx, cy + 0.5);
     }
     function drawCellText(ctx, text, x, y, w, h, opts = {}) {
-      const { bg = null, color = '#111827', align = 'right', font = `700 28px ${FONT_UI}`, px = 4, border = '#cbd5e1', borderRight = false } = opts;
+      const { bg = null, color = '#111827', align = 'right', font = `700 19.5px ${FONT_UI}`, px = 4, border = '#cbd5e1', borderRight = false } = opts;
       if (bg) { ctx.fillStyle = bg; ctx.fillRect(x, y, w, h); }
       if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x + w, y + h); ctx.stroke(); }
       if (borderRight) { ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.stroke(); }
@@ -904,9 +918,9 @@
       const tx = align === 'left' ? x + px : align === 'center' ? x + w / 2 : x + w - px;
       const s = String(text ?? '');
       const maxW = Math.max(8, w - px * 2);
-      ctx.fillText(s, tx, y + h / 2 + 1, maxW);
+      ctx.fillText(s, tx, y + h / 2 + 0.5, maxW);
     }
-    function drawHeaderCell(ctx, text, x, y, w, h, bg, fSize = 22) {
+    function drawHeaderCell(ctx, text, x, y, w, h, bg, fSize = 15.5) {
       ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
       ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
       ctx.fillStyle = '#ffffff'; ctx.font = `800 ${fSize}px ${FONT_UI}`;
@@ -918,7 +932,7 @@
       }
       if (line) lines.push(line);
       const show = lines.slice(0, 2);
-      const lh = fSize + 3;
+      const lh = fSize + 2.5;
       const startY = y + h / 2 - ((show.length - 1) * lh) / 2;
       show.forEach((ln, i) => ctx.fillText(ln, x + w / 2, startY + i * lh + 0.5, Math.max(10, w - 6)));
     }
@@ -946,15 +960,15 @@
       const pad = 10, tableW = cols.reduce((s, c) => s + c.w, 0), W = tableW + pad * 2;
       const actualTableW = tableW;
 
-      const heroH = 112;
-      const summaryBarH = 56;
+      const heroH = 92;
+      const summaryBarH = 44;
       const colsPerRow = meta.length === 1 ? 1 : (meta.length === 2 || meta.length === 4 ? 2 : 3);
       const cardRows = Math.ceil(meta.length / colsPerRow);
-      const cardH = 148, cardGap = 8;
+      const cardH = 112, cardGap = 8;
       const kpiBlockH = summaryBarH + 8 + cardRows * cardH + (cardRows - 1) * cardGap;
       const hasSlots = (data.slotTotals || []).filter(x => x.total !== null).length >= 2;
-      const slotStripH = hasSlots ? 58 : 0;
-      const h1 = 48, h2 = 42, rowH = 60, footH = 58, noteH = 62;
+      const slotStripH = hasSlots ? 46 : 0;
+      const h1 = 38, h2 = 34, rowH = 46, footH = 46, noteH = 46;
       const H = pad + heroH + 8 + kpiBlockH + (hasSlots ? slotStripH + 8 : 0) + 10 + h1 + h2 + data.qltps.length * rowH + footH + noteH;
 
       const { canvas, ctx } = createHiDpiCanvas(W, H);
@@ -962,39 +976,39 @@
 
       const grad = ctx.createLinearGradient(pad, pad, W - pad, pad + heroH);
       grad.addColorStop(0, '#0a4a26'); grad.addColorStop(0.55, '#177a3f'); grad.addColorStop(1, '#1ea858');
-      ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 14); ctx.fill();
+      ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 12); ctx.fill();
 
-      drawPill(ctx, `KHUNG ${data.slot}H`, pad + 78, pad + 26, '#fcd34d', '#064e3b', `800 20px ${FONT_UI}`, 30);
-      drawPill(ctx, `${meta.length} NHÓM SP`, pad + 210, pad + 26, 'rgba(255,255,255,0.22)', '#ffffff', `800 19px ${FONT_UI}`, 30);
+      drawPill(ctx, `KHUNG ${data.slot}H`, pad + 60, pad + 22, '#fcd34d', '#064e3b', `800 14px ${FONT_UI}`, 22);
+      drawPill(ctx, `${meta.length} NHÓM SP`, pad + 158, pad + 22, 'rgba(255,255,255,0.22)', '#ffffff', `800 13.5px ${FONT_UI}`, 22);
 
       // Legend pills for all N groups
       let lx = W - pad - 12;
       for (let i = meta.length - 1; i >= 0; i--) {
         const txt = `■ N${i + 1}`;
-        ctx.font = `800 19px ${FONT_UI}`;
-        const pw = ctx.measureText(txt).width + 14;
-        drawPill(ctx, txt, lx - pw / 2, pad + 26, 'rgba(255,255,255,0.2)', meta[i].pal.pillBg, `800 19px ${FONT_UI}`, 30);
+        ctx.font = `800 13.5px ${FONT_UI}`;
+        const pw = ctx.measureText(txt).width + 12;
+        drawPill(ctx, txt, lx - pw / 2, pad + 22, 'rgba(255,255,255,0.2)', meta[i].pal.pillBg, `800 13.5px ${FONT_UI}`, 22);
         lx -= pw + 6;
       }
 
-      ctx.fillStyle = '#ffffff'; ctx.font = `800 40px ${FONT_UI}`;
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 28px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText(`${cfg.title.toUpperCase()} THEO QLTP – SO TUẦN TRƯỚC`, pad + 16, pad + 48, actualTableW - 32);
+      ctx.fillText(cfg.title || DEFAULT_CFG.title, pad + 16, pad + 42, actualTableW - 32);
 
       // Compact TOÀN MIỀN summary bar
       const t = data.totals;
       const sby = pad + heroH + 8;
-      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, sby, actualTableW, summaryBarH, 12); ctx.fill();
+      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, sby, actualTableW, summaryBarH, 10); ctx.fill();
       ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = '#0f5c30'; ctx.font = `800 26px ${FONT_UI}`;
+      ctx.fillStyle = '#0f5c30'; ctx.font = `800 18px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       const sumTxt = `TOÀN MIỀN (${t.storeCount} ST · ${data.qltps.length} QLTP) | Tổng: ${fmtNum(t.totalToday)} · TB: ${fmtDec1(t.avgPerShop)}`;
       const alertTxt = t.zeroSaleWithStock > 0 ? `Lưu ý: ${t.zeroSaleWithStock} ST chưa bán` : '0 ST chưa bán';
-      ctx.font = `800 21px ${FONT_UI}`;
-      const apw = ctx.measureText(alertTxt).width + 18;
-      ctx.font = `800 26px ${FONT_UI}`;
-      ctx.fillText(sumTxt, pad + 14, sby + summaryBarH / 2 + 1, actualTableW - apw - 36);
-      drawPill(ctx, alertTxt, W - pad - 10 - apw / 2, sby + summaryBarH / 2, t.zeroSaleWithStock > 0 ? '#fef3c7' : '#dcfce7', t.zeroSaleWithStock > 0 ? '#92400e' : '#166534', `800 21px ${FONT_UI}`, 34);
+      ctx.font = `800 15px ${FONT_UI}`;
+      const apw = ctx.measureText(alertTxt).width + 16;
+      ctx.font = `800 18px ${FONT_UI}`;
+      ctx.fillText(sumTxt, pad + 14, sby + summaryBarH / 2 + 0.5, actualTableW - apw - 34);
+      drawPill(ctx, alertTxt, W - pad - 10 - apw / 2, sby + summaryBarH / 2, t.zeroSaleWithStock > 0 ? '#fef3c7' : '#dcfce7', t.zeroSaleWithStock > 0 ? '#92400e' : '#166534', `800 15px ${FONT_UI}`, 26);
 
       // Per-group KPI Card Grid (every active group gets full stats!)
       const gridY = sby + summaryBarH + 8;
@@ -1006,88 +1020,88 @@
         const ky = gridY + row * (cardH + cardGap);
         const gv = t.g[gi];
 
-        ctx.fillStyle = '#ffffff'; roundRect(ctx, kx, ky, cardW, cardH, 12); ctx.fill();
+        ctx.fillStyle = '#ffffff'; roundRect(ctx, kx, ky, cardW, cardH, 10); ctx.fill();
         ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = gm.pal.header; roundRect(ctx, kx, ky, 8, cardH, 4); ctx.fill();
+        ctx.fillStyle = gm.pal.header; roundRect(ctx, kx, ky, 7, cardH, 3); ctx.fill();
 
         // Group title
         ctx.fillStyle = gm.pal.header;
-        ctx.font = `800 23px ${FONT_UI}`;
+        ctx.font = `800 16px ${FONT_UI}`;
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-        ctx.fillText(`N${gi + 1} · ${gm.name || 'Nhóm ' + (gi + 1)}`, kx + 16, ky + 10, cardW - 26);
+        ctx.fillText(`N${gi + 1} · ${gm.name || 'Nhóm ' + (gi + 1)}`, kx + 15, ky + 9, cardW - 24);
 
         // Big Tổng bán + TB/shop pill
         ctx.fillStyle = '#111827';
-        ctx.font = `900 48px ${FONT_UI}`;
-        ctx.fillText(fmtNum(gv.today), kx + 16, ky + 38, cardW * 0.5);
+        ctx.font = `900 34px ${FONT_UI}`;
+        ctx.fillText(fmtNum(gv.today), kx + 15, ky + 29, cardW * 0.5);
 
         const avgTxt = `TB/shop: ${fmtDec1(gv.avgPerShop)}`;
-        ctx.font = `800 22px ${FONT_UI}`;
-        const avgW = Math.min(cardW * 0.45, ctx.measureText(avgTxt).width + 18);
-        drawPill(ctx, avgTxt, kx + cardW - 12 - avgW / 2, ky + 62, '#e2e8f0', '#0f172a', `800 22px ${FONT_UI}`, 36);
+        ctx.font = `800 15.5px ${FONT_UI}`;
+        const avgW = Math.min(cardW * 0.45, ctx.measureText(avgTxt).width + 16);
+        drawPill(ctx, avgTxt, kx + cardW - 12 - avgW / 2, ky + 46, '#e2e8f0', '#0f172a', `800 15.5px ${FONT_UI}`, 26);
 
         // Comparison row vs prior week
-        ctx.font = `700 22px ${FONT_UI}`;
+        ctx.font = `700 15.5px ${FONT_UI}`;
         ctx.fillStyle = '#374151';
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         if (data.hasPrevFile) {
           const cmpTxt = `So ${cfg.prevLabel}: ${fmtSigned(gv.diff)} (${fmtPct(gv.diff, gv.prev)})`;
           const isUp = gv.diff > 0, isDn = gv.diff < 0;
           ctx.fillStyle = isUp ? '#15803d' : (isDn ? '#b91c1c' : '#374151');
-          ctx.font = `800 23px ${FONT_UI}`;
-          ctx.fillText(cmpTxt, kx + 16, ky + 92, cardW - 26);
+          ctx.font = `800 16px ${FONT_UI}`;
+          ctx.fillText(cmpTxt, kx + 15, ky + 69, cardW - 24);
         } else {
-          ctx.fillText(`So ${cfg.prevLabel}: chưa nạp file`, kx + 16, ky + 92, cardW - 26);
+          ctx.fillText(`So ${cfg.prevLabel}: chưa nạp file`, kx + 15, ky + 69, cardW - 24);
         }
 
         // Bottom row: Tồn + ST có tồn chưa bán
-        ctx.font = `700 22px ${FONT_UI}`;
+        ctx.font = `700 15.5px ${FONT_UI}`;
         ctx.fillStyle = '#1f2937';
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-        ctx.fillText(`Tồn: ${fmtNum(gv.stock)}`, kx + 16, ky + 118, cardW * 0.48);
+        ctx.fillText(`Tồn: ${fmtNum(gv.stock)}`, kx + 15, ky + 89, cardW * 0.48);
 
         const zeroTxt = gv.zeroSale > 0 ? `${gv.zeroSale} ST chưa bán` : '0 ST chưa bán';
         ctx.fillStyle = gv.zeroSale > 0 ? '#b45309' : '#15803d';
-        ctx.font = `800 22px ${FONT_UI}`;
+        ctx.font = `800 15.5px ${FONT_UI}`;
         ctx.textAlign = 'right';
-        ctx.fillText(zeroTxt, kx + cardW - 14, ky + 118, cardW * 0.48);
+        ctx.fillText(zeroTxt, kx + cardW - 14, ky + 89, cardW * 0.48);
       });
 
       let y0 = gridY + cardRows * cardH + (cardRows - 1) * cardGap + 8;
       if (hasSlots) {
-        ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, slotStripH, 12); ctx.fill();
+        ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, slotStripH, 10); ctx.fill();
         ctx.strokeStyle = '#cbd5e1'; ctx.stroke();
-        ctx.fillStyle = '#0f5c30'; ctx.font = `800 22px ${FONT_UI}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#0f5c30'; ctx.font = `800 15.5px ${FONT_UI}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText('TIẾN ĐỘ:', pad + 14, y0 + slotStripH / 2);
-        const slotW = (actualTableW - 125) / 4;
+        const slotW = (actualTableW - 110) / 4;
         data.slotTotals.forEach((st, i) => {
-          const sx = pad + 115 + i * slotW, isCur = st.slot === data.slot;
+          const sx = pad + 100 + i * slotW, isCur = st.slot === data.slot;
           ctx.fillStyle = isCur ? '#177a3f' : (st.total !== null ? '#dcfce7' : '#f1f5f9');
-          roundRect(ctx, sx, y0 + 8, slotW - 8, slotStripH - 16, 8); ctx.fill();
+          roundRect(ctx, sx, y0 + 7, slotW - 8, slotStripH - 14, 7); ctx.fill();
           ctx.fillStyle = isCur ? '#ffffff' : (st.total !== null ? '#0f5c30' : '#94a3b8');
-          ctx.font = `800 23px ${FONT_UI}`; ctx.textAlign = 'center';
-          ctx.fillText(`${st.slot}h: ${st.total !== null ? fmtNum(st.total) : '—'}`, sx + (slotW - 8) / 2, y0 + slotStripH / 2 + 1, slotW - 14);
+          ctx.font = `800 16px ${FONT_UI}`; ctx.textAlign = 'center';
+          ctx.fillText(`${st.slot}h: ${st.total !== null ? fmtNum(st.total) : '—'}`, sx + (slotW - 8) / 2, y0 + slotStripH / 2 + 0.5, slotW - 14);
         });
         y0 += slotStripH + 8;
       }
 
       const tableTotalH = h1 + h2 + data.qltps.length * rowH + footH;
-      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 12); ctx.fill();
-      ctx.save(); roundRect(ctx, pad, y0, actualTableW, tableTotalH, 12); ctx.clip();
+      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 10); ctx.fill();
+      ctx.save(); roundRect(ctx, pad, y0, actualTableW, tableTotalH, 10); ctx.clip();
 
       let cx = pad;
-      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b', 22); cx += c.w; } });
+      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b', 15.5); cx += c.w; } });
       meta.forEach((gm, gi) => {
         const gCols = cols.filter(c => c.grp === gi), gW = gCols.reduce((s, c) => s + c.w, 0);
-        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header, 22);
-        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub, 20); sx += c.w; });
+        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header, 15.5);
+        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub, 14); sx += c.w; });
         cx += gW;
       });
 
       const maxTotal = Math.max(...data.qltps.map(q => q.totalToday), 1);
       let ry = y0 + h1 + h2;
-      const boldF = `800 29px ${FONT_UI}`;
-      const regF = `700 28px ${FONT_UI}`;
+      const boldF = `800 20.5px ${FONT_UI}`;
+      const regF = `700 19.5px ${FONT_UI}`;
 
       data.qltps.forEach((q, idx) => {
         const zebra = idx % 2 === 1 ? '#f4f7f5' : '#ffffff';
@@ -1096,16 +1110,16 @@
           if (c.k === 'idx') {
             ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
             ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
-            if (idx < 3) drawPill(ctx, String(idx + 1), rx + c.w / 2, ry + rowH / 2, ['#fef3c7', '#e5e7eb', '#ffedd5'][idx], ['#b45309', '#374151', '#c2410c'][idx], `800 24px ${FONT_UI}`, 34);
+            if (idx < 3) drawPill(ctx, String(idx + 1), rx + c.w / 2, ry + rowH / 2, ['#fef3c7', '#e5e7eb', '#ffedd5'][idx], ['#b45309', '#374151', '#c2410c'][idx], `800 16.5px ${FONT_UI}`, 24);
             else drawCellText(ctx, idx + 1, rx, ry, c.w, rowH, { color: '#475569', align: 'center', border: null, font: regF });
             ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(rx + c.w, ry); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke(); ctx.lineWidth = 1;
           } else if (c.k === 'total') {
             ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
             ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
-            ctx.fillStyle = '#0f3d21'; ctx.font = `900 31px ${FONT_UI}`;
-            ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(fmtNum(q.totalToday), rx + c.w - 5, ry + 23, c.w - 10);
-            const bw = c.w - 10, bx = rx + 5, by = ry + 42, bh = 10;
-            ctx.fillStyle = '#e2e8f0'; roundRect(ctx, bx, by, bw, bh, 5); ctx.fill();
+            ctx.fillStyle = '#0f3d21'; ctx.font = `900 22px ${FONT_UI}`;
+            ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(fmtNum(q.totalToday), rx + c.w - 5, ry + 17, c.w - 10);
+            const bw = c.w - 10, bx = rx + 5, by = ry + 32, bh = 8;
+            ctx.fillStyle = '#e2e8f0'; roundRect(ctx, bx, by, bw, bh, 4); ctx.fill();
             let bxOff = bx;
             q.g.forEach((gv, gi) => {
               const segW = (gv.today / maxTotal) * bw;
@@ -1123,7 +1137,7 @@
             drawCellText(ctx, fmtPct(gv.diff, gv.prev), rx, ry, c.w, rowH, { bg, color: col, align: 'center', font: boldF, px: 3 });
           } else {
             let text = '', align = 'right', bg = zebra, color = '#111827', font = regF, br = false;
-            if (c.k === 'name') { text = `${q.name} (${q.storeCount})`; align = 'left'; font = `800 28px ${FONT_UI}`; br = true; }
+            if (c.k === 'name') { text = `${q.name} (${q.storeCount})`; align = 'left'; font = `800 19.5px ${FONT_UI}`; br = true; }
             else if (c.k === 'avg') { text = fmtDec1(q.avgPerShop); br = true; font = boldF; }
             else if (c.k === 'gt') { text = fmtNum(q.g[c.gi].today); font = boldF; }
             else if (c.k === 'gp') { text = data.hasPrevFile ? fmtNum(q.g[c.gi].prev) : '-'; color = '#475569'; }
@@ -1148,17 +1162,17 @@
         else if (c.k === 'gd') text = fmtSigned(t.g[c.gi].diff);
         else if (c.k === 'gpct') text = fmtPct(t.g[c.gi].diff, t.g[c.gi].prev);
         else if (c.k === 'gs') { text = fmtNum(t.g[c.gi].stock); br = c.gi < meta.length - 1; }
-        drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#063318', align, font: `900 29px ${FONT_UI}`, px: 4, border: '#6ea884', borderRight: br });
+        drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#063318', align, font: `900 20.5px ${FONT_UI}`, px: 4, border: '#6ea884', borderRight: br });
         tx += c.w;
       });
       ctx.restore();
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 12); ctx.stroke();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 10); ctx.stroke();
 
-      ry += footH + 10;
-      ctx.fillStyle = '#334155'; ctx.font = `700 20px ${FONT_UI}`;
+      ry += footH + 9;
+      ctx.fillStyle = '#334155'; ctx.font = `700 14px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       ctx.fillText(`Xếp theo tổng bán khung ${data.slot}h · ${meta.map((m, i) => `N${i + 1}: ${m.name}`).join(' | ')}`, pad + 4, ry, actualTableW - 8);
-      ctx.fillText('Xanh = tăng · Đỏ = giảm · Lưu ý các ST có tồn kho nhưng chưa bán' + (data.isDemo ? ' · (Dữ liệu mẫu)' : ''), pad + 4, ry + 26, actualTableW - 8);
+      ctx.fillText('Xanh = tăng · Đỏ = giảm · Lưu ý các ST có tồn kho nhưng chưa bán' + (data.isDemo ? ' · (Dữ liệu mẫu)' : ''), pad + 4, ry + 19, actualTableW - 8);
       return canvas;
     }
 
@@ -1179,7 +1193,7 @@
       const pad = 10, tableW = cols.reduce((s, c) => s + c.w, 0), W = tableW + pad * 2;
       const actualTableW = tableW;
 
-      const heroH = 86, h1 = 46, h2 = 40, rowH = 50, hdrRowH = 52, footH = isLastPage ? 56 : 0, noteH = 44;
+      const heroH = 68, h1 = 34, h2 = 30, rowH = 38, hdrRowH = 40, footH = isLastPage ? 44 : 0, noteH = 34;
       const bodyH = pageQltps.reduce((sum, q) => sum + hdrRowH + q.stores.length * rowH, 0);
       const H = pad + heroH + 8 + h1 + h2 + bodyH + footH + noteH;
       const { canvas, ctx } = createHiDpiCanvas(W, H);
@@ -1187,30 +1201,30 @@
 
       const grad = ctx.createLinearGradient(pad, pad, W - pad, pad + heroH);
       grad.addColorStop(0, '#0a4a26'); grad.addColorStop(1, '#177a3f');
-      ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 12); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.font = `800 34px ${FONT_UI}`;
+      ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 10); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 24px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText(`${cfg.title.toUpperCase()} THEO SIÊU THỊ (${pageIdx + 1}/${totalPages})`, pad + 16, pad + 12, actualTableW - 180);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = `600 20px ${FONT_UI}`;
-      ctx.fillText(`Khung ${data.slot}h · ${meta.length} nhóm SP · So với ${cfg.prevLabel}`, pad + 16, pad + 54, actualTableW - 180);
-      drawPill(ctx, `${pageIdx + 1}/${totalPages}`, W - pad - 56, pad + heroH / 2, '#fcd34d', '#064e3b', `900 24px ${FONT_UI}`, 40);
+      ctx.fillText(`${cfg.titleDetail || DEFAULT_CFG.titleDetail} (${pageIdx + 1}/${totalPages})`, pad + 14, pad + 11, actualTableW - 140);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = `600 14px ${FONT_UI}`;
+      ctx.fillText(`Khung ${data.slot}h · ${meta.length} nhóm SP · So với ${cfg.prevLabel}`, pad + 14, pad + 42, actualTableW - 140);
+      drawPill(ctx, `${pageIdx + 1}/${totalPages}`, W - pad - 44, pad + heroH / 2, '#fcd34d', '#064e3b', `900 17px ${FONT_UI}`, 28);
 
       const y0 = pad + heroH + 8, totalH = h1 + h2 + bodyH + footH;
       ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, totalH, 10); ctx.fill();
       ctx.save(); roundRect(ctx, pad, y0, actualTableW, totalH, 10); ctx.clip();
 
       let cx = pad;
-      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b', 22); cx += c.w; } });
+      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b', 15.5); cx += c.w; } });
       meta.forEach((gm, gi) => {
         const gCols = cols.filter(c => c.grp === gi), gW = gCols.reduce((s, c) => s + c.w, 0);
-        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header, 22);
-        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub, 20); sx += c.w; });
+        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header, 15.5);
+        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub, 14); sx += c.w; });
         cx += gW;
       });
 
       let ry = y0 + h1 + h2;
-      const boldF = `800 28px ${FONT_UI}`;
-      const regF = `700 27px ${FONT_UI}`;
+      const boldF = `800 19.5px ${FONT_UI}`;
+      const regF = `700 19px ${FONT_UI}`;
 
       pageQltps.forEach(q => {
         let gx = pad;
@@ -1232,8 +1246,8 @@
           const zebra = sIdx % 2 === 1 ? '#f4f7f5' : '#ffffff'; let rx = pad;
           cols.forEach(c => {
             let text = '', align = 'right', bg = zebra, color = '#111827', font = regF, br = false;
-            if (c.k === 'idx') { text = sIdx + 1; align = 'center'; color = '#475569'; br = true; font = `700 22px ${FONT_UI}`; }
-            else if (c.k === 'name') { text = `${st.id} ${st.name}`; align = 'left'; br = true; font = `700 26px ${FONT_UI}`; }
+            if (c.k === 'idx') { text = sIdx + 1; align = 'center'; color = '#475569'; br = true; font = `700 15.5px ${FONT_UI}`; }
+            else if (c.k === 'name') { text = `${st.id} ${st.name}`; align = 'left'; br = true; font = `700 18px ${FONT_UI}`; }
             else if (c.k === 'total') { text = fmtNum(st.totalToday); font = boldF; br = true; }
             else {
               const gv = st.g[c.gi];
@@ -1260,15 +1274,15 @@
           else if (c.k === 'gp') text = data.hasPrevFile ? fmtNum(t.g[c.gi].prev) : '-';
           else if (c.k === 'gd') text = fmtSigned(t.g[c.gi].diff);
           else if (c.k === 'gs') { text = fmtNum(t.g[c.gi].stock); br = c.gi < meta.length - 1; }
-          drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#063318', align, font: `900 28px ${FONT_UI}`, px: 4, border: '#6ea884', borderRight: br });
+          drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#063318', align, font: `900 19.5px ${FONT_UI}`, px: 4, border: '#6ea884', borderRight: br });
           tx += c.w;
         });
       }
       ctx.restore();
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; roundRect(ctx, pad, y0, actualTableW, totalH, 10); ctx.stroke();
-      ctx.fillStyle = '#334155'; ctx.font = `700 20px ${FONT_UI}`;
+      ctx.fillStyle = '#334155'; ctx.font = `700 14px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText('+/-: xanh = tăng, đỏ = giảm · Ô Nay nền đỏ = có tồn kho nhưng chưa bán', pad + 4, y0 + totalH + 10, actualTableW - 8);
+      ctx.fillText('+/-: xanh = tăng, đỏ = giảm · Ô Nay nền đỏ = có tồn kho nhưng chưa bán', pad + 4, y0 + totalH + 9, actualTableW - 8);
       return canvas;
     }
 
