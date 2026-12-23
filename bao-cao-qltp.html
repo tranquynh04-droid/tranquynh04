@@ -214,14 +214,17 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold">Quét ảnh poster bằng AI (Gemini · Miễn phí)</h2>
-            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Up ảnh poster KM ngay trên từng nhóm sản phẩm bên dưới để tự đọc tên model.</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-sm font-bold">Quét ảnh poster bằng AI (Gemini · Miễn phí)</h2>
+              <span id="keyStatusBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Chưa có key</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Dán key 1 lần duy nhất — tự động lưu riêng trên điện thoại (tránh mở ẩn danh / trình duyệt trong Zalo).</p>
           </div>
           <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-xs font-semibold bhx-text underline shrink-0">Lấy key miễn phí →</a>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="relative flex-1 min-w-[200px]">
-            <input id="cfgGeminiKey" type="password" placeholder="Dán Gemini API Key (chỉ lưu riêng trên điện thoại)"
+            <input id="cfgGeminiKey" type="password" autocomplete="off" placeholder="Dán Gemini API Key (tự động lưu riêng trên máy)"
               class="w-full pl-3 pr-14 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] bhx-ring font-mono" />
             <button id="btnToggleKey" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] cursor-pointer px-1">Hiện</button>
           </div>
@@ -1285,8 +1288,24 @@
     // =========================================================================
     // 8. GEMINI AI POSTER SCANNER (PER DYNAMIC GROUP)
     // =========================================================================
+    function updateKeyBadge(k) {
+      const b = document.getElementById('keyStatusBadge');
+      if (!b) return;
+      if (k && k.trim()) {
+        b.textContent = '✓ Đã lưu key';
+        b.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30';
+      } else {
+        b.textContent = 'Chưa có key';
+        b.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]';
+      }
+    }
     function loadGeminiKey() { try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch { return ''; } }
-    function saveGeminiKey(k) { try { localStorage.setItem(GEMINI_KEY_STORAGE, k.trim()); } catch {} }
+    function saveGeminiKey(k) {
+      const val = String(k || '').trim();
+      try { if (val) localStorage.setItem(GEMINI_KEY_STORAGE, val); else localStorage.removeItem(GEMINI_KEY_STORAGE); } catch {}
+      if (val) dbPut('gemini_api_key', val); else dbDel('gemini_api_key');
+      updateKeyBadge(val);
+    }
     function resizeImageToJpegBase64(file, maxDim = 1600) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader(); reader.onerror = () => reject(new Error('Không đọc được ảnh.'));
@@ -1404,12 +1423,30 @@
       renderQuickTable();
     }));
     document.getElementById('searchStore').addEventListener('input', renderQuickTable);
-    document.getElementById('cfgGeminiKey').value = loadGeminiKey();
+    const initKey = loadGeminiKey();
+    document.getElementById('cfgGeminiKey').value = initKey;
+    updateKeyBadge(initKey);
+    document.getElementById('cfgGeminiKey').addEventListener('input', (e) => {
+      saveGeminiKey(e.target.value);
+    });
     document.getElementById('btnToggleKey').addEventListener('click', () => { const i = document.getElementById('cfgGeminiKey'), b = document.getElementById('btnToggleKey'); if (i.type === 'password') { i.type = 'text'; b.textContent = 'Ẩn'; } else { i.type = 'password'; b.textContent = 'Hiện'; } });
-    document.getElementById('btnSaveKey').addEventListener('click', () => { saveGeminiKey(document.getElementById('cfgGeminiKey').value); showBanner('Đã lưu Gemini API Key.', 'success'); });
+    document.getElementById('btnSaveKey').addEventListener('click', () => {
+      const k = document.getElementById('cfgGeminiKey').value.trim();
+      saveGeminiKey(k);
+      showBanner(k ? 'Đã lưu cố định Gemini API Key trên điện thoại (localStorage + IndexedDB).' : 'Đã xóa Gemini API Key khỏi máy.', 'success');
+    });
 
     populateCfgUI();
-    hydrateFromStorage();
+    hydrateFromStorage().then(async () => {
+      if (!loadGeminiKey()) {
+        const dbKey = await dbGet('gemini_api_key');
+        if (dbKey) {
+          document.getElementById('cfgGeminiKey').value = dbKey;
+          try { localStorage.setItem(GEMINI_KEY_STORAGE, dbKey); } catch {}
+          updateKeyBadge(dbKey);
+        }
+      }
+    });
   </script>
 </body>
 </html>
