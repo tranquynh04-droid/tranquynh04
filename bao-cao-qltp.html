@@ -877,50 +877,65 @@
     }
 
     // =========================================================================
-    // 6. DYNAMIC MULTI-GROUP 2× PNG RENDERER (1 TO 6 GROUPS)
+    // 6. DYNAMIC MULTI-GROUP 2× PNG RENDERER (MOBILE ULTRA-READABLE, TIGHT)
     // =========================================================================
-    function createHiDpiCanvas(w, h) { const dpr = 2, c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; const ctx = c.getContext('2d'); ctx.scale(dpr, dpr); return { canvas: c, ctx }; }
+    const FONT_UI = '"Arial Narrow", "Roboto Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    function createHiDpiCanvas(w, h) {
+      const dpr = 2, c = document.createElement('canvas');
+      c.width = w * dpr; c.height = h * dpr;
+      const ctx = c.getContext('2d');
+      ctx.scale(dpr, dpr);
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '-0.4px';
+      return { canvas: c, ctx };
+    }
     function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-    function drawPill(ctx, text, cx, cy, bg, fg, font = '700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif') {
-      ctx.font = font; const pw = ctx.measureText(text).width + 20, ph = 28;
+    function drawPill(ctx, text, cx, cy, bg, fg, font = `800 22px ${FONT_UI}`, ph = 34) {
+      ctx.font = font; const pw = ctx.measureText(text).width + 14;
       ctx.fillStyle = bg; roundRect(ctx, cx - pw / 2, cy - ph / 2, pw, ph, ph / 2); ctx.fill();
       ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, cx, cy + 0.5);
     }
     function drawCellText(ctx, text, x, y, w, h, opts = {}) {
-      const { bg = null, color = '#111827', align = 'right', font = '500 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', px = 10, border = '#e5e7eb', borderRight = false } = opts;
+      const { bg = null, color = '#111827', align = 'right', font = `700 28px ${FONT_UI}`, px = 4, border = '#cbd5e1', borderRight = false } = opts;
       if (bg) { ctx.fillStyle = bg; ctx.fillRect(x, y, w, h); }
       if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x + w, y + h); ctx.stroke(); }
-      if (borderRight) { ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.stroke(); }
+      if (borderRight) { ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.stroke(); }
       ctx.fillStyle = color; ctx.font = font; ctx.textBaseline = 'middle';
       ctx.textAlign = align;
       const tx = align === 'left' ? x + px : align === 'center' ? x + w / 2 : x + w - px;
-      let s = String(text ?? ''); const maxW = w - px * 2;
-      if (ctx.measureText(s).width > maxW && maxW > 12) { while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1); s += '…'; }
-      ctx.fillText(s, tx, y + h / 2 + 0.5);
+      const s = String(text ?? '');
+      const maxW = Math.max(8, w - px * 2);
+      ctx.fillText(s, tx, y + h / 2 + 1, maxW);
     }
-    function drawHeaderCell(ctx, text, x, y, w, h, bg) {
+    function drawHeaderCell(ctx, text, x, y, w, h, bg, fSize = 22) {
       ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
-      ctx.fillStyle = '#ffffff'; ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 ${fSize}px ${FONT_UI}`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const words = String(text || '').split(' '), lines = []; let line = '';
-      for (const word of words) { const test = line ? line + ' ' + word : word; if (ctx.measureText(test).width > w - 12 && line) { lines.push(line); line = word; } else line = test; }
+      for (const word of words) {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width > w - 6 && line) { lines.push(line); line = word; } else line = test;
+      }
       if (line) lines.push(line);
-      const startY = y + h / 2 - ((lines.length - 1) * 18) / 2;
-      lines.slice(0, 3).forEach((ln, i) => ctx.fillText(ln, x + w / 2, startY + i * 18));
+      const show = lines.slice(0, 2);
+      const lh = fSize + 3;
+      const startY = y + h / 2 - ((show.length - 1) * lh) / 2;
+      show.forEach((ln, i) => ctx.fillText(ln, x + w / 2, startY + i * lh + 0.5, Math.max(10, w - 6)));
     }
 
     function buildDynamicCols(meta, includePct, isDetail) {
       const cols = isDetail
-        ? [{ k: 'idx', w: 50, label: '#' }, { k: 'name', w: 320, label: 'Siêu thị' }, { k: 'total', w: 104, label: 'Tổng bán' }]
-        : [{ k: 'idx', w: 60, label: '#' }, { k: 'name', w: 290, label: 'QLTP (số ST)' }, { k: 'total', w: 165, label: 'Tổng bán' }, { k: 'avg', w: 94, label: 'TB/shop' }];
-      const cw = meta.length >= 4 ? 86 : 96;
+        ? [{ k: 'idx', w: 40, label: '#' }, { k: 'name', w: 268, label: 'Siêu thị' }, { k: 'total', w: 80, label: 'Tổng' }]
+        : [{ k: 'idx', w: 48, label: '#' }, { k: 'name', w: 238, label: 'QLTP (ST)' }, { k: 'total', w: 112, label: 'Tổng' }, { k: 'avg', w: 74, label: 'TB' }];
+      const cw = isDetail
+        ? (meta.length >= 4 ? 64 : 72)
+        : (meta.length >= 4 ? 68 : 76);
       meta.forEach((_, gi) => {
-        cols.push({ k: 'gt', gi, w: cw, label: 'Hôm nay', grp: gi });
+        cols.push({ k: 'gt', gi, w: cw, label: 'Nay', grp: gi });
         cols.push({ k: 'gp', gi, w: cw, label: cfg.prevLabel, grp: gi });
-        cols.push({ k: 'gd', gi, w: cw + 10, label: '+/-', grp: gi });
-        if (!isDetail && includePct && gi === 0) cols.push({ k: 'gpct', gi, w: 86, label: '%', grp: gi });
-        cols.push({ k: 'gs', gi, w: cw + 12, label: 'Tồn', grp: gi });
+        cols.push({ k: 'gd', gi, w: cw + 8, label: '+/-', grp: gi });
+        if (!isDetail && includePct && gi === 0) cols.push({ k: 'gpct', gi, w: 76, label: '%', grp: gi });
+        cols.push({ k: 'gs', gi, w: cw + 14, label: 'Tồn', grp: gi });
       });
       return cols;
     }
@@ -928,63 +943,61 @@
     function renderQltpSummaryCanvas(data) {
       const meta = data.groupsMeta;
       const cols = buildDynamicCols(meta, cfg.showPct, false);
-      const pad = 26, tableW = cols.reduce((s, c) => s + c.w, 0), W = Math.max(1180, tableW + pad * 2);
-      const actualTableW = W - pad * 2;
-      const scaleLast = actualTableW - tableW;
-      if (scaleLast > 0) cols[1].w += scaleLast;
+      const pad = 10, tableW = cols.reduce((s, c) => s + c.w, 0), W = tableW + pad * 2;
+      const actualTableW = tableW;
 
-      const heroH = 138;
-      const summaryBarH = 62;
+      const heroH = 112;
+      const summaryBarH = 56;
       const colsPerRow = meta.length === 1 ? 1 : (meta.length === 2 || meta.length === 4 ? 2 : 3);
       const cardRows = Math.ceil(meta.length / colsPerRow);
-      const cardH = 136, cardGap = 14;
-      const kpiBlockH = summaryBarH + 14 + cardRows * cardH + (cardRows - 1) * cardGap;
+      const cardH = 148, cardGap = 8;
+      const kpiBlockH = summaryBarH + 8 + cardRows * cardH + (cardRows - 1) * cardGap;
       const hasSlots = (data.slotTotals || []).filter(x => x.total !== null).length >= 2;
-      const slotStripH = hasSlots ? 64 : 0;
-      const h1 = 54, h2 = 46, rowH = 58, footH = 60, noteH = 72;
-      const H = pad + heroH + 16 + kpiBlockH + (hasSlots ? slotStripH + 14 : 0) + 16 + h1 + h2 + data.qltps.length * rowH + footH + noteH;
+      const slotStripH = hasSlots ? 58 : 0;
+      const h1 = 48, h2 = 42, rowH = 60, footH = 58, noteH = 62;
+      const H = pad + heroH + 8 + kpiBlockH + (hasSlots ? slotStripH + 8 : 0) + 10 + h1 + h2 + data.qltps.length * rowH + footH + noteH;
 
       const { canvas, ctx } = createHiDpiCanvas(W, H);
-      ctx.fillStyle = '#f3f6f4'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#eef2ef'; ctx.fillRect(0, 0, W, H);
 
       const grad = ctx.createLinearGradient(pad, pad, W - pad, pad + heroH);
       grad.addColorStop(0, '#0a4a26'); grad.addColorStop(0.55, '#177a3f'); grad.addColorStop(1, '#1ea858');
-      ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 18); ctx.fill();
+      ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 14); ctx.fill();
 
-      drawPill(ctx, `KHUNG ${data.slot}H`, pad + 72, pad + 32, '#fcd34d', '#064e3b', '800 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
-      drawPill(ctx, `${meta.length} NHÓM SP · ĐÃ GHIM TỒN`, pad + 266, pad + 32, 'rgba(255,255,255,0.2)', '#ffffff', '700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
-
-      ctx.fillStyle = '#ffffff'; ctx.font = '800 31px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText(`${cfg.title.toUpperCase()} THEO QLTP – SO VỚI TUẦN TRƯỚC`, pad + 24, pad + 56);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = '500 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText(cfg.sub2 || '', pad + 24, pad + 100);
+      drawPill(ctx, `KHUNG ${data.slot}H`, pad + 78, pad + 26, '#fcd34d', '#064e3b', `800 20px ${FONT_UI}`, 30);
+      drawPill(ctx, `${meta.length} NHÓM SP`, pad + 210, pad + 26, 'rgba(255,255,255,0.22)', '#ffffff', `800 19px ${FONT_UI}`, 30);
 
       // Legend pills for all N groups
-      let lx = W - pad - 22;
+      let lx = W - pad - 12;
       for (let i = meta.length - 1; i >= 0; i--) {
         const txt = `■ N${i + 1}`;
-        ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        const pw = ctx.measureText(txt).width + 20;
-        drawPill(ctx, txt, lx - pw / 2, pad + 32, 'rgba(255,255,255,0.18)', meta[i].pal.pillBg);
-        lx -= pw + 8;
+        ctx.font = `800 19px ${FONT_UI}`;
+        const pw = ctx.measureText(txt).width + 14;
+        drawPill(ctx, txt, lx - pw / 2, pad + 26, 'rgba(255,255,255,0.2)', meta[i].pal.pillBg, `800 19px ${FONT_UI}`, 30);
+        lx -= pw + 6;
       }
+
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 40px ${FONT_UI}`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(`${cfg.title.toUpperCase()} THEO QLTP – SO TUẦN TRƯỚC`, pad + 16, pad + 48, actualTableW - 32);
 
       // Compact TOÀN MIỀN summary bar
       const t = data.totals;
-      const sby = pad + heroH + 16;
-      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, sby, actualTableW, summaryBarH, 14); ctx.fill();
-      ctx.strokeStyle = '#dbe4de'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = '#0f5c30'; ctx.font = '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const sby = pad + heroH + 8;
+      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, sby, actualTableW, summaryBarH, 12); ctx.fill();
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#0f5c30'; ctx.font = `800 26px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(`TOÀN MIỀN (${t.storeCount} ST · ${data.qltps.length} QLTP)   |   Tổng bán: ${fmtNum(t.totalToday)}   ·   TB chung: ${fmtDec1(t.avgPerShop)} / shop`, pad + 22, sby + summaryBarH / 2 + 0.5);
-      const alertTxt = t.zeroSaleWithStock > 0 ? `Lưu ý: ${t.zeroSaleWithStock} ST có tồn chưa bán` : 'Tất cả ST có tồn đều đã bán';
-      ctx.font = '700 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      const apw = ctx.measureText(alertTxt).width + 24;
-      drawPill(ctx, alertTxt, W - pad - 18 - apw / 2, sby + summaryBarH / 2, t.zeroSaleWithStock > 0 ? '#fef3c7' : '#dcfce7', t.zeroSaleWithStock > 0 ? '#92400e' : '#166534', '700 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
+      const sumTxt = `TOÀN MIỀN (${t.storeCount} ST · ${data.qltps.length} QLTP) | Tổng: ${fmtNum(t.totalToday)} · TB: ${fmtDec1(t.avgPerShop)}`;
+      const alertTxt = t.zeroSaleWithStock > 0 ? `Lưu ý: ${t.zeroSaleWithStock} ST chưa bán` : '0 ST chưa bán';
+      ctx.font = `800 21px ${FONT_UI}`;
+      const apw = ctx.measureText(alertTxt).width + 18;
+      ctx.font = `800 26px ${FONT_UI}`;
+      ctx.fillText(sumTxt, pad + 14, sby + summaryBarH / 2 + 1, actualTableW - apw - 36);
+      drawPill(ctx, alertTxt, W - pad - 10 - apw / 2, sby + summaryBarH / 2, t.zeroSaleWithStock > 0 ? '#fef3c7' : '#dcfce7', t.zeroSaleWithStock > 0 ? '#92400e' : '#166534', `800 21px ${FONT_UI}`, 34);
 
       // Per-group KPI Card Grid (every active group gets full stats!)
-      const gridY = sby + summaryBarH + 14;
+      const gridY = sby + summaryBarH + 8;
       const cardW = (actualTableW - cardGap * (colsPerRow - 1)) / colsPerRow;
       meta.forEach((gm, gi) => {
         const row = Math.floor(gi / colsPerRow);
@@ -993,116 +1006,106 @@
         const ky = gridY + row * (cardH + cardGap);
         const gv = t.g[gi];
 
-        ctx.fillStyle = '#ffffff'; roundRect(ctx, kx, ky, cardW, cardH, 14); ctx.fill();
-        ctx.strokeStyle = '#dbe4de'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; roundRect(ctx, kx, ky, cardW, cardH, 12); ctx.fill();
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.stroke();
         ctx.fillStyle = gm.pal.header; roundRect(ctx, kx, ky, 8, cardH, 4); ctx.fill();
 
-        // Group title (truncated cleanly)
+        // Group title
         ctx.fillStyle = gm.pal.header;
-        ctx.font = '800 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.font = `800 23px ${FONT_UI}`;
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-        let gTitle = `N${gi + 1} · ${gm.name || 'Nhóm ' + (gi + 1)}`;
-        const maxTitleW = cardW - 40;
-        if (ctx.measureText(gTitle).width > maxTitleW) {
-          while (gTitle.length > 4 && ctx.measureText(gTitle + '…').width > maxTitleW) gTitle = gTitle.slice(0, -1);
-          gTitle += '…';
-        }
-        ctx.fillText(gTitle, kx + 20, ky + 14);
+        ctx.fillText(`N${gi + 1} · ${gm.name || 'Nhóm ' + (gi + 1)}`, kx + 16, ky + 10, cardW - 26);
 
-        // Main row: Big Tổng bán + TB/shop pill
+        // Big Tổng bán + TB/shop pill
         ctx.fillStyle = '#111827';
-        ctx.font = '800 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        ctx.fillText(fmtNum(gv.today), kx + 20, ky + 40);
+        ctx.font = `900 48px ${FONT_UI}`;
+        ctx.fillText(fmtNum(gv.today), kx + 16, ky + 38, cardW * 0.5);
 
         const avgTxt = `TB/shop: ${fmtDec1(gv.avgPerShop)}`;
-        ctx.font = '700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        const avgW = ctx.measureText(avgTxt).width + 20;
-        drawPill(ctx, avgTxt, kx + cardW - 18 - avgW / 2, ky + 56, '#f1f5f9', '#0f172a', '700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
+        ctx.font = `800 22px ${FONT_UI}`;
+        const avgW = Math.min(cardW * 0.45, ctx.measureText(avgTxt).width + 18);
+        drawPill(ctx, avgTxt, kx + cardW - 12 - avgW / 2, ky + 62, '#e2e8f0', '#0f172a', `800 22px ${FONT_UI}`, 36);
 
         // Comparison row vs prior week
-        ctx.font = '600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        ctx.fillStyle = '#4b5563';
+        ctx.font = `700 22px ${FONT_UI}`;
+        ctx.fillStyle = '#374151';
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         if (data.hasPrevFile) {
-          const cmpLbl = `So ${cfg.prevLabel}:`;
-          ctx.fillText(cmpLbl, kx + 20, ky + 83);
-          const lblW = ctx.measureText(cmpLbl).width;
-          const isUp = gv.diff > 0;
-          const isDn = gv.diff < 0;
-          const cmpTxt = `${fmtSigned(gv.diff)} (${fmtPct(gv.diff, gv.prev)})`;
-          ctx.font = '700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-          const cpw = ctx.measureText(cmpTxt).width + 18;
-          drawPill(ctx, cmpTxt, kx + 28 + lblW + cpw / 2, ky + 91, isUp ? '#dcfce7' : (isDn ? '#fee2e2' : '#f3f4f6'), isUp ? '#166534' : (isDn ? '#991b1b' : '#374151'), '700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
+          const cmpTxt = `So ${cfg.prevLabel}: ${fmtSigned(gv.diff)} (${fmtPct(gv.diff, gv.prev)})`;
+          const isUp = gv.diff > 0, isDn = gv.diff < 0;
+          ctx.fillStyle = isUp ? '#15803d' : (isDn ? '#b91c1c' : '#374151');
+          ctx.font = `800 23px ${FONT_UI}`;
+          ctx.fillText(cmpTxt, kx + 16, ky + 92, cardW - 26);
         } else {
-          ctx.fillText(`So ${cfg.prevLabel}: chưa nạp file`, kx + 20, ky + 83);
+          ctx.fillText(`So ${cfg.prevLabel}: chưa nạp file`, kx + 16, ky + 92, cardW - 26);
         }
 
         // Bottom row: Tồn + ST có tồn chưa bán
-        ctx.font = '600 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        ctx.fillStyle = '#374151';
+        ctx.font = `700 22px ${FONT_UI}`;
+        ctx.fillStyle = '#1f2937';
         ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-        ctx.fillText(`Tồn: ${fmtNum(gv.stock)}`, kx + 20, ky + 109);
+        ctx.fillText(`Tồn: ${fmtNum(gv.stock)}`, kx + 16, ky + 118, cardW * 0.48);
 
         const zeroTxt = gv.zeroSale > 0 ? `${gv.zeroSale} ST chưa bán` : '0 ST chưa bán';
-        ctx.fillStyle = gv.zeroSale > 0 ? '#b45309' : '#166534';
-        ctx.font = '700 13.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = gv.zeroSale > 0 ? '#b45309' : '#15803d';
+        ctx.font = `800 22px ${FONT_UI}`;
         ctx.textAlign = 'right';
-        ctx.fillText(zeroTxt, kx + cardW - 18, ky + 109);
+        ctx.fillText(zeroTxt, kx + cardW - 14, ky + 118, cardW * 0.48);
       });
 
-      let y0 = gridY + cardRows * cardH + (cardRows - 1) * cardGap + 16;
+      let y0 = gridY + cardRows * cardH + (cardRows - 1) * cardGap + 8;
       if (hasSlots) {
-        ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, slotStripH, 14); ctx.fill();
-        ctx.strokeStyle = '#dbe4de'; ctx.stroke();
-        ctx.fillStyle = '#0f5c30'; ctx.font = '700 15.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillText('TIẾN ĐỘ TRONG NGÀY:', pad + 22, y0 + slotStripH / 2);
-        const slotW = (actualTableW - 260) / 4;
+        ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, slotStripH, 12); ctx.fill();
+        ctx.strokeStyle = '#cbd5e1'; ctx.stroke();
+        ctx.fillStyle = '#0f5c30'; ctx.font = `800 22px ${FONT_UI}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('TIẾN ĐỘ:', pad + 14, y0 + slotStripH / 2);
+        const slotW = (actualTableW - 125) / 4;
         data.slotTotals.forEach((st, i) => {
-          const sx = pad + 235 + i * slotW, isCur = st.slot === data.slot;
-          ctx.fillStyle = isCur ? '#177a3f' : (st.total !== null ? '#e6f4ec' : '#f3f4f6');
-          roundRect(ctx, sx, y0 + 11, slotW - 16, slotStripH - 22, 10); ctx.fill();
-          ctx.fillStyle = isCur ? '#ffffff' : (st.total !== null ? '#0f5c30' : '#9ca3af');
-          ctx.font = '700 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText(`${st.slot}h: ${st.total !== null ? fmtNum(st.total) : '—'}`, sx + (slotW - 16) / 2, y0 + slotStripH / 2 + 0.5);
+          const sx = pad + 115 + i * slotW, isCur = st.slot === data.slot;
+          ctx.fillStyle = isCur ? '#177a3f' : (st.total !== null ? '#dcfce7' : '#f1f5f9');
+          roundRect(ctx, sx, y0 + 8, slotW - 8, slotStripH - 16, 8); ctx.fill();
+          ctx.fillStyle = isCur ? '#ffffff' : (st.total !== null ? '#0f5c30' : '#94a3b8');
+          ctx.font = `800 23px ${FONT_UI}`; ctx.textAlign = 'center';
+          ctx.fillText(`${st.slot}h: ${st.total !== null ? fmtNum(st.total) : '—'}`, sx + (slotW - 8) / 2, y0 + slotStripH / 2 + 1, slotW - 14);
         });
-        y0 += slotStripH + 14;
+        y0 += slotStripH + 8;
       }
 
       const tableTotalH = h1 + h2 + data.qltps.length * rowH + footH;
-      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 14); ctx.fill();
-      ctx.save(); roundRect(ctx, pad, y0, actualTableW, tableTotalH, 14); ctx.clip();
+      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 12); ctx.fill();
+      ctx.save(); roundRect(ctx, pad, y0, actualTableW, tableTotalH, 12); ctx.clip();
 
       let cx = pad;
-      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b'); cx += c.w; } });
+      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b', 22); cx += c.w; } });
       meta.forEach((gm, gi) => {
         const gCols = cols.filter(c => c.grp === gi), gW = gCols.reduce((s, c) => s + c.w, 0);
-        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header);
-        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub); sx += c.w; });
+        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header, 22);
+        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub, 20); sx += c.w; });
         cx += gW;
       });
 
       const maxTotal = Math.max(...data.qltps.map(q => q.totalToday), 1);
       let ry = y0 + h1 + h2;
-      const boldF = '700 16.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      const regF = '500 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const boldF = `800 29px ${FONT_UI}`;
+      const regF = `700 28px ${FONT_UI}`;
 
       data.qltps.forEach((q, idx) => {
-        const zebra = idx % 2 === 1 ? '#f8faf9' : '#ffffff';
+        const zebra = idx % 2 === 1 ? '#f4f7f5' : '#ffffff';
         let rx = pad;
         cols.forEach(c => {
           if (c.k === 'idx') {
             ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
-            ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
-            if (idx < 3) drawPill(ctx, String(idx + 1), rx + c.w / 2, ry + rowH / 2, ['#fef3c7', '#e5e7eb', '#ffedd5'][idx], ['#b45309', '#374151', '#c2410c'][idx], '800 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
-            else drawCellText(ctx, idx + 1, rx, ry, c.w, rowH, { color: '#6b7280', align: 'center', border: null, font: regF });
-            ctx.strokeStyle = '#d1d5db'; ctx.beginPath(); ctx.moveTo(rx + c.w, ry); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
+            ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
+            if (idx < 3) drawPill(ctx, String(idx + 1), rx + c.w / 2, ry + rowH / 2, ['#fef3c7', '#e5e7eb', '#ffedd5'][idx], ['#b45309', '#374151', '#c2410c'][idx], `800 24px ${FONT_UI}`, 34);
+            else drawCellText(ctx, idx + 1, rx, ry, c.w, rowH, { color: '#475569', align: 'center', border: null, font: regF });
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(rx + c.w, ry); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke(); ctx.lineWidth = 1;
           } else if (c.k === 'total') {
             ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
-            ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
-            ctx.fillStyle = '#0f3d21'; ctx.font = '800 17.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-            ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(fmtNum(q.totalToday), rx + c.w - 10, ry + 20);
-            const bw = c.w - 20, bx = rx + 10, by = ry + 37, bh = 10;
-            ctx.fillStyle = '#e5e7eb'; roundRect(ctx, bx, by, bw, bh, 5); ctx.fill();
+            ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
+            ctx.fillStyle = '#0f3d21'; ctx.font = `900 31px ${FONT_UI}`;
+            ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(fmtNum(q.totalToday), rx + c.w - 5, ry + 23, c.w - 10);
+            const bw = c.w - 10, bx = rx + 5, by = ry + 42, bh = 10;
+            ctx.fillStyle = '#e2e8f0'; roundRect(ctx, bx, by, bw, bh, 5); ctx.fill();
             let bxOff = bx;
             q.g.forEach((gv, gi) => {
               const segW = (gv.today / maxTotal) * bw;
@@ -1110,25 +1113,22 @@
             });
           } else if (c.k === 'gd') {
             const val = q.g[c.gi].diff;
-            ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
-            ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
-            if (data.hasPrevFile && val > 0) drawPill(ctx, fmtSigned(val), rx + c.w / 2, ry + rowH / 2, '#dcfce7', '#166534', '700 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
-            else if (data.hasPrevFile && val < 0) drawPill(ctx, fmtSigned(val), rx + c.w / 2, ry + rowH / 2, '#fee2e2', '#991b1b', '700 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
-            else drawCellText(ctx, fmtSigned(val), rx, ry, c.w, rowH, { color: '#6b7280', align: 'center', border: null, font: regF });
+            const bg = (data.hasPrevFile && val > 0) ? '#dcfce7' : (data.hasPrevFile && val < 0) ? '#fee2e2' : zebra;
+            const col = (data.hasPrevFile && val > 0) ? '#14532d' : (data.hasPrevFile && val < 0) ? '#991b1b' : '#475569';
+            drawCellText(ctx, fmtSigned(val), rx, ry, c.w, rowH, { bg, color: col, align: 'right', font: boldF, px: 4 });
           } else if (c.k === 'gpct') {
             const gv = q.g[c.gi];
-            ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
-            ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
-            if (data.hasPrevFile && gv.diff > 0) drawPill(ctx, fmtPct(gv.diff, gv.prev), rx + c.w / 2, ry + rowH / 2, '#dcfce7', '#166534', '700 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
-            else drawCellText(ctx, fmtPct(gv.diff, gv.prev), rx, ry, c.w, rowH, { color: '#4b5563', align: 'center', border: null, font: regF });
+            const bg = (data.hasPrevFile && gv.diff > 0) ? '#dcfce7' : zebra;
+            const col = (data.hasPrevFile && gv.diff > 0) ? '#14532d' : '#334155';
+            drawCellText(ctx, fmtPct(gv.diff, gv.prev), rx, ry, c.w, rowH, { bg, color: col, align: 'center', font: boldF, px: 3 });
           } else {
             let text = '', align = 'right', bg = zebra, color = '#111827', font = regF, br = false;
-            if (c.k === 'name') { text = `${q.name} (${q.storeCount})`; align = 'left'; font = boldF; br = true; }
-            else if (c.k === 'avg') { text = fmtDec1(q.avgPerShop); br = true; }
+            if (c.k === 'name') { text = `${q.name} (${q.storeCount})`; align = 'left'; font = `800 28px ${FONT_UI}`; br = true; }
+            else if (c.k === 'avg') { text = fmtDec1(q.avgPerShop); br = true; font = boldF; }
             else if (c.k === 'gt') { text = fmtNum(q.g[c.gi].today); font = boldF; }
-            else if (c.k === 'gp') { text = data.hasPrevFile ? fmtNum(q.g[c.gi].prev) : '-'; color = '#6b7280'; }
+            else if (c.k === 'gp') { text = data.hasPrevFile ? fmtNum(q.g[c.gi].prev) : '-'; color = '#475569'; }
             else if (c.k === 'gs') { text = fmtNum(q.g[c.gi].stock); br = c.gi < meta.length - 1; }
-            drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, borderRight: br });
+            drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, px: 4, borderRight: br });
           }
           rx += c.w;
         });
@@ -1148,17 +1148,17 @@
         else if (c.k === 'gd') text = fmtSigned(t.g[c.gi].diff);
         else if (c.k === 'gpct') text = fmtPct(t.g[c.gi].diff, t.g[c.gi].prev);
         else if (c.k === 'gs') { text = fmtNum(t.g[c.gi].stock); br = c.gi < meta.length - 1; }
-        drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#0a3d1f', align, font: '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', border: '#9cc7ac', borderRight: br });
+        drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#063318', align, font: `900 29px ${FONT_UI}`, px: 4, border: '#6ea884', borderRight: br });
         tx += c.w;
       });
       ctx.restore();
-      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 14); ctx.stroke();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 12); ctx.stroke();
 
-      ry += footH + 16;
-      ctx.fillStyle = '#4b5563'; ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ry += footH + 10;
+      ctx.fillStyle = '#334155'; ctx.font = `700 20px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText(`Xếp theo tổng bán khung ${data.slot}h · ${meta.map((m, i) => `N${i + 1}: ${m.name}`).join(' | ')}`, pad + 6, ry);
-      ctx.fillText('Badge xanh = tăng so với tuần trước · đỏ = giảm · Lưu ý các ST có tồn kho nhưng chưa bán' + (data.isDemo ? ' · (Dữ liệu mẫu)' : ''), pad + 6, ry + 23);
+      ctx.fillText(`Xếp theo tổng bán khung ${data.slot}h · ${meta.map((m, i) => `N${i + 1}: ${m.name}`).join(' | ')}`, pad + 4, ry, actualTableW - 8);
+      ctx.fillText('Xanh = tăng · Đỏ = giảm · Lưu ý các ST có tồn kho nhưng chưa bán' + (data.isDemo ? ' · (Dữ liệu mẫu)' : ''), pad + 4, ry + 26, actualTableW - 8);
       return canvas;
     }
 
@@ -1176,42 +1176,41 @@
     function renderStorePageCanvas(pageQltps, pageIdx, totalPages, data, isLastPage) {
       const meta = data.groupsMeta;
       const cols = buildDynamicCols(meta, false, true);
-      const pad = 24, tableW = cols.reduce((s, c) => s + c.w, 0), W = Math.max(1140, tableW + pad * 2);
-      const actualTableW = W - pad * 2;
-      if (actualTableW > tableW) cols[1].w += (actualTableW - tableW);
+      const pad = 10, tableW = cols.reduce((s, c) => s + c.w, 0), W = tableW + pad * 2;
+      const actualTableW = tableW;
 
-      const heroH = 98, h1 = 52, h2 = 44, rowH = 46, hdrRowH = 48, footH = isLastPage ? 54 : 0, noteH = 62;
+      const heroH = 86, h1 = 46, h2 = 40, rowH = 50, hdrRowH = 52, footH = isLastPage ? 56 : 0, noteH = 44;
       const bodyH = pageQltps.reduce((sum, q) => sum + hdrRowH + q.stores.length * rowH, 0);
-      const H = pad + heroH + 14 + h1 + h2 + bodyH + footH + noteH;
+      const H = pad + heroH + 8 + h1 + h2 + bodyH + footH + noteH;
       const { canvas, ctx } = createHiDpiCanvas(W, H);
-      ctx.fillStyle = '#f3f6f4'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#eef2ef'; ctx.fillRect(0, 0, W, H);
 
       const grad = ctx.createLinearGradient(pad, pad, W - pad, pad + heroH);
       grad.addColorStop(0, '#0a4a26'); grad.addColorStop(1, '#177a3f');
-      ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 16); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.font = '800 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 12); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 34px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText(`${cfg.title.toUpperCase()} THEO SIÊU THỊ (${pageIdx + 1}/${totalPages})`, pad + 24, pad + 20);
-      ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.font = '500 15.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText(`Khung ${data.slot}h · ${meta.length} nhóm SP · So với ${cfg.prevLabel}`, pad + 24, pad + 58);
-      drawPill(ctx, `TRANG ${pageIdx + 1}/${totalPages}`, W - pad - 78, pad + heroH / 2, '#fcd34d', '#064e3b', '800 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
+      ctx.fillText(`${cfg.title.toUpperCase()} THEO SIÊU THỊ (${pageIdx + 1}/${totalPages})`, pad + 16, pad + 12, actualTableW - 180);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = `600 20px ${FONT_UI}`;
+      ctx.fillText(`Khung ${data.slot}h · ${meta.length} nhóm SP · So với ${cfg.prevLabel}`, pad + 16, pad + 54, actualTableW - 180);
+      drawPill(ctx, `${pageIdx + 1}/${totalPages}`, W - pad - 56, pad + heroH / 2, '#fcd34d', '#064e3b', `900 24px ${FONT_UI}`, 40);
 
-      const y0 = pad + heroH + 14, totalH = h1 + h2 + bodyH + footH;
-      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, totalH, 14); ctx.fill();
-      ctx.save(); roundRect(ctx, pad, y0, actualTableW, totalH, 14); ctx.clip();
+      const y0 = pad + heroH + 8, totalH = h1 + h2 + bodyH + footH;
+      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, totalH, 10); ctx.fill();
+      ctx.save(); roundRect(ctx, pad, y0, actualTableW, totalH, 10); ctx.clip();
 
       let cx = pad;
-      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b'); cx += c.w; } });
+      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b', 22); cx += c.w; } });
       meta.forEach((gm, gi) => {
         const gCols = cols.filter(c => c.grp === gi), gW = gCols.reduce((s, c) => s + c.w, 0);
-        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header);
-        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub); sx += c.w; });
+        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header, 22);
+        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub, 20); sx += c.w; });
         cx += gW;
       });
 
       let ry = y0 + h1 + h2;
-      const boldF = '700 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      const regF = '500 15.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const boldF = `800 28px ${FONT_UI}`;
+      const regF = `700 27px ${FONT_UI}`;
 
       pageQltps.forEach(q => {
         let gx = pad;
@@ -1224,26 +1223,26 @@
           else if (c.k === 'gp') text = data.hasPrevFile ? fmtNum(q.g[c.gi].prev) : '-';
           else if (c.k === 'gd') text = fmtSigned(q.g[c.gi].diff);
           else if (c.k === 'gs') { text = fmtNum(q.g[c.gi].stock); br = c.gi < meta.length - 1; }
-          drawCellText(ctx, text, gx, ry, c.w, hdrRowH, { bg: '#cde5d6', color: '#0a3d1f', align, font: boldF, border: '#a6ceb5', borderRight: br });
+          drawCellText(ctx, text, gx, ry, c.w, hdrRowH, { bg: '#cde5d6', color: '#063318', align, font: boldF, px: 4, border: '#6ea884', borderRight: br });
           gx += c.w;
         });
         ry += hdrRowH;
 
         q.stores.forEach((st, sIdx) => {
-          const zebra = sIdx % 2 === 1 ? '#f8faf9' : '#ffffff'; let rx = pad;
+          const zebra = sIdx % 2 === 1 ? '#f4f7f5' : '#ffffff'; let rx = pad;
           cols.forEach(c => {
             let text = '', align = 'right', bg = zebra, color = '#111827', font = regF, br = false;
-            if (c.k === 'idx') { text = sIdx + 1; align = 'center'; color = '#6b7280'; br = true; }
-            else if (c.k === 'name') { text = `${st.id} ${st.name}`; align = 'left'; br = true; }
+            if (c.k === 'idx') { text = sIdx + 1; align = 'center'; color = '#475569'; br = true; font = `700 22px ${FONT_UI}`; }
+            else if (c.k === 'name') { text = `${st.id} ${st.name}`; align = 'left'; br = true; font = `700 26px ${FONT_UI}`; }
             else if (c.k === 'total') { text = fmtNum(st.totalToday); font = boldF; br = true; }
             else {
               const gv = st.g[c.gi];
               if (c.k === 'gt') { text = fmtNum(gv.today); font = boldF; if (gv.today === 0 && gv.stock > 0) { bg = '#fecaca'; color = '#991b1b'; } }
-              else if (c.k === 'gp') { text = gv.hasPrev ? fmtNum(gv.prev) : '-'; color = '#6b7280'; }
-              else if (c.k === 'gd') { text = gv.hasPrev ? fmtSigned(gv.diff) : '-'; if (gv.hasPrev && gv.diff > 0) { bg = '#dcfce7'; color = '#166534'; } else if (gv.hasPrev && gv.diff < 0) { bg = '#fee2e2'; color = '#991b1b'; } }
+              else if (c.k === 'gp') { text = gv.hasPrev ? fmtNum(gv.prev) : '-'; color = '#475569'; }
+              else if (c.k === 'gd') { text = gv.hasPrev ? fmtSigned(gv.diff) : '-'; if (gv.hasPrev && gv.diff > 0) { bg = '#dcfce7'; color = '#14532d'; } else if (gv.hasPrev && gv.diff < 0) { bg = '#fee2e2'; color = '#991b1b'; } }
               else if (c.k === 'gs') { text = fmtNum(gv.stock); br = c.gi < meta.length - 1; }
             }
-            drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, borderRight: br });
+            drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, px: 3, borderRight: br });
             rx += c.w;
           });
           ry += rowH;
@@ -1261,15 +1260,15 @@
           else if (c.k === 'gp') text = data.hasPrevFile ? fmtNum(t.g[c.gi].prev) : '-';
           else if (c.k === 'gd') text = fmtSigned(t.g[c.gi].diff);
           else if (c.k === 'gs') { text = fmtNum(t.g[c.gi].stock); br = c.gi < meta.length - 1; }
-          drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#0a3d1f', align, font: '800 16.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', border: '#9cc7ac', borderRight: br });
+          drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#063318', align, font: `900 28px ${FONT_UI}`, px: 4, border: '#6ea884', borderRight: br });
           tx += c.w;
         });
       }
       ctx.restore();
-      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; roundRect(ctx, pad, y0, actualTableW, totalH, 14); ctx.stroke();
-      ctx.fillStyle = '#4b5563'; ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; roundRect(ctx, pad, y0, actualTableW, totalH, 10); ctx.stroke();
+      ctx.fillStyle = '#334155'; ctx.font = `700 20px ${FONT_UI}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText('+/-: xanh = tăng, đỏ = giảm · Ô Hôm nay nền đỏ = có tồn kho nhưng chưa bán (cần lưu ý đôn đốc)', pad + 6, y0 + totalH + 14);
+      ctx.fillText('+/-: xanh = tăng, đỏ = giảm · Ô Nay nền đỏ = có tồn kho nhưng chưa bán', pad + 4, y0 + totalH + 10, actualTableW - 8);
       return canvas;
     }
 
