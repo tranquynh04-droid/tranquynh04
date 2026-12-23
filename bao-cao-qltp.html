@@ -289,6 +289,26 @@
         </div>
       </div>
 
+      <!-- Auto-generated Line Message Commentary -->
+      <div class="bg-[var(--card)] border border-[#177a3f]/40 rounded-2xl p-3.5 space-y-2.5 shadow-sm anim-in">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold bhx-text">💬 Nhận xét nhanh gửi Line</h3>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Tổng hợp từ bảng đầu tiên (SL bán, số ST bán, so với tuần trước) — bấm Copy để dán thẳng vào nhóm.</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnRegenLine" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[#177a3f] cursor-pointer">
+              ↻ Tạo lại
+            </button>
+            <button id="btnCopyLine" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bhx-green bhx-green-hover text-white cursor-pointer shadow-sm">
+              📋 Copy tin nhắn
+            </button>
+          </div>
+        </div>
+        <textarea id="lineSummaryText" rows="11"
+          class="w-full p-3 rounded-xl text-xs sm:text-sm leading-relaxed bg-[var(--background)] border border-[var(--border)] bhx-ring font-sans"></textarea>
+      </div>
+
       <div id="gallery" class="space-y-4"></div>
 
       <!-- Dynamic Quick Alert Filter Table -->
@@ -1328,8 +1348,68 @@
         item.canvas.className = 'preview-img border border-[var(--border)]';
         card.append(head, item.canvas); gallery.appendChild(card);
       });
+      const lineBox = document.getElementById('lineSummaryText');
+      if (lineBox) lineBox.value = generateLineSummaryText(reportData);
       renderQuickTable();
       if (doSwitchTab) switchTab('output');
+    }
+
+    function generateLineSummaryText(data) {
+      const t = data.totals;
+      const meta = data.groupsMeta;
+      const lines = [];
+      const title = (cfg.title || DEFAULT_CFG.title).trim();
+
+      lines.push(`📊 ${title} | Khung ${data.slot}h`);
+      lines.push(`━━━━━━━━━━━━━━`);
+      lines.push(`🏪 Toàn miền: ${t.storeCount} ST (${data.qltps.length} QLTP)`);
+      lines.push(`🔥 Tổng bán: ${fmtNum(t.totalToday)} (TB ${fmtDec1(t.avgPerShop)}/shop)`);
+
+      const activeStoresAny = data.allStores.filter(s => s.totalToday > 0).length;
+      lines.push(`✅ Số ST phát sinh bán: ${activeStoresAny}/${t.storeCount} ST (${Math.round((activeStoresAny / Math.max(1, t.storeCount)) * 100)}%)`);
+      if (t.zeroSaleWithStock > 0) {
+        lines.push(`⚠️ Lưu ý: còn ${t.zeroSaleWithStock} ST có tồn nhưng chưa bán!`);
+      } else {
+        lines.push(`🎉 Xuất sắc: 100% ST có tồn đều đã bán!`);
+      }
+
+      lines.push('');
+      lines.push(`📦 Chi tiết theo từng nhóm hàng:`);
+      meta.forEach((gm, gi) => {
+        const gv = t.g[gi];
+        const soldCount = data.allStores.filter(s => s.g[gi].today > 0).length;
+        const pctStores = Math.round((soldCount / Math.max(1, t.storeCount)) * 100);
+        let cmp = '';
+        if (data.hasPrevFile) {
+          const icon = gv.diff > 0 ? '🚀' : (gv.diff < 0 ? '📉' : '➖');
+          cmp = ` | ${icon} So ${cfg.prevLabel}: ${fmtSigned(gv.diff)} (${fmtPct(gv.diff, gv.prev)})`;
+        }
+        lines.push(`• ${gm.name || 'Nhóm ' + (gi + 1)}: ${fmtNum(gv.today)} (TB ${fmtDec1(gv.avgPerShop)}/shop)${cmp}`);
+        lines.push(`  ↳ ${soldCount}/${t.storeCount} ST đã bán (${pctStores}%) · ${gv.zeroSale} ST có tồn chưa bán · Tồn: ${fmtNum(gv.stock)}`);
+      });
+
+      if (data.qltps.length > 0) {
+        const medals = ['🥇', '🥈', '🥉'];
+        const top = data.qltps.slice(0, 3);
+        lines.push('');
+        lines.push(`🏆 Top QLTP dẫn đầu:`);
+        top.forEach((q, i) => {
+          lines.push(`${medals[i] || '•'} ${q.name} (${q.storeCount} ST): ${fmtNum(q.totalToday)} (TB ${fmtDec1(q.avgPerShop)}/shop)`);
+        });
+
+        if (data.qltps.length > 3) {
+          const bottom = data.qltps.slice(-2).reverse();
+          lines.push('');
+          lines.push(`💪 QLTP cần tăng tốc:`);
+          bottom.forEach(q => {
+            lines.push(`• ${q.name} (${q.storeCount} ST): ${fmtNum(q.totalToday)} (TB ${fmtDec1(q.avgPerShop)}/shop)`);
+          });
+        }
+      }
+
+      lines.push('');
+      lines.push(`Anh/chị QLTP bám sát các ST có tồn chưa bán để kéo số khung tiếp theo nhé! 🔥💪`);
+      return lines.join('\n');
     }
 
     function renderQuickTable() {
@@ -1588,6 +1668,27 @@
       const k = document.getElementById('cfgGeminiKey').value.trim();
       saveGeminiKey(k);
       showBanner(k ? 'Đã lưu cố định Gemini API Key trên điện thoại (localStorage + IndexedDB).' : 'Đã xóa Gemini API Key khỏi máy.', 'success');
+    });
+
+    document.getElementById('btnRegenLine').addEventListener('click', () => {
+      if (!reportData) return;
+      document.getElementById('lineSummaryText').value = generateLineSummaryText(reportData);
+      showBanner('Đã tạo lại nội dung nhận xét gửi Line!', 'info');
+    });
+    document.getElementById('btnCopyLine').addEventListener('click', async () => {
+      const ta = document.getElementById('lineSummaryText');
+      const btn = document.getElementById('btnCopyLine');
+      if (!ta.value.trim()) return;
+      try {
+        await navigator.clipboard.writeText(ta.value);
+      } catch {
+        ta.select();
+        document.execCommand('copy');
+      }
+      const old = btn.textContent;
+      btn.textContent = '✓ Đã copy!';
+      showBanner('Đã copy tin nhắn nhận xét — bạn mở Line và dán gửi ngay nhé!', 'success');
+      setTimeout(() => { btn.textContent = old; }, 2000);
     });
 
     populateCfgUI();
