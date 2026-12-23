@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>BHX Báo Cáo v3 · Tùy chỉnh 1–6 Nhóm SP</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .anim-in { animation: slideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .hero-grad { background: linear-gradient(125deg, #0b4f29 0%, #177a3f 55%, #1ca352 100%); }
+    .shimmer-bar {
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.18) 50%, rgba(255,255,255,0) 100%);
+      background-size: 200% 100%;
+      animation: shimmer 3.6s linear infinite;
+    }
+    .bhx-green { background-color: #177a3f; }
+    .bhx-green-hover:hover { background-color: #126132; }
+    .bhx-text { color: #177a3f; }
+    .bhx-ring:focus { outline: none; box-shadow: 0 0 0 2px rgba(23, 122, 63, 0.35); border-color: #177a3f; }
+    canvas.preview-img { width: 100%; height: auto; display: block; border-radius: 10px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-3xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- Gradient Hero Header -->
+    <header class="hero-grad text-white rounded-2xl p-4 relative overflow-hidden shadow-md anim-in">
+      <div class="shimmer-bar absolute inset-0 pointer-events-none"></div>
+      <div class="relative flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-xl bg-white text-[#0f5c30] font-black flex items-center justify-center shrink-0 text-sm tracking-tight shadow-sm">
+            BHX
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/20">MẪU MỚI v3</span>
+              <span id="hdrSlotPill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-300 text-emerald-950">Khung 22h</span>
+              <span id="hdrGrpPill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/20">2 nhóm SP</span>
+            </div>
+            <h1 class="text-base sm:text-lg font-extrabold leading-tight truncate mt-0.5">Báo Cáo Theo QLTP &amp; Siêu Thị</h1>
+          </div>
+        </div>
+        <button id="btnLoadDemo" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 border border-white/30 text-white transition cursor-pointer shrink-0">
+          Xem dữ liệu mẫu
+        </button>
+      </div>
+
+      <!-- Intraday Slot Selector (12 - 15 - 18 - 22) -->
+      <div class="relative mt-3 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs text-white/90 font-medium">Khung giờ đổ data hôm nay:</div>
+        <div id="slotBar" class="flex items-center gap-1 bg-black/20 rounded-xl p-1">
+          <button data-slot="12" class="slot-btn px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition text-white/80 hover:text-white">
+            12h <span class="slot-dot inline-block w-1.5 h-1.5 rounded-full bg-white/30 ml-0.5 align-middle"></span>
+          </button>
+          <button data-slot="15" class="slot-btn px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition text-white/80 hover:text-white">
+            15h <span class="slot-dot inline-block w-1.5 h-1.5 rounded-full bg-white/30 ml-0.5 align-middle"></span>
+          </button>
+          <button data-slot="18" class="slot-btn px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition text-white/80 hover:text-white">
+            18h <span class="slot-dot inline-block w-1.5 h-1.5 rounded-full bg-white/30 ml-0.5 align-middle"></span>
+          </button>
+          <button data-slot="22" class="slot-btn px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition bg-white text-emerald-900 shadow-sm">
+            22h <span class="slot-dot inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 ml-0.5 align-middle"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Step Tabs -->
+    <nav class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="tablist">
+      <button data-tab="upload" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition cursor-pointer bhx-green text-white shadow-sm">
+        1. Dữ liệu cố định &amp; Giờ
+      </button>
+      <button data-tab="config" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
+        2. Nhóm SP &amp; AI Poster
+      </button>
+      <button data-tab="output" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
+        3. Báo cáo &amp; Tải PNG
+      </button>
+    </nav>
+
+    <!-- Status Banner -->
+    <div id="statusBanner" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium border"></div>
+
+    <!-- TAB 1: FIXED BASELINE FILES + INTRADAY SLOT UPLOAD -->
+    <section id="tab-upload" class="space-y-3 anim-in">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold flex items-center gap-1.5">🔒 2 File gốc cố định (Chỉ cần đổ 1 lần)</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Tự động lưu trên điện thoại bằng IndexedDB — các khung 12h / 15h / 18h / 22h sẽ dùng lại để so sánh.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold">Tồn kho thực tế (Link 322) <span class="text-red-500">*</span></div>
+                <div id="infoStock" class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">Chưa lưu file tồn kho</div>
+              </div>
+              <span id="badgeStock" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] shrink-0">Trống</span>
+            </div>
+            <div class="flex gap-1.5">
+              <label class="flex-1 text-center px-2.5 py-1.5 rounded-lg text-xs font-semibold bhx-green bhx-green-hover text-white cursor-pointer transition">
+                <input id="fileStock" type="file" accept=".csv,.tsv,.xlsx,.txt" class="hidden" />
+                Chọn / Thay file
+              </label>
+              <button id="clearStock" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-red-600 cursor-pointer">Xóa</button>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold">Số bán tuần trước (Link 126)</div>
+                <div id="infoPrev" class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">Chưa lưu file tuần trước</div>
+              </div>
+              <span id="badgePrev" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] shrink-0">Tùy chọn</span>
+            </div>
+            <div class="flex gap-1.5">
+              <label class="flex-1 text-center px-2.5 py-1.5 rounded-lg text-xs font-semibold bhx-green bhx-green-hover text-white cursor-pointer transition">
+                <input id="filePrev" type="file" accept=".csv,.tsv,.xlsx,.txt" class="hidden" />
+                Chọn / Thay file
+              </label>
+              <button id="clearPrev" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-red-600 cursor-pointer">Xóa</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-dashed border-[var(--border)] bg-[var(--background)] p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold">Mapping Mã ST → QLTP <span class="font-normal text-[var(--muted-foreground)]">(cố định, nếu file POS thiếu cột QLTP)</span></div>
+            <div id="infoMap" class="text-xs text-[var(--muted-foreground)] truncate">Chưa nạp file mapping</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="badgeMap" class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">Tùy chọn</span>
+            <label class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-[#177a3f] bhx-text cursor-pointer hover:bg-[#177a3f]/10">
+              <input id="fileMap" type="file" accept=".csv,.tsv,.xlsx,.txt" class="hidden" />
+              Chọn file
+            </label>
+            <button id="clearMap" type="button" class="px-2 py-1 rounded-lg text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-red-600 cursor-pointer">Xóa</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[#177a3f]/40 rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold bhx-text">⏱ Dữ liệu bán hôm nay theo khung giờ (Link 126)</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Chọn khung giờ ở thanh xanh phía trên — mỗi khung lưu riêng để theo dõi tiến độ 12h → 15h → 18h → 22h.</p>
+        </div>
+
+        <label class="block rounded-xl border-2 border-dashed border-[#177a3f]/50 hover:border-[#177a3f] bg-[#177a3f]/5 p-4 cursor-pointer transition text-center">
+          <input id="fileToday" type="file" accept=".csv,.tsv,.xlsx,.txt" class="hidden" />
+          <div class="text-sm font-bold bhx-text" id="todayUploadTitle">Tải file bán thực tế — Khung 22h</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1" id="infoToday">Chạm để chọn file .xlsx hoặc .csv từ điện thoại</div>
+          <div class="mt-2">
+            <span id="badgeToday" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">Chưa có</span>
+          </div>
+        </label>
+
+        <div id="slotStatusGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button id="btnGoConfig" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold bg-[var(--card)] border border-[var(--border)] hover:border-[#177a3f] cursor-pointer transition">
+          Tiếp: Nhóm SP →
+        </button>
+        <button id="btnGenerateFromUpload" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-bold bhx-green bhx-green-hover text-white cursor-pointer transition shadow-sm">
+          Xuất báo cáo PNG ngay
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: CONFIG, DYNAMIC PRODUCT GROUPS (1–6) & GEMINI AI POSTER SCANNER -->
+    <section id="tab-config" class="hidden space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <h2 class="text-sm font-bold">Thông tin tiêu đề báo cáo</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] mb-1">Tiêu đề chính</label>
+            <input id="cfgTitle" type="text" class="w-full px-3 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] bhx-ring" />
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] mb-1">Nhãn cột so sánh</label>
+            <input id="cfgPrevLabel" type="text" class="w-full px-3 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] bhx-ring" />
+          </div>
+          <div>
+            <label class="block text-xs text-[var(--muted-foreground)] mb-1">Dòng phụ / ghi chú</label>
+            <input id="cfgSub2" type="text" class="w-full px-3 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] bhx-ring" />
+          </div>
+          <div class="flex flex-wrap items-center gap-4 pt-2 sm:pt-5">
+            <label class="flex items-center gap-2 text-xs cursor-pointer">
+              <input id="cfgShowPct" type="checkbox" class="accent-[#177a3f]" checked />
+              Hiện cột <strong>%</strong> (Nhóm 1)
+            </label>
+            <label class="flex items-center gap-2 text-xs">
+              ST / trang:
+              <input id="cfgMaxRows" type="number" min="15" max="80" class="w-16 px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-xs bhx-ring" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Poster Scanner Key -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">Quét ảnh poster bằng AI (Gemini · Miễn phí)</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Up ảnh poster KM ngay trên từng nhóm sản phẩm bên dưới để tự đọc tên model.</p>
+          </div>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-xs font-semibold bhx-text underline shrink-0">Lấy key miễn phí →</a>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 min-w-[200px]">
+            <input id="cfgGeminiKey" type="password" placeholder="Dán Gemini API Key (chỉ lưu riêng trên điện thoại)"
+              class="w-full pl-3 pr-14 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] bhx-ring font-mono" />
+            <button id="btnToggleKey" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] cursor-pointer px-1">Hiện</button>
+          </div>
+          <button id="btnSaveKey" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[#177a3f] cursor-pointer shrink-0">Lưu key</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Product Groups Header & Add Button -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="text-sm font-bold">
+          Nhóm sản phẩm hôm nay: <span id="grpCountLabel" class="bhx-text">2 nhóm</span>
+          <span class="text-xs font-normal text-[var(--muted-foreground)]">(tùy chỉnh từ 1 đến 6 nhóm)</span>
+        </div>
+        <button id="btnAddGroup" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold bhx-green bhx-green-hover text-white cursor-pointer transition shadow-sm">
+          + Thêm nhóm sản phẩm
+        </button>
+      </div>
+
+      <!-- Dynamic Group Cards Container -->
+      <div id="groupsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+      <!-- Column Mapping -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">Ghép cột dữ liệu từ file POS</h2>
+          <span class="text-xs text-[var(--muted-foreground)]">Tự động nhận diện</span>
+        </div>
+        <div id="colMapEmpty" class="text-xs text-[var(--muted-foreground)]">Hãy tải file ở bước 1 để kiểm tra/chỉnh tên cột nếu cần.</div>
+        <div id="colMapFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button id="btnSaveCfg" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-[var(--card)] border border-[var(--border)] hover:border-[#177a3f] cursor-pointer">
+          Lưu cấu hình
+        </button>
+        <button id="btnGenerateFromConfig" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-bold bhx-green bhx-green-hover text-white cursor-pointer shadow-sm">
+          Áp dụng &amp; Xuất ảnh PNG →
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 3: OUTPUT IMAGES & LIVE SUMMARY -->
+    <section id="tab-output" class="hidden space-y-3">
+      <div id="kpiStrip" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs text-[var(--muted-foreground)]">
+          Đã xuất <strong id="imgCount" class="text-[var(--foreground)]">0</strong> ảnh PNG sắc nét (mẫu mới 2×)
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnRebuild" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[#177a3f] cursor-pointer">
+            Tạo lại ảnh
+          </button>
+          <button id="btnDownloadAll" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bhx-green bhx-green-hover text-white cursor-pointer">
+            Tải tất cả PNG
+          </button>
+        </div>
+      </div>
+
+      <div id="gallery" class="space-y-4"></div>
+
+      <!-- Dynamic Quick Alert Filter Table -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold">Kiểm tra nhanh siêu thị cần chú ý</h3>
+          <div class="flex flex-wrap gap-1.5">
+            <button data-filter="all" class="alert-filter px-2.5 py-1 rounded-md text-xs font-semibold bhx-green text-white cursor-pointer">Tất cả</button>
+            <button data-filter="neg" class="alert-filter px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">Tồn âm</button>
+            <button data-filter="zero" class="alert-filter px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">Có tồn chưa bán</button>
+          </div>
+        </div>
+        <input id="searchStore" type="text" placeholder="Tìm nhanh mã ST, tên ST hoặc QLTP…" class="w-full px-3 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] bhx-ring" />
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead id="quickTableHead"></thead>
+            <tbody id="quickTableBody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIG, PALETTE & DYNAMIC PRODUCT GROUPS (1–6)
+    // =========================================================================
+    const STORAGE_KEY = 'bhx_report_cfg_v4';
+    const GEMINI_KEY_STORAGE = 'bhx_gemini_api_key_v1';
+    const TIME_SLOTS = ['12', '15', '18', '22'];
+    const MAX_GROUPS = 6;
+
+    const GROUP_PALETTE = [
+      { header: '#177a3f', sub: '#146b37', bar: '#177a3f', pillBg: '#bbf7d0', pillFg: '#064e3b', label: 'Xanh lá' },
+      { header: '#b45309', sub: '#92400e', bar: '#f59e0b', pillBg: '#fde68a', pillFg: '#78350f', label: 'Vàng cam' },
+      { header: '#0f766e', sub: '#115e59', bar: '#14b8a6', pillBg: '#99f6e4', pillFg: '#134e4a', label: 'Xanh ngọc' },
+      { header: '#1d4ed8', sub: '#1e40af', bar: '#3b82f6', pillBg: '#bfdbfe', pillFg: '#1e3a8a', label: 'Xanh dương' },
+      { header: '#7e22ce', sub: '#6b21a8', bar: '#a855f7', pillBg: '#e9d5ff', pillFg: '#581c87', label: 'Tím' },
+      { header: '#be123c', sub: '#9f1239', bar: '#f43f5e', pillBg: '#fecdd3', pillFg: '#881337', label: 'Hồng đậm' }
+    ];
+
+    const DEFAULT_CFG = {
+      title: 'BVS & KẸO',
+      prevLabel: 'T4 trước',
+      sub2: 'Tồn thực tế đã trừ hàng đi đường · Dữ liệu lưu trên thiết bị',
+      showPct: true,
+      maxRowsPerPage: 45,
+      groups: [
+        {
+          id: 'g1',
+          name: 'BVS hằng ngày mua 4 tặng 4 (gói)',
+          keys: 'băng vệ sinh hàng ngày, bvs hàng ngày, diana hàng ngày, diana cool fresh, diana kháng khuẩn, laurier active fit, kotex hàng ngày'
+        },
+        {
+          id: 'g2',
+          name: 'Kẹo Snickers, My Style, Đại Long (gói/thanh)',
+          keys: 'snickers 20g, snickers 51g, snickers 40g, snickers dâu 40g, snickers 72g, snickers gói 72g, bóc vỏ mix vị 120g, bóc vỏ vị ổi 120g, bóc vỏ vị xoài 120g, khoai lang mật 170g, khoai lang tím 170g'
+        }
+      ]
+    };
+
+    let cfg = loadCfg();
+    let activeSlot = '22';
+    let baselines = { stock: null, prev: null, map: null };
+    let slotFiles = { '12': null, '15': null, '18': null, '22': null };
+    let reportData = null;
+    let renderedPages = [];
+    let currentAlertFilter = 'all';
+
+    function loadCfg() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!s || !Array.isArray(s.groups) || !s.groups.length) return JSON.parse(JSON.stringify(DEFAULT_CFG));
+        return { ...DEFAULT_CFG, ...s, groups: s.groups.slice(0, MAX_GROUPS) };
+      } catch {
+        return JSON.parse(JSON.stringify(DEFAULT_CFG));
+      }
+    }
+
+    function saveCfg() {
+      cfg.title = document.getElementById('cfgTitle').value.trim() || DEFAULT_CFG.title;
+      cfg.prevLabel = document.getElementById('cfgPrevLabel').value.trim() || DEFAULT_CFG.prevLabel;
+      cfg.sub2 = document.getElementById('cfgSub2').value.trim();
+      cfg.showPct = document.getElementById('cfgShowPct').checked;
+      cfg.maxRowsPerPage = Math.max(15, Math.min(80, parseInt(document.getElementById('cfgMaxRows').value, 10) || 45));
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch {}
+      updateGroupBadges();
+    }
+
+    function updateGroupBadges() {
+      const n = cfg.groups.length;
+      document.getElementById('hdrGrpPill').textContent = `${n} nhóm SP`;
+      document.getElementById('grpCountLabel').textContent = `${n} nhóm`;
+      const addBtn = document.getElementById('btnAddGroup');
+      addBtn.disabled = n >= MAX_GROUPS;
+      addBtn.classList.toggle('opacity-50', n >= MAX_GROUPS);
+    }
+
+    function renderGroupCards() {
+      const container = document.getElementById('groupsContainer');
+      container.innerHTML = '';
+      cfg.groups.forEach((grp, idx) => {
+        const pal = GROUP_PALETTE[idx % GROUP_PALETTE.length];
+        const card = document.createElement('div');
+        card.className = 'bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${pal.bar}"></span>
+              <h3 class="text-sm font-bold truncate">Nhóm ${idx + 1}</h3>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="px-2.5 py-1 rounded-md text-xs font-semibold text-white cursor-pointer" style="background:${pal.header}">
+                <input type="file" accept="image/*" class="hidden poster-input" data-idx="${idx}" />
+                Quét ảnh
+              </label>
+              ${cfg.groups.length > 1 ? `<button type="button" data-del="${idx}" class="btn-del-grp px-2 py-1 rounded-md text-xs font-semibold border border-[var(--border)] text-[var(--muted-foreground)] hover:text-red-600 cursor-pointer">Xóa</button>` : ''}
+            </div>
+          </div>
+          <div id="posterResult_${idx}" class="hidden rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 text-xs space-y-1"></div>
+          <input type="text" data-field="name" data-idx="${idx}" value="${(grp.name || '').replace(/"/g, '&quot;')}"
+            class="grp-input w-full px-3 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] bhx-ring"
+            placeholder="Tên nhóm ${idx + 1} (vd: Sữa tươi, Kem, Bánh…)" />
+          <textarea rows="3" data-field="keys" data-idx="${idx}"
+            class="grp-input w-full px-3 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] bhx-ring"
+            placeholder="Từ khóa / tên model lọc, cách nhau dấu phẩy…">${grp.keys || ''}</textarea>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('.grp-input').forEach(el => {
+        el.addEventListener('input', () => {
+          const idx = parseInt(el.dataset.idx, 10);
+          cfg.groups[idx][el.dataset.field] = el.value;
+          saveCfg();
+        });
+      });
+
+      container.querySelectorAll('.btn-del-grp').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.del, 10);
+          if (cfg.groups.length <= 1) return;
+          cfg.groups.splice(idx, 1);
+          saveCfg();
+          renderGroupCards();
+          showBanner(`Đã xóa nhóm sản phẩm. Hiện còn ${cfg.groups.length} nhóm.`, 'info');
+        });
+      });
+
+      container.querySelectorAll('.poster-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const idx = parseInt(inp.dataset.idx, 10);
+          if (e.target.files[0]) scanPosterWithGemini(e.target.files[0], idx);
+          e.target.value = '';
+        });
+      });
+
+      updateGroupBadges();
+    }
+
+    function populateCfgUI() {
+      document.getElementById('cfgTitle').value = cfg.title;
+      document.getElementById('cfgPrevLabel').value = cfg.prevLabel;
+      document.getElementById('cfgSub2').value = cfg.sub2;
+      document.getElementById('cfgShowPct').checked = cfg.showPct;
+      document.getElementById('cfgMaxRows').value = cfg.maxRowsPerPage;
+      renderGroupCards();
+    }
+
+    // =========================================================================
+    // 2. INDEXEDDB PERSISTENCE
+    // =========================================================================
+    const IDB_NAME = 'bhx_dashboard_db_v1';
+    const IDB_STORE = 'datasets';
+    function openDb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function dbPut(k, v) { try { const db = await openDb(); await new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch {} }
+    async function dbGet(k) { try { const db = await openDb(); return await new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readonly'); const r = tx.objectStore(IDB_STORE).get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); }); } catch { return null; } }
+    async function dbDel(k) { try { const db = await openDb(); await new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).delete(k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch {} }
+
+    async function hydrateFromStorage() {
+      baselines.stock = await dbGet('baseline_stock');
+      baselines.prev = await dbGet('baseline_prev');
+      baselines.map = await dbGet('baseline_map');
+      for (const s of TIME_SLOTS) slotFiles[s] = await dbGet(`slot_${s}`);
+      refreshUploadStatusUI();
+      renderColMapUI();
+    }
+
+    // =========================================================================
+    // 3. UI HELPERS & FORMATTERS
+    // =========================================================================
+    function showBanner(msg, type = 'info') {
+      const el = document.getElementById('statusBanner');
+      el.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium border ' + (
+        type === 'success' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300' :
+        type === 'error' ? 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300' :
+        'bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-blue-300'
+      );
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+    function switchTab(tabName) {
+      ['upload', 'config', 'output'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer ' +
+          (active ? 'bhx-green text-white shadow-sm' : 'bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]');
+      });
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    function fmtNum(n) { return (n === null || n === undefined || Number.isNaN(n)) ? '-' : Math.round(n).toLocaleString('vi-VN'); }
+    function fmtSigned(n) { if (n === null || n === undefined || Number.isNaN(n)) return '-'; const r = Math.round(n); return (r > 0 ? '+' : '') + r.toLocaleString('vi-VN'); }
+    function fmtDec1(n) { return (n === null || n === undefined || Number.isNaN(n)) ? '-' : n.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+    function fmtPct(diff, prev) { if (prev === null || prev === undefined || prev === 0) return '-'; const p = Math.round((diff / prev) * 100); return (p >= 0 ? '+' : '') + p + '%'; }
+    function fmtTime(ts) { if (!ts) return ''; const d = new Date(ts), p = n => String(n).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}`; }
+    function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim(); }
+    function parseNumber(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      if (val === null || val === undefined) return 0;
+      let s = String(val).trim(); if (!s || s === '-') return 0;
+      s = s.replace(/\s+/g, '');
+      if (s.includes('.') && s.includes(',')) { s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, ''); }
+      else if (s.includes('.') && /^\-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+      else if (s.includes(',') && /^\-?\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
+      else s = s.replace(',', '.');
+      const n = parseFloat(s); return Number.isFinite(n) ? n : 0;
+    }
+
+    function refreshUploadStatusUI() {
+      const setFixed = (slot, badgeId, infoId, emptyLabel) => {
+        const d = baselines[slot], b = document.getElementById(badgeId), info = document.getElementById(infoId);
+        if (d) {
+          b.textContent = `🔒 ${d.rows.length} dòng`;
+          b.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0';
+          info.textContent = `${d.name} · lưu ${fmtTime(d.savedAt)}`;
+        } else {
+          b.textContent = slot === 'stock' ? 'Chưa có' : 'Tùy chọn';
+          b.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] shrink-0';
+          info.textContent = emptyLabel;
+        }
+      };
+      setFixed('stock', 'badgeStock', 'infoStock', 'Chưa lưu file tồn kho');
+      setFixed('prev', 'badgePrev', 'infoPrev', 'Chưa lưu file tuần trước');
+      setFixed('map', 'badgeMap', 'infoMap', 'Chưa nạp file mapping');
+
+      document.getElementById('hdrSlotPill').textContent = `Khung ${activeSlot}h`;
+      document.getElementById('todayUploadTitle').textContent = `Tải file bán thực tế — Khung ${activeSlot}h`;
+      const cur = slotFiles[activeSlot], bT = document.getElementById('badgeToday'), iT = document.getElementById('infoToday');
+      if (cur) {
+        bT.textContent = `✓ ${cur.rows.length} dòng`;
+        bT.className = 'inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30';
+        iT.textContent = `${cur.name} · nạp lúc ${fmtTime(cur.savedAt)}`;
+      } else {
+        bT.textContent = 'Chưa có';
+        bT.className = 'inline-block text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]';
+        iT.textContent = `Chạm để chọn file .xlsx hoặc .csv khung ${activeSlot}h`;
+      }
+
+      document.querySelectorAll('.slot-btn').forEach(btn => {
+        const s = btn.dataset.slot, active = s === activeSlot, has = Boolean(slotFiles[s]);
+        btn.className = 'slot-btn px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition ' +
+          (active ? 'bg-white text-emerald-900 shadow-sm' : 'text-white/80 hover:text-white');
+        const dot = btn.querySelector('.slot-dot');
+        if (dot) dot.className = 'slot-dot inline-block w-1.5 h-1.5 rounded-full ml-0.5 align-middle ' +
+          (has ? (active ? 'bg-emerald-600' : 'bg-emerald-300') : (active ? 'bg-gray-300' : 'bg-white/30'));
+      });
+
+      const grid = document.getElementById('slotStatusGrid');
+      grid.innerHTML = TIME_SLOTS.map(s => {
+        const d = slotFiles[s], isAct = s === activeSlot;
+        return `<button type="button" data-pick-slot="${s}" class="text-left p-2 rounded-xl border cursor-pointer transition ${isAct ? 'border-[#177a3f] bg-[#177a3f]/10' : 'border-[var(--border)] bg-[var(--background)]'}">
+          <div class="flex items-center justify-between"><span class="font-extrabold">Khung ${s}h</span><span class="text-[11px] ${d ? 'text-emerald-600 font-bold' : 'text-[var(--muted-foreground)]'}">${d ? '✓ Đã đổ' : 'Trống'}</span></div>
+          <div class="text-[11px] text-[var(--muted-foreground)] truncate mt-0.5">${d ? `${d.rows.length} dòng` : 'Chưa có file'}</div>
+        </button>`;
+      }).join('');
+      grid.querySelectorAll('[data-pick-slot]').forEach(el => el.addEventListener('click', () => setActiveSlot(el.dataset.pickSlot)));
+    }
+
+    function setActiveSlot(slot) {
+      activeSlot = String(slot);
+      refreshUploadStatusUI();
+      renderColMapUI();
+      if (reportData) {
+        if (slotFiles[activeSlot] && baselines.stock) { if (buildReportFromFiles()) generateAllOutputs(false); }
+        else if (reportData.isDemo) { reportData = createDemoData(activeSlot); generateAllOutputs(false); }
+      }
+    }
+
+    // =========================================================================
+    // 4. ZERO-DEPENDENCY CSV & XLSX PARSER
+    // =========================================================================
+    async function parseUploadedFile(file) {
+      if (file.name.toLowerCase().endsWith('.xlsx')) return await parseXlsx(await file.arrayBuffer());
+      return parseCsv(await file.text());
+    }
+    function parseCsv(text) {
+      text = text.replace(/^\uFEFF/, '');
+      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (!lines.length) throw new Error('File rỗng.');
+      const sample = lines[0];
+      const counts = { ',': (sample.match(/,/g) || []).length, ';': (sample.match(/;/g) || []).length, '\t': (sample.match(/\t/g) || []).length };
+      const delim = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0] || ',';
+      const parseLine = line => {
+        const res = []; let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+          else if (ch === delim && !inQ) { res.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        res.push(cur.trim()); return res;
+      };
+      const rows = lines.map(parseLine);
+      let hIdx = 0; for (let i = 0; i < Math.min(5, rows.length); i++) if (rows[i].filter(Boolean).length >= 2) { hIdx = i; break; }
+      const headers = rows[hIdx].map((h, i) => h || `Col_${i + 1}`);
+      return { headers, rows: rows.slice(hIdx + 1).map(r => { const o = {}; headers.forEach((h, i) => o[h] = r[i] ?? ''); return o; }) };
+    }
+    async function parseXlsx(arrayBuffer) {
+      if (typeof DecompressionStream === 'undefined') throw new Error('Trình duyệt quá cũ để đọc .xlsx. Vui lòng lưu sang .csv.');
+      const view = new DataView(arrayBuffer), u8 = new Uint8Array(arrayBuffer), dec = new TextDecoder('utf-8');
+      let eocdOffset = -1;
+      for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+      if (eocdOffset < 0) throw new Error('Không đọc được .xlsx.');
+      const cdCount = view.getUint16(eocdOffset + 10, true), cdOffset = view.getUint32(eocdOffset + 16, true), entries = {};
+      let ptr = cdOffset;
+      for (let i = 0; i < cdCount; i++) {
+        if (view.getUint32(ptr, true) !== 0x02014b50) break;
+        const method = view.getUint16(ptr + 10, true), compSize = view.getUint32(ptr + 20, true);
+        const nameLen = view.getUint16(ptr + 28, true), extraLen = view.getUint16(ptr + 30, true), commentLen = view.getUint16(ptr + 32, true);
+        entries[dec.decode(u8.subarray(ptr + 46, ptr + 46 + nameLen))] = { method, compSize, localOffset: view.getUint32(ptr + 42, true) };
+        ptr += 46 + nameLen + extraLen + commentLen;
+      }
+      async function readEntry(name) {
+        const e = entries[name]; if (!e) return null;
+        const dataStart = e.localOffset + 30 + view.getUint16(e.localOffset + 26, true) + view.getUint16(e.localOffset + 28, true);
+        const slice = u8.subarray(dataStart, dataStart + e.compSize);
+        if (e.method === 0) return dec.decode(slice);
+        if (e.method === 8) return dec.decode(await new Response(new Blob([slice]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+        throw new Error('Chuẩn nén .xlsx chưa hỗ trợ.');
+      }
+      let sharedStrings = [];
+      const ssXml = await readEntry('xl/sharedStrings.xml');
+      if (ssXml) sharedStrings = Array.from(new DOMParser().parseFromString(ssXml, 'text/xml').getElementsByTagName('si')).map(si => Array.from(si.getElementsByTagName('t')).map(t => t.textContent || '').join(''));
+      const sheetName = Object.keys(entries).find(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k));
+      if (!sheetName) throw new Error('Không tìm thấy sheet dữ liệu.');
+      const colToIdx = ref => { let idx = 0; for (const ch of (ref || '').replace(/\d+/g, '')) idx = idx * 26 + (ch.charCodeAt(0) - 64); return Math.max(0, idx - 1); };
+      const rawRows = [];
+      for (const rNode of Array.from(new DOMParser().parseFromString(await readEntry(sheetName), 'text/xml').getElementsByTagName('row'))) {
+        const arr = [];
+        for (const cNode of Array.from(rNode.getElementsByTagName('c'))) {
+          const idx = colToIdx(cNode.getAttribute('r')), t = cNode.getAttribute('t');
+          const vNode = cNode.getElementsByTagName('v')[0], isNode = cNode.getElementsByTagName('is')[0];
+          arr[idx] = String((t === 's' && vNode) ? (sharedStrings[parseInt(vNode.textContent, 10)] ?? '') : (t === 'inlineStr' && isNode) ? (isNode.textContent || '') : (vNode ? (vNode.textContent || '') : '')).trim();
+        }
+        if (arr.some(Boolean)) rawRows.push(arr);
+      }
+      if (!rawRows.length) throw new Error('Sheet trống.');
+      const headers = rawRows[0].map((h, i) => h || `Col_${i + 1}`);
+      const maxLen = Math.max(headers.length, ...rawRows.slice(1, 30).map(r => r.length));
+      while (headers.length < maxLen) headers.push(`Col_${headers.length + 1}`);
+      return { headers, rows: rawRows.slice(1).map(r => { const o = {}; headers.forEach((h, i) => o[h] = r[i] ?? ''); return o; }) };
+    }
+
+    // =========================================================================
+    // 5. COLUMN AUTO-DETECTION & DYNAMIC MULTI-GROUP AGGREGATION
+    // =========================================================================
+    function guessCol(headers, patterns) {
+      const normed = headers.map(h => ({ h, n: norm(h) }));
+      for (const p of patterns) { const ex = normed.find(x => x.n === p); if (ex) return ex.h; }
+      for (const p of patterns) { const f = normed.find(x => x.n.includes(p)); if (f) return f.h; }
+      return '';
+    }
+    function autoMapHeaders(type, headers) {
+      if (type === 'sales') return {
+        storeId: guessCol(headers, ['ma sieu thi', 'ma st', 'store id', 'ma kho', 'st']),
+        storeName: guessCol(headers, ['ten sieu thi', 'ten st', 'sieu thi', 'store name', 'ten kho']),
+        qltp: guessCol(headers, ['qltp', 'quan ly', 'am', 'ten qltp']),
+        model: guessCol(headers, ['model', 'ma san pham', 'ten san pham', 'sku', 'san pham', 'ten model', 'ten hang']),
+        qty: guessCol(headers, ['sl ban', 'so luong ban', 'so luong', 'sl', 'qty', 'quantity', 'ban'])
+      };
+      if (type === 'stock') return {
+        storeId: guessCol(headers, ['ma sieu thi', 'ma st', 'store id', 'ma kho', 'st']),
+        storeName: guessCol(headers, ['ten sieu thi', 'ten st', 'sieu thi', 'store name', 'ten kho']),
+        qltp: guessCol(headers, ['qltp', 'quan ly', 'am', 'ten qltp']),
+        model: guessCol(headers, ['model', 'ma san pham', 'ten san pham', 'sku', 'san pham', 'ten model', 'ten hang']),
+        stock: guessCol(headers, ['ton thuc te', 'ton kho', 'so luong ton', 'sl ton', 'ton', 'stock']),
+        transit: guessCol(headers, ['hang di duong', 'di duong', 'dang ve', 'transit'])
+      };
+      return {
+        storeId: guessCol(headers, ['ma sieu thi', 'ma st', 'store id', 'ma kho', 'st']),
+        storeName: guessCol(headers, ['ten sieu thi', 'ten st', 'sieu thi', 'store name']),
+        qltp: guessCol(headers, ['qltp', 'quan ly', 'am', 'ten qltp'])
+      };
+    }
+
+    function renderColMapUI() {
+      const container = document.getElementById('colMapFields'), empty = document.getElementById('colMapEmpty');
+      const items = [
+        slotFiles[activeSlot] && { title: `Bán hôm nay — Khung ${activeSlot}h`, obj: slotFiles[activeSlot], key: `slot_${activeSlot}` },
+        baselines.prev && { title: 'Số bán tuần trước (cố định)', obj: baselines.prev, key: 'baseline_prev' },
+        baselines.stock && { title: 'Tồn kho thực tế (cố định)', obj: baselines.stock, key: 'baseline_stock' },
+        baselines.map && { title: 'Mapping ST → QLTP', obj: baselines.map, key: 'baseline_map' }
+      ].filter(Boolean);
+      if (!items.length) { empty.classList.remove('hidden'); container.classList.add('hidden'); return; }
+      empty.classList.add('hidden'); container.classList.remove('hidden'); container.innerHTML = '';
+      const fieldMeta = { storeId: 'Mã ST', storeName: 'Tên ST', qltp: 'QLTP', model: 'Model / SP', qty: 'SL bán', stock: 'Tồn thực tế', transit: 'Đi đường (trừ)' };
+      items.forEach(it => {
+        const card = document.createElement('div');
+        card.className = 'p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-2';
+        card.innerHTML = `<div class="font-bold text-xs bhx-text">${it.title}</div>`;
+        Object.keys(it.obj.colMap).forEach(fk => {
+          const row = document.createElement('div'); row.className = 'flex items-center justify-between gap-2';
+          const lbl = document.createElement('label'); lbl.className = 'text-[var(--muted-foreground)] shrink-0'; lbl.textContent = fieldMeta[fk] || fk;
+          const sel = document.createElement('select');
+          sel.className = 'min-w-0 flex-1 max-w-[62%] px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-xs';
+          sel.innerHTML = `<option value="">-- Bỏ qua --</option>` + it.obj.headers.map(h => `<option value="${h.replace(/"/g, '&quot;')}" ${it.obj.colMap[fk] === h ? 'selected' : ''}>${h}</option>`).join('');
+          sel.addEventListener('change', () => { it.obj.colMap[fk] = sel.value; dbPut(it.key, it.obj); });
+          row.append(lbl, sel); card.appendChild(row);
+        });
+        container.appendChild(card);
+      });
+    }
+
+    function keywordMatches(mNorm, kNorm) {
+      const tokens = kNorm.split(/\s+/).filter(Boolean);
+      return tokens.length > 0 && tokens.every(t => mNorm.includes(t));
+    }
+    function matchGroupIdx(modelText) {
+      const m = norm(modelText);
+      const lists = cfg.groups.map(g => (g.keys || '').split(',').map(norm).filter(Boolean));
+      for (let i = 0; i < lists.length; i++) {
+        if (lists[i].some(k => keywordMatches(m, k))) return i;
+      }
+      // If only 1 group exists and user left keywords empty, include all rows
+      if (lists.length === 1 && !lists[0].length) return 0;
+      return -1;
+    }
+
+    function buildReportFromFiles() {
+      const today = slotFiles[activeSlot];
+      if (!today || !baselines.stock) {
+        showBanner(`Cần có file Tồn kho cố định (322) và file bán Khung ${activeSlot}h (126).`, 'error');
+        return false;
+      }
+      const gCount = cfg.groups.length;
+      const storeMap = new Map();
+      const qltpLookup = new Map();
+      if (baselines.map) {
+        const cm = baselines.map.colMap;
+        baselines.map.rows.forEach(r => {
+          const id = String(r[cm.storeId] || '').trim();
+          if (id) qltpLookup.set(id, { qltp: String(r[cm.qltp] || 'Chưa phân QLTP').trim(), name: String(r[cm.storeName] || '').trim() });
+        });
+      }
+      function ensure(id, name, qltp) {
+        const sid = String(id || '').trim(); if (!sid) return null;
+        if (!storeMap.has(sid)) {
+          const lk = qltpLookup.get(sid);
+          storeMap.set(sid, {
+            id: sid, name: (name && String(name).trim()) || lk?.name || sid,
+            qltp: (qltp && String(qltp).trim()) || lk?.qltp || 'Chưa phân QLTP',
+            g: Array.from({ length: gCount }, () => ({ today: 0, prev: 0, hasPrev: false, stock: 0 }))
+          });
+        } else {
+          const st = storeMap.get(sid);
+          if ((!st.name || st.name === sid) && name) st.name = String(name).trim();
+          if (st.qltp === 'Chưa phân QLTP' && qltp) st.qltp = String(qltp).trim();
+        }
+        return storeMap.get(sid);
+      }
+
+      const ct = today.colMap;
+      today.rows.forEach(r => {
+        const gi = ct.model ? matchGroupIdx(r[ct.model]) : 0; if (gi < 0) return;
+        const st = ensure(r[ct.storeId], r[ct.storeName], r[ct.qltp]); if (!st) return;
+        st.g[gi].today += parseNumber(r[ct.qty]);
+      });
+      if (baselines.prev) {
+        const cp = baselines.prev.colMap;
+        baselines.prev.rows.forEach(r => {
+          const gi = cp.model ? matchGroupIdx(r[cp.model]) : 0; if (gi < 0) return;
+          const st = ensure(r[cp.storeId], r[cp.storeName], r[cp.qltp]); if (!st) return;
+          st.g[gi].prev += parseNumber(r[cp.qty]); st.g[gi].hasPrev = true;
+        });
+      }
+      const cs = baselines.stock.colMap;
+      baselines.stock.rows.forEach(r => {
+        const gi = cs.model ? matchGroupIdx(r[cs.model]) : 0; if (gi < 0) return;
+        const st = ensure(r[cs.storeId], r[cs.storeName], r[cs.qltp]); if (!st) return;
+        st.g[gi].stock += parseNumber(r[cs.stock]) - (cs.transit ? parseNumber(r[cs.transit]) : 0);
+      });
+
+      const slotTotals = TIME_SLOTS.map(s => {
+        const sf = slotFiles[s]; if (!sf) return { slot: s, total: null };
+        let sum = 0; sf.rows.forEach(r => { if (!sf.colMap.model || matchGroupIdx(r[sf.colMap.model]) >= 0) sum += parseNumber(r[sf.colMap.qty]); });
+        return { slot: s, total: sum };
+      });
+      reportData = aggregateByQltp(Array.from(storeMap.values()), false, Boolean(baselines.prev), activeSlot, slotTotals);
+      showBanner(`Đã tổng hợp Khung ${activeSlot}h (${gCount} nhóm SP): ${reportData.totals.storeCount} ST · ${reportData.qltps.length} QLTP!`, 'success');
+      return true;
+    }
+
+    function aggregateByQltp(stores, isDemo, hasPrevFile, slot, slotTotals = []) {
+      const gCount = cfg.groups.length;
+      const groupMap = new Map();
+      stores.forEach(s => {
+        s.totalToday = s.g.reduce((a, x) => a + x.today, 0);
+        s.g.forEach(x => { x.diff = x.hasPrev ? (x.today - x.prev) : null; });
+        if (!groupMap.has(s.qltp)) groupMap.set(s.qltp, []);
+        groupMap.get(s.qltp).push(s);
+      });
+
+      const qltps = Array.from(groupMap.entries()).map(([name, list]) => {
+        list.sort((a, b) => b.totalToday - a.totalToday || a.id.localeCompare(b.id));
+        const g = Array.from({ length: gCount }, (_, gi) => {
+          const today = list.reduce((a, s) => a + s.g[gi].today, 0);
+          const prev = list.reduce((a, s) => a + (s.g[gi].hasPrev ? s.g[gi].prev : 0), 0);
+          const stock = list.reduce((a, s) => a + s.g[gi].stock, 0);
+          return { today, prev, diff: hasPrevFile ? (today - prev) : null, stock };
+        });
+        const totalToday = g.reduce((a, x) => a + x.today, 0);
+        return { name, storeCount: list.length, stores: list, totalToday, avgPerShop: list.length ? totalToday / list.length : 0, g };
+      }).sort((a, b) => b.totalToday - a.totalToday);
+
+      const storeCount = qltps.reduce((a, q) => a + q.storeCount, 0);
+      const totalToday = qltps.reduce((a, q) => a + q.totalToday, 0);
+      const gTotals = Array.from({ length: gCount }, (_, gi) => {
+        const today = qltps.reduce((a, q) => a + q.g[gi].today, 0);
+        const prev = qltps.reduce((a, q) => a + q.g[gi].prev, 0);
+        const stock = qltps.reduce((a, q) => a + q.g[gi].stock, 0);
+        return { today, prev, diff: hasPrevFile ? (today - prev) : null, stock };
+      });
+      let negStockCount = 0, zeroSaleWithStock = 0;
+      stores.forEach(s => {
+        if (s.g.some(x => x.stock < 0)) negStockCount++;
+        if (s.g.some(x => x.today === 0 && x.stock > 0)) zeroSaleWithStock++;
+      });
+      return {
+        isDemo, hasPrevFile, slot, slotTotals, groupsMeta: cfg.groups.map((g, i) => ({ ...g, pal: GROUP_PALETTE[i % GROUP_PALETTE.length] })),
+        qltps, allStores: stores,
+        totals: { storeCount, totalToday, avgPerShop: storeCount ? totalToday / storeCount : 0, g: gTotals, negStockCount, zeroSaleWithStock }
+      };
+    }
+
+    function createDemoData(slot = '22') {
+      const mult = { '12': 0.30, '15': 0.52, '18': 0.78, '22': 1.0 }[slot] || 1;
+      const sc = v => Math.round(v * mult);
+      const gCount = cfg.groups.length;
+      const rawStores = [
+        ['Hoàng Việt', '36113', 'Đồng Bàng', [[56, 216, 102], [97, 0, 51], [28, 12, 88], [15, 8, 60], [10, 4, 42], [6, 2, 30]]],
+        ['Hoàng Việt', '31524', 'Vạn Thắng', [[36, 45, 54], [64, 0, 176], [22, 10, 74], [19, 6, 45], [8, 3, 29], [5, 1, 20]]],
+        ['Hoàng Việt', '36766', 'Long Thượng', [[0, 21, 127], [20, 0, 197], [14, 9, 55], [0, 5, 40], [4, 2, 18], [3, 1, 16]]],
+        ['Yến Nhi', '36628', '713 Hoàng Hoa Thám', [[5, 8, 249], [109, 0, 338], [31, 15, 92], [24, 11, 70], [12, 6, 51], [7, 2, 22]]],
+        ['Yến Nhi', '37127', 'LUMIERE', [[1, null, 279], [24, null, 202], [11, null, 46], [8, null, 33], [5, null, 21], [2, null, 15]]],
+        ['Yến Nhi', '36563', 'GS5 VinHom', [[0, 2, 278], [2, 2, 159], [6, 4, 38], [3, 2, 28], [2, 1, 14], [0, 2, 19]]],
+        ['Văn Thành', '31522', 'Thái Hòa', [[34, 64, 61], [49, 3, 182], [19, 12, 64], [13, 9, 49], [7, 2, 31], [4, 1, 25]]],
+        ['Văn Thành', '31215', 'Ngọc Mỹ', [[0, 20, 49], [30, 4, 194], [12, 5, 42], [9, 3, 35], [5, 2, 20], [3, 0, 14]]],
+        ['Thúy Vy', '31482', 'Thụy Lôi', [[48, 64, 46], [41, 0, 176], [26, 18, 81], [17, 10, 53], [9, 5, 27], [6, 3, 18]]],
+        ['Thúy Vy', '34865', 'Cầu Chùa', [[0, 0, 154], [0, 1, 344], [5, 4, 44], [2, 2, 25], [1, 1, 19], [0, 1, 12]]],
+        ['Văn Hiền', '30945', 'Kim Anh', [[76, 21, -6], [14, 0, 222], [29, 14, 70], [18, 8, 48], [11, 4, 24], [5, 2, 16]]],
+        ['Văn Hiền', '34910', 'Hiển Ninh', [[25, 52, 144], [59, 0, 72], [21, 9, 56], [12, 7, 39], [8, 3, 21], [4, 2, 14]]],
+        ['Thanh Vũ', '36094', 'Chợ Đanh', [[0, 1, 109], [36, 1, 148], [10, 6, 40], [7, 4, 32], [3, 1, 18], [2, 0, 11]]],
+        ['Thanh Vũ', '31193', 'Hội Xá', [[0, 28, 74], [0, 0, 273], [4, 3, 35], [2, 2, 26], [1, 1, 13], [0, 1, 9]]]
+      ];
+      const stores = rawStores.map(([qltp, id, name, arr]) => ({
+        qltp, id, name,
+        g: Array.from({ length: gCount }, (_, i) => {
+          const [t, p, stk] = arr[i % arr.length];
+          return { today: sc(t), prev: p ?? 0, hasPrev: p !== null, stock: stk };
+        })
+      }));
+      const baseTot = stores.reduce((a, s) => a + s.g.reduce((b, x) => b + x.today, 0), 0) / mult;
+      const slotTotals = [
+        { slot: '12', total: Math.round(baseTot * 0.30) },
+        { slot: '15', total: Math.round(baseTot * 0.52) },
+        { slot: '18', total: Math.round(baseTot * 0.78) },
+        { slot: '22', total: Math.round(baseTot) }
+      ];
+      return aggregateByQltp(stores, true, true, slot, slotTotals);
+    }
+
+    // =========================================================================
+    // 6. DYNAMIC MULTI-GROUP 2× PNG RENDERER (1 TO 6 GROUPS)
+    // =========================================================================
+    function createHiDpiCanvas(w, h) { const dpr = 2, c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; const ctx = c.getContext('2d'); ctx.scale(dpr, dpr); return { canvas: c, ctx }; }
+    function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+    function drawPill(ctx, text, cx, cy, bg, fg, font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif') {
+      ctx.font = font; const pw = ctx.measureText(text).width + 14, ph = 20;
+      ctx.fillStyle = bg; roundRect(ctx, cx - pw / 2, cy - ph / 2, pw, ph, ph / 2); ctx.fill();
+      ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, cx, cy + 0.5);
+    }
+    function drawCellText(ctx, text, x, y, w, h, opts = {}) {
+      const { bg = null, color = '#111827', align = 'right', font = '500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', px = 8, border = '#e5e7eb', borderRight = false } = opts;
+      if (bg) { ctx.fillStyle = bg; ctx.fillRect(x, y, w, h); }
+      if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x + w, y + h); ctx.stroke(); }
+      if (borderRight) { ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w, y + h); ctx.stroke(); }
+      ctx.fillStyle = color; ctx.font = font; ctx.textBaseline = 'middle';
+      ctx.textAlign = align;
+      const tx = align === 'left' ? x + px : align === 'center' ? x + w / 2 : x + w - px;
+      let s = String(text ?? ''); const maxW = w - px * 2;
+      if (ctx.measureText(s).width > maxW && maxW > 10) { while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1); s += '…'; }
+      ctx.fillText(s, tx, y + h / 2 + 0.5);
+    }
+    function drawHeaderCell(ctx, text, x, y, w, h, bg) {
+      ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const words = String(text || '').split(' '), lines = []; let line = '';
+      for (const word of words) { const test = line ? line + ' ' + word : word; if (ctx.measureText(test).width > w - 10 && line) { lines.push(line); line = word; } else line = test; }
+      if (line) lines.push(line);
+      const startY = y + h / 2 - ((lines.length - 1) * 13) / 2;
+      lines.slice(0, 3).forEach((ln, i) => ctx.fillText(ln, x + w / 2, startY + i * 13));
+    }
+
+    function buildDynamicCols(meta, includePct, isDetail) {
+      const cols = isDetail
+        ? [{ k: 'idx', w: 40, label: '#' }, { k: 'name', w: 245, label: 'Siêu thị' }, { k: 'total', w: 80, label: 'Tổng bán' }]
+        : [{ k: 'idx', w: 48, label: '#' }, { k: 'name', w: 210, label: 'QLTP (số ST)' }, { k: 'total', w: 130, label: 'Tổng bán' }, { k: 'avg', w: 70, label: 'TB/shop' }];
+      const cw = meta.length >= 4 ? 66 : 74;
+      meta.forEach((_, gi) => {
+        cols.push({ k: 'gt', gi, w: cw, label: 'Hôm nay', grp: gi });
+        cols.push({ k: 'gp', gi, w: cw, label: cfg.prevLabel, grp: gi });
+        cols.push({ k: 'gd', gi, w: cw + 4, label: '+/-', grp: gi });
+        if (!isDetail && includePct && gi === 0) cols.push({ k: 'gpct', gi, w: 66, label: '%', grp: gi });
+        cols.push({ k: 'gs', gi, w: cw + 6, label: 'Tồn', grp: gi });
+      });
+      return cols;
+    }
+
+    function renderQltpSummaryCanvas(data) {
+      const meta = data.groupsMeta;
+      const cols = buildDynamicCols(meta, cfg.showPct, false);
+      const pad = 22, tableW = cols.reduce((s, c) => s + c.w, 0), W = Math.max(920, tableW + pad * 2);
+      const actualTableW = W - pad * 2;
+      const scaleLast = actualTableW - tableW;
+      if (scaleLast > 0) cols[1].w += scaleLast;
+
+      const heroH = 106, kpiH = 82;
+      const hasSlots = (data.slotTotals || []).filter(x => x.total !== null).length >= 2;
+      const slotStripH = hasSlots ? 52 : 0;
+      const h1 = 42, h2 = 36, rowH = 44, footH = 46, noteH = 54;
+      const H = pad + heroH + 14 + kpiH + (hasSlots ? slotStripH + 12 : 0) + 14 + h1 + h2 + data.qltps.length * rowH + footH + noteH;
+
+      const { canvas, ctx } = createHiDpiCanvas(W, H);
+      ctx.fillStyle = '#f3f6f4'; ctx.fillRect(0, 0, W, H);
+
+      const grad = ctx.createLinearGradient(pad, pad, W - pad, pad + heroH);
+      grad.addColorStop(0, '#0a4a26'); grad.addColorStop(0.55, '#177a3f'); grad.addColorStop(1, '#1ea858');
+      ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 16); ctx.fill();
+
+      drawPill(ctx, `KHUNG ${data.slot}H`, pad + 56, pad + 25, '#fcd34d', '#064e3b', '800 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
+      drawPill(ctx, `${meta.length} NHÓM SP · 🔒 ĐÃ GHIM TỒN`, pad + 206, pad + 25, 'rgba(255,255,255,0.2)', '#ffffff');
+
+      ctx.fillStyle = '#ffffff'; ctx.font = '800 23px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(`${cfg.title.toUpperCase()} THEO QLTP – SO VỚI TUẦN TRƯỚC`, pad + 20, pad + 45);
+      ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.font = '400 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(cfg.sub2 || '', pad + 20, pad + 77);
+
+      // Legend pills for all N groups
+      let lx = W - pad - 18;
+      for (let i = meta.length - 1; i >= 0; i--) {
+        const txt = `■ N${i + 1}`;
+        ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        const pw = ctx.measureText(txt).width + 14;
+        drawPill(ctx, txt, lx - pw / 2, pad + 25, 'rgba(255,255,255,0.18)', meta[i].pal.pillBg);
+        lx -= pw + 6;
+      }
+
+      // 4 KPI Cards
+      const t = data.totals, ky = pad + heroH + 14, kpiGap = 14, kpiW = (actualTableW - kpiGap * 3) / 4;
+      const g0 = t.g[0];
+      const kpis = [
+        { lbl: 'TỔNG BÁN TOÀN MIỀN', val: fmtNum(t.totalToday), sub: `${t.storeCount} ST · ${data.qltps.length} QLTP`, accent: '#177a3f' },
+        { lbl: 'TRUNG BÌNH / SHOP', val: fmtDec1(t.avgPerShop), sub: t.g.slice(0, 3).map((x, i) => `N${i + 1}: ${fmtNum(x.today)}`).join(' · '), accent: '#0f766e' },
+        { lbl: `NHÓM 1 VS ${cfg.prevLabel.toUpperCase()}`, val: data.hasPrevFile ? fmtPct(g0.diff, g0.prev) : '-', sub: data.hasPrevFile ? `${fmtSigned(g0.diff)} (tồn ${fmtNum(g0.stock)})` : `Tồn ${fmtNum(g0.stock)}`, accent: (g0.diff >= 0 ? '#16a34a' : '#e11d48') },
+        { lbl: 'CẢNH BÁO TỒN KHO', val: `${t.negStockCount} âm`, sub: `${t.zeroSaleWithStock} ST có tồn chưa bán`, accent: (t.negStockCount > 0 ? '#dc2626' : '#d97706') }
+      ];
+      kpis.forEach((k, i) => {
+        const kx = pad + i * (kpiW + kpiGap);
+        ctx.fillStyle = '#ffffff'; roundRect(ctx, kx, ky, kpiW, kpiH, 12); ctx.fill();
+        ctx.strokeStyle = '#dbe4de'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = k.accent; roundRect(ctx, kx, ky, 6, kpiH, 3); ctx.fill();
+        ctx.fillStyle = '#6b7280'; ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(k.lbl, kx + 16, ky + 13);
+        ctx.fillStyle = '#111827'; ctx.font = '800 25px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'; ctx.fillText(k.val, kx + 16, ky + 31);
+        ctx.fillStyle = '#4b5563'; ctx.font = '500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'; ctx.fillText(k.sub, kx + 16, ky + 61);
+      });
+
+      let y0 = ky + kpiH + 14;
+      if (hasSlots) {
+        ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, slotStripH, 12); ctx.fill();
+        ctx.strokeStyle = '#dbe4de'; ctx.stroke();
+        ctx.fillStyle = '#0f5c30'; ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('TIẾN ĐỘ TRONG NGÀY:', pad + 18, y0 + slotStripH / 2);
+        const slotW = (actualTableW - 210) / 4;
+        data.slotTotals.forEach((st, i) => {
+          const sx = pad + 185 + i * slotW, isCur = st.slot === data.slot;
+          ctx.fillStyle = isCur ? '#177a3f' : (st.total !== null ? '#e6f4ec' : '#f3f4f6');
+          roundRect(ctx, sx, y0 + 10, slotW - 14, slotStripH - 20, 8); ctx.fill();
+          ctx.fillStyle = isCur ? '#ffffff' : (st.total !== null ? '#0f5c30' : '#9ca3af');
+          ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(`${st.slot}h: ${st.total !== null ? fmtNum(st.total) : '—'}`, sx + (slotW - 14) / 2, y0 + slotStripH / 2 + 0.5);
+        });
+        y0 += slotStripH + 12;
+      }
+
+      const tableTotalH = h1 + h2 + data.qltps.length * rowH + footH;
+      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 12); ctx.fill();
+      ctx.save(); roundRect(ctx, pad, y0, actualTableW, tableTotalH, 12); ctx.clip();
+
+      let cx = pad;
+      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b'); cx += c.w; } });
+      meta.forEach((gm, gi) => {
+        const gCols = cols.filter(c => c.grp === gi), gW = gCols.reduce((s, c) => s + c.w, 0);
+        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header);
+        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub); sx += c.w; });
+        cx += gW;
+      });
+
+      const maxTotal = Math.max(...data.qltps.map(q => q.totalToday), 1);
+      let ry = y0 + h1 + h2;
+      const boldF = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const regF = '500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+      data.qltps.forEach((q, idx) => {
+        const zebra = idx % 2 === 1 ? '#f8faf9' : '#ffffff';
+        let rx = pad;
+        cols.forEach(c => {
+          if (c.k === 'idx') {
+            ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
+            ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
+            if (idx < 3) drawPill(ctx, String(idx + 1), rx + c.w / 2, ry + rowH / 2, ['#fef3c7', '#e5e7eb', '#ffedd5'][idx], ['#b45309', '#374151', '#c2410c'][idx]);
+            else drawCellText(ctx, idx + 1, rx, ry, c.w, rowH, { color: '#6b7280', align: 'center', border: null });
+            ctx.strokeStyle = '#d1d5db'; ctx.beginPath(); ctx.moveTo(rx + c.w, ry); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
+          } else if (c.k === 'total') {
+            ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
+            ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
+            ctx.fillStyle = '#0f3d21'; ctx.font = '800 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(fmtNum(q.totalToday), rx + c.w - 8, ry + 15);
+            const bw = c.w - 16, bx = rx + 8, by = ry + 28, bh = 7;
+            ctx.fillStyle = '#e5e7eb'; roundRect(ctx, bx, by, bw, bh, 4); ctx.fill();
+            let bxOff = bx;
+            q.g.forEach((gv, gi) => {
+              const segW = (gv.today / maxTotal) * bw;
+              if (segW > 0) { ctx.fillStyle = meta[gi].pal.bar; ctx.fillRect(bxOff, by, segW, bh); bxOff += segW; }
+            });
+          } else if (c.k === 'gd') {
+            const val = q.g[c.gi].diff;
+            ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
+            ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
+            if (data.hasPrevFile && val > 0) drawPill(ctx, fmtSigned(val), rx + c.w / 2, ry + rowH / 2, '#dcfce7', '#166534');
+            else if (data.hasPrevFile && val < 0) drawPill(ctx, fmtSigned(val), rx + c.w / 2, ry + rowH / 2, '#fee2e2', '#991b1b');
+            else drawCellText(ctx, fmtSigned(val), rx, ry, c.w, rowH, { color: '#6b7280', align: 'center', border: null });
+          } else if (c.k === 'gpct') {
+            const gv = q.g[c.gi];
+            ctx.fillStyle = zebra; ctx.fillRect(rx, ry, c.w, rowH);
+            ctx.strokeStyle = '#e5e7eb'; ctx.beginPath(); ctx.moveTo(rx, ry + rowH); ctx.lineTo(rx + c.w, ry + rowH); ctx.stroke();
+            if (data.hasPrevFile && gv.diff > 0) drawPill(ctx, fmtPct(gv.diff, gv.prev), rx + c.w / 2, ry + rowH / 2, '#dcfce7', '#166534');
+            else drawCellText(ctx, fmtPct(gv.diff, gv.prev), rx, ry, c.w, rowH, { color: '#4b5563', align: 'center', border: null });
+          } else {
+            let text = '', align = 'right', bg = zebra, color = '#111827', font = regF, br = false;
+            if (c.k === 'name') { text = `${q.name} (${q.storeCount})`; align = 'left'; font = boldF; br = true; }
+            else if (c.k === 'avg') { text = fmtDec1(q.avgPerShop); br = true; }
+            else if (c.k === 'gt') { text = fmtNum(q.g[c.gi].today); font = boldF; }
+            else if (c.k === 'gp') { text = data.hasPrevFile ? fmtNum(q.g[c.gi].prev) : '-'; color = '#6b7280'; }
+            else if (c.k === 'gs') { text = fmtNum(q.g[c.gi].stock); br = c.gi < meta.length - 1; if (q.g[c.gi].stock < 0) { bg = '#c81e1e'; color = '#ffffff'; font = boldF; } }
+            drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, borderRight: br });
+          }
+          rx += c.w;
+        });
+        ry += rowH;
+      });
+
+      // Totals row
+      let tx = pad;
+      cols.forEach(c => {
+        let text = '', align = 'right', br = false;
+        if (c.k === 'idx') br = true;
+        else if (c.k === 'name') { text = `TOÀN MIỀN (${t.storeCount})`; align = 'left'; br = true; }
+        else if (c.k === 'total') text = fmtNum(t.totalToday);
+        else if (c.k === 'avg') { text = fmtDec1(t.avgPerShop); br = true; }
+        else if (c.k === 'gt') text = fmtNum(t.g[c.gi].today);
+        else if (c.k === 'gp') text = data.hasPrevFile ? fmtNum(t.g[c.gi].prev) : '-';
+        else if (c.k === 'gd') text = fmtSigned(t.g[c.gi].diff);
+        else if (c.k === 'gpct') text = fmtPct(t.g[c.gi].diff, t.g[c.gi].prev);
+        else if (c.k === 'gs') { text = fmtNum(t.g[c.gi].stock); br = c.gi < meta.length - 1; }
+        drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#0a3d1f', align, font: boldF, border: '#9cc7ac', borderRight: br });
+        tx += c.w;
+      });
+      ctx.restore();
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; roundRect(ctx, pad, y0, actualTableW, tableTotalH, 12); ctx.stroke();
+
+      ry += footH + 14;
+      ctx.fillStyle = '#4b5563'; ctx.font = '500 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(`Xếp theo tổng bán khung ${data.slot}h · ${meta.map((m, i) => `N${i + 1}: ${m.name}`).join(' | ')}`, pad + 4, ry);
+      ctx.fillText('Badge xanh = tăng so với tuần trước · đỏ = giảm · đỏ đậm = tồn âm cần kiểm kê' + (data.isDemo ? ' · (Dữ liệu mẫu)' : ''), pad + 4, ry + 18);
+      return canvas;
+    }
+
+    function paginateQltps(qltps, maxRows) {
+      const pages = []; let cur = [], cnt = 0;
+      qltps.forEach(q => {
+        const need = q.storeCount + 1;
+        if (cur.length && cnt + need > maxRows) { pages.push(cur); cur = []; cnt = 0; }
+        cur.push(q); cnt += need;
+      });
+      if (cur.length) pages.push(cur);
+      return pages;
+    }
+
+    function renderStorePageCanvas(pageQltps, pageIdx, totalPages, data, isLastPage) {
+      const meta = data.groupsMeta;
+      const cols = buildDynamicCols(meta, false, true);
+      const pad = 20, tableW = cols.reduce((s, c) => s + c.w, 0), W = Math.max(880, tableW + pad * 2);
+      const actualTableW = W - pad * 2;
+      if (actualTableW > tableW) cols[1].w += (actualTableW - tableW);
+
+      const heroH = 74, h1 = 40, h2 = 34, rowH = 34, hdrRowH = 36, footH = isLastPage ? 42 : 0, noteH = 46;
+      const bodyH = pageQltps.reduce((sum, q) => sum + hdrRowH + q.stores.length * rowH, 0);
+      const H = pad + heroH + 12 + h1 + h2 + bodyH + footH + noteH;
+      const { canvas, ctx } = createHiDpiCanvas(W, H);
+      ctx.fillStyle = '#f3f6f4'; ctx.fillRect(0, 0, W, H);
+
+      const grad = ctx.createLinearGradient(pad, pad, W - pad, pad + heroH);
+      grad.addColorStop(0, '#0a4a26'); grad.addColorStop(1, '#177a3f');
+      ctx.fillStyle = grad; roundRect(ctx, pad, pad, actualTableW, heroH, 14); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '800 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(`${cfg.title.toUpperCase()} THEO SIÊU THỊ (${pageIdx + 1}/${totalPages})`, pad + 20, pad + 16);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(`Khung ${data.slot}h · ${meta.length} nhóm SP · So với ${cfg.prevLabel}`, pad + 20, pad + 44);
+      drawPill(ctx, `TRANG ${pageIdx + 1}/${totalPages}`, W - pad - 62, pad + heroH / 2, '#fcd34d', '#064e3b');
+
+      const y0 = pad + heroH + 12, totalH = h1 + h2 + bodyH + footH;
+      ctx.fillStyle = '#ffffff'; roundRect(ctx, pad, y0, actualTableW, totalH, 12); ctx.fill();
+      ctx.save(); roundRect(ctx, pad, y0, actualTableW, totalH, 12); ctx.clip();
+
+      let cx = pad;
+      cols.forEach(c => { if (c.grp === undefined) { drawHeaderCell(ctx, c.label, cx, y0, c.w, h1 + h2, '#0d542b'); cx += c.w; } });
+      meta.forEach((gm, gi) => {
+        const gCols = cols.filter(c => c.grp === gi), gW = gCols.reduce((s, c) => s + c.w, 0);
+        drawHeaderCell(ctx, gm.name || `Nhóm ${gi + 1}`, cx, y0, gW, h1, gm.pal.header);
+        let sx = cx; gCols.forEach(c => { drawHeaderCell(ctx, c.label, sx, y0 + h1, c.w, h2, gm.pal.sub); sx += c.w; });
+        cx += gW;
+      });
+
+      let ry = y0 + h1 + h2;
+      const boldF = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      const regF = '400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+      pageQltps.forEach(q => {
+        let gx = pad;
+        cols.forEach(c => {
+          let text = '', align = 'right', br = false;
+          if (c.k === 'idx') br = true;
+          else if (c.k === 'name') { text = `${q.name} (${q.storeCount})`; align = 'left'; br = true; }
+          else if (c.k === 'total') { text = fmtNum(q.totalToday); br = true; }
+          else if (c.k === 'gt') text = fmtNum(q.g[c.gi].today);
+          else if (c.k === 'gp') text = data.hasPrevFile ? fmtNum(q.g[c.gi].prev) : '-';
+          else if (c.k === 'gd') text = fmtSigned(q.g[c.gi].diff);
+          else if (c.k === 'gs') { text = fmtNum(q.g[c.gi].stock); br = c.gi < meta.length - 1; }
+          drawCellText(ctx, text, gx, ry, c.w, hdrRowH, { bg: '#cde5d6', color: '#0a3d1f', align, font: boldF, border: '#a6ceb5', borderRight: br });
+          gx += c.w;
+        });
+        ry += hdrRowH;
+
+        q.stores.forEach((st, sIdx) => {
+          const zebra = sIdx % 2 === 1 ? '#f8faf9' : '#ffffff'; let rx = pad;
+          cols.forEach(c => {
+            let text = '', align = 'right', bg = zebra, color = '#111827', font = regF, br = false;
+            if (c.k === 'idx') { text = sIdx + 1; align = 'center'; color = '#9ca3af'; br = true; }
+            else if (c.k === 'name') { text = `${st.id} ${st.name}`; align = 'left'; br = true; }
+            else if (c.k === 'total') { text = fmtNum(st.totalToday); font = boldF; br = true; }
+            else {
+              const gv = st.g[c.gi];
+              if (c.k === 'gt') { text = fmtNum(gv.today); font = boldF; if (gv.today === 0 && gv.stock > 0) { bg = '#fecaca'; color = '#991b1b'; } }
+              else if (c.k === 'gp') { text = gv.hasPrev ? fmtNum(gv.prev) : '-'; color = '#6b7280'; }
+              else if (c.k === 'gd') { text = gv.hasPrev ? fmtSigned(gv.diff) : '-'; if (gv.hasPrev && gv.diff > 0) { bg = '#dcfce7'; color = '#166534'; } else if (gv.hasPrev && gv.diff < 0) { bg = '#fee2e2'; color = '#991b1b'; } }
+              else if (c.k === 'gs') { text = fmtNum(gv.stock); br = c.gi < meta.length - 1; if (gv.stock < 0) { bg = '#c81e1e'; color = '#ffffff'; font = boldF; } }
+            }
+            drawCellText(ctx, text, rx, ry, c.w, rowH, { bg, color, align, font, borderRight: br });
+            rx += c.w;
+          });
+          ry += rowH;
+        });
+      });
+
+      if (isLastPage) {
+        const t = data.totals; let tx = pad;
+        cols.forEach(c => {
+          let text = '', align = 'right', br = false;
+          if (c.k === 'idx') br = true;
+          else if (c.k === 'name') { text = `TOÀN MIỀN (${t.storeCount})`; align = 'left'; br = true; }
+          else if (c.k === 'total') { text = fmtNum(t.totalToday); br = true; }
+          else if (c.k === 'gt') text = fmtNum(t.g[c.gi].today);
+          else if (c.k === 'gp') text = data.hasPrevFile ? fmtNum(t.g[c.gi].prev) : '-';
+          else if (c.k === 'gd') text = fmtSigned(t.g[c.gi].diff);
+          else if (c.k === 'gs') { text = fmtNum(t.g[c.gi].stock); br = c.gi < meta.length - 1; }
+          drawCellText(ctx, text, tx, ry, c.w, footH, { bg: '#cde5d6', color: '#0a3d1f', align, font: boldF, border: '#9cc7ac', borderRight: br });
+          tx += c.w;
+        });
+      }
+      ctx.restore();
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; roundRect(ctx, pad, y0, actualTableW, totalH, 12); ctx.stroke();
+      ctx.fillStyle = '#4b5563'; ctx.font = '500 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('+/-: xanh = tăng, đỏ = giảm · Hôm nay đỏ = có tồn chưa bán · Tồn đỏ đậm = tồn âm cần kiểm kê lại', pad + 4, y0 + totalH + 12);
+      return canvas;
+    }
+
+    // =========================================================================
+    // 7. GALLERY, KPI & DYNAMIC QUICK TABLE
+    // =========================================================================
+    function generateAllOutputs(doSwitchTab = true) {
+      saveCfg();
+      if (!reportData || reportData.groupsMeta.length !== cfg.groups.length) reportData = createDemoData(activeSlot);
+      const t = reportData.totals;
+      document.getElementById('kpiStrip').innerHTML = [
+        { lbl: `Tổng bán (${reportData.slot}h)`, val: fmtNum(t.totalToday), cls: 'bhx-text' },
+        { lbl: 'TB / shop', val: fmtDec1(t.avgPerShop), cls: 'text-[var(--foreground)]' },
+        { lbl: 'Số nhóm SP', val: String(reportData.groupsMeta.length), cls: 'text-[var(--foreground)]' },
+        { lbl: 'Có tồn chưa bán', val: fmtNum(t.zeroSaleWithStock), cls: t.zeroSaleWithStock ? 'text-amber-600' : 'text-[var(--foreground)]' },
+        { lbl: 'ST tồn âm', val: fmtNum(t.negStockCount), cls: t.negStockCount ? 'text-red-600' : 'text-[var(--foreground)]' }
+      ].map((k, i) => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 text-center anim-in" style="animation-delay:${i * 0.04}s">
+          <div class="text-xs text-[var(--muted-foreground)]">${k.lbl}</div>
+          <div class="text-lg font-extrabold tabular-nums mt-0.5 ${k.cls}">${k.val}</div>
+        </div>
+      `).join('');
+
+      renderedPages = [{ name: `01_Tong_hop_QLTP_${reportData.slot}h.png`, label: `Ảnh 1: Tổng hợp QLTP — Khung ${reportData.slot}h (${reportData.groupsMeta.length} nhóm)`, canvas: renderQltpSummaryCanvas(reportData) }];
+      const pages = paginateQltps(reportData.qltps, cfg.maxRowsPerPage);
+      pages.forEach((pq, idx) => renderedPages.push({
+        name: `0${idx + 2}_Chi_tiet_ST_${reportData.slot}h_${idx + 1}_of_${pages.length}.png`,
+        label: `Ảnh ${idx + 2}: Chi tiết ST (${idx + 1}/${pages.length}) — ${pq.map(q => q.name).join(', ')}`,
+        canvas: renderStorePageCanvas(pq, idx, pages.length, reportData, idx === pages.length - 1)
+      }));
+
+      document.getElementById('imgCount').textContent = renderedPages.length;
+      const gallery = document.getElementById('gallery'); gallery.innerHTML = '';
+      renderedPages.forEach(item => {
+        const card = document.createElement('div'); card.className = 'bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 shadow-sm anim-in';
+        const head = document.createElement('div'); head.className = 'flex flex-wrap items-center justify-between gap-2';
+        head.innerHTML = `<div class="text-xs font-bold min-w-0 truncate">${item.label}</div>`;
+        const actions = document.createElement('div'); actions.className = 'flex gap-1.5 shrink-0';
+        const btnDl = document.createElement('button'); btnDl.type = 'button'; btnDl.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bhx-green text-white cursor-pointer'; btnDl.textContent = 'Tải PNG';
+        btnDl.onclick = () => downloadCanvas(item.canvas, item.name);
+        const btnSh = document.createElement('button'); btnSh.type = 'button'; btnSh.className = 'px-2.5 py-1 rounded-md text-xs font-semibold border border-[var(--border)] bg-[var(--background)] cursor-pointer'; btnSh.textContent = 'Chia sẻ';
+        btnSh.onclick = () => shareCanvas(item.canvas, item.name);
+        actions.append(btnDl, btnSh); head.appendChild(actions);
+        item.canvas.className = 'preview-img border border-[var(--border)]';
+        card.append(head, item.canvas); gallery.appendChild(card);
+      });
+      renderQuickTable();
+      if (doSwitchTab) switchTab('output');
+    }
+
+    function renderQuickTable() {
+      if (!reportData) return;
+      const meta = reportData.groupsMeta;
+      document.getElementById('quickTableHead').innerHTML = `<tr class="bhx-green text-white text-left">
+        <th class="px-2 py-2 rounded-tl-md">Siêu thị</th><th class="px-2 py-2">QLTP</th><th class="px-2 py-2 text-right">Tổng</th>
+        ${meta.map((_, i) => `<th class="px-2 py-2 text-right">N${i + 1} Bán</th><th class="px-2 py-2 text-right ${i === meta.length - 1 ? 'rounded-tr-md' : ''}">N${i + 1} Tồn</th>`).join('')}
+      </tr>`;
+      const q = norm(document.getElementById('searchStore').value);
+      const rows = reportData.allStores.filter(st => {
+        if (currentAlertFilter === 'neg' && !st.g.some(x => x.stock < 0)) return false;
+        if (currentAlertFilter === 'zero' && !st.g.some(x => x.today === 0 && x.stock > 0)) return false;
+        return !q || norm(`${st.id} ${st.name} ${st.qltp}`).includes(q);
+      }).sort((a, b) => b.totalToday - a.totalToday);
+      document.getElementById('quickTableBody').innerHTML = rows.slice(0, 120).map(st => `
+        <tr class="hover:bg-[var(--background)]">
+          <td class="px-2 py-1.5 font-medium whitespace-nowrap">${st.id} ${st.name}</td>
+          <td class="px-2 py-1.5 text-[var(--muted-foreground)] whitespace-nowrap">${st.qltp}</td>
+          <td class="px-2 py-1.5 text-right font-bold tabular-nums">${fmtNum(st.totalToday)}</td>
+          ${st.g.map(x => `<td class="px-2 py-1.5 text-right tabular-nums ${x.today === 0 && x.stock > 0 ? 'bg-red-500/15 text-red-700 font-bold' : ''}">${fmtNum(x.today)}</td><td class="px-2 py-1.5 text-right tabular-nums ${x.stock < 0 ? 'bg-red-600 text-white font-bold' : ''}">${fmtNum(x.stock)}</td>`).join('')}
+        </tr>
+      `).join('') || `<tr><td colspan="${3 + meta.length * 2}" class="px-2 py-4 text-center text-[var(--muted-foreground)]">Không có siêu thị phù hợp.</td></tr>`;
+    }
+
+    function downloadCanvas(canvas, filename) { canvas.toBlob(blob => { if (!blob) return; const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500); }, 'image/png'); }
+    function shareCanvas(canvas, filename) {
+      canvas.toBlob(async blob => {
+        if (!blob) return; const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: filename }); return; } catch {} }
+        downloadCanvas(canvas, filename); showBanner('Đã tải ảnh PNG về máy.', 'info');
+      }, 'image/png');
+    }
+
+    // =========================================================================
+    // 8. GEMINI AI POSTER SCANNER (PER DYNAMIC GROUP)
+    // =========================================================================
+    function loadGeminiKey() { try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch { return ''; } }
+    function saveGeminiKey(k) { try { localStorage.setItem(GEMINI_KEY_STORAGE, k.trim()); } catch {} }
+    function resizeImageToJpegBase64(file, maxDim = 1600) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader(); reader.onerror = () => reject(new Error('Không đọc được ảnh.'));
+        reader.onload = () => {
+          const img = new Image(); img.onerror = () => reject(new Error('File ảnh không hợp lệ.'));
+          img.onload = () => {
+            let w = img.naturalWidth, h = img.naturalHeight;
+            if (w > maxDim || h > maxDim) { if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; } else { w = Math.round((w * maxDim) / h); h = maxDim; } }
+            const c = document.createElement('canvas'); c.width = w; c.height = h;
+            const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = c.toDataURL('image/jpeg', 0.85);
+            resolve({ dataUrl, base64: dataUrl.split(',')[1], mime: 'image/jpeg' });
+          }; img.src = reader.result;
+        }; reader.readAsDataURL(file);
+      });
+    }
+    async function scanPosterWithGemini(file, groupIdx) {
+      const apiKey = document.getElementById('cfgGeminiKey').value.trim() || loadGeminiKey();
+      const box = document.getElementById(`posterResult_${groupIdx}`);
+      if (!apiKey) { box.className = 'rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-700'; box.textContent = 'Vui lòng dán Gemini API Key rồi bấm Lưu key trước khi quét ảnh.'; return; }
+      saveGeminiKey(apiKey);
+      box.className = 'rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 text-xs text-[var(--muted-foreground)]';
+      box.textContent = 'Đang nén ảnh và gọi Gemini AI đọc tên model…';
+      try {
+        const img = await resizeImageToJpegBase64(file);
+        const prompt = 'Đọc poster khuyến mãi Bách Hóa Xanh và trả về DUY NHẤT 1 JSON hợp lệ: {"group_name":"...","models":["..."],"keywords":["..."]}.';
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: 'gemini-helium', input: [{ type: 'text', text: prompt }, { type: 'image', data: img.base64, mime_type: img.mime }] })
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(payload?.error?.message || `HTTP ${res.status}`);
+        let outText = ''; for (let i = (payload.steps || []).length - 1; i >= 0; i--) if (payload.steps[i].type === 'model_output') { outText = (payload.steps[i].content || []).filter(c => c.type === 'text').map(c => c.text || '').join(''); break; }
+        if (!outText && payload.output_text) outText = payload.output_text;
+        const m = outText.replace(/```json\s*/gi, '').replace(/```/g, '').match(/\{[\s\S]*\}/);
+        if (!m) throw new Error('AI không trả về đúng JSON.');
+        const parsed = JSON.parse(m[0]);
+        if (parsed.group_name) cfg.groups[groupIdx].name = parsed.group_name;
+        if (Array.isArray(parsed.keywords) && parsed.keywords.length) cfg.groups[groupIdx].keys = parsed.keywords.join(', ');
+        saveCfg(); renderGroupCards();
+        const nb = document.getElementById(`posterResult_${groupIdx}`);
+        nb.className = 'rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2 text-xs';
+        nb.textContent = `Đã quét xong ${(parsed.models || []).length} model và tự điền Nhóm ${groupIdx + 1}!`;
+      } catch (err) {
+        box.className = 'rounded-lg border border-red-500/30 bg-red-500/10 p-2 text-xs text-red-700';
+        box.textContent = `Lỗi quét ảnh: ${err.message}` + (String(err.message).toLowerCase().includes('fetch') ? ' (Cần mở trên trình duyệt điện thoại / GitHub Pages).' : '');
+      }
+    }
+
+    // =========================================================================
+    // 9. EVENT WIRING
+    // =========================================================================
+    document.getElementById('btnAddGroup').addEventListener('click', () => {
+      if (cfg.groups.length >= MAX_GROUPS) return;
+      cfg.groups.push({ id: 'g' + Date.now(), name: `Nhóm sản phẩm ${cfg.groups.length + 1}`, keys: '' });
+      saveCfg();
+      renderGroupCards();
+      showBanner(`Đã thêm Nhóm ${cfg.groups.length}. Điền tên & từ khóa lọc (hoặc quét ảnh poster) rồi bấm Xuất ảnh PNG!`, 'success');
+    });
+
+    document.querySelectorAll('.slot-btn').forEach(btn => btn.addEventListener('click', () => setActiveSlot(btn.dataset.slot)));
+
+    async function handleBaselineUpload(inputId, key, type) {
+      document.getElementById(inputId).addEventListener('change', async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        try {
+          const parsed = await parseUploadedFile(f);
+          const rec = { name: f.name, headers: parsed.headers, rows: parsed.rows, colMap: autoMapHeaders(type, parsed.headers), savedAt: Date.now() };
+          baselines[key] = rec; await dbPut(`baseline_${key}`, rec);
+          refreshUploadStatusUI(); renderColMapUI();
+          showBanner(`Đã lưu cố định "${f.name}" (${rec.rows.length} dòng)!`, 'success');
+        } catch (err) { showBanner(`Lỗi đọc file: ${err.message}`, 'error'); }
+        e.target.value = '';
+      });
+    }
+    handleBaselineUpload('fileStock', 'stock', 'stock');
+    handleBaselineUpload('filePrev', 'prev', 'sales');
+    handleBaselineUpload('fileMap', 'map', 'map');
+    ['stock', 'prev', 'map'].forEach(k => document.getElementById(`clear${k.charAt(0).toUpperCase() + k.slice(1)}`).addEventListener('click', async () => {
+      baselines[k] = null; await dbDel(`baseline_${k}`); refreshUploadStatusUI(); renderColMapUI();
+    }));
+
+    document.getElementById('fileToday').addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const parsed = await parseUploadedFile(f);
+        const rec = { name: f.name, headers: parsed.headers, rows: parsed.rows, colMap: autoMapHeaders('sales', parsed.headers), savedAt: Date.now() };
+        slotFiles[activeSlot] = rec; await dbPut(`slot_${activeSlot}`, rec);
+        refreshUploadStatusUI(); renderColMapUI();
+        showBanner(`Đã lưu dữ liệu bán Khung ${activeSlot}h (${rec.rows.length} dòng)!`, 'success');
+      } catch (err) { showBanner(`Lỗi đọc file: ${err.message}`, 'error'); }
+      e.target.value = '';
+    });
+
+    document.getElementById('btnLoadDemo').addEventListener('click', () => { reportData = createDemoData(activeSlot); generateAllOutputs(true); });
+    document.getElementById('btnGoConfig').addEventListener('click', () => { renderColMapUI(); switchTab('config'); });
+    document.getElementById('btnGenerateFromUpload').addEventListener('click', () => {
+      if (slotFiles[activeSlot] && baselines.stock) { if (buildReportFromFiles()) generateAllOutputs(true); }
+      else { reportData = createDemoData(activeSlot); generateAllOutputs(true); }
+    });
+    document.getElementById('btnSaveCfg').addEventListener('click', () => { saveCfg(); showBanner('Đã lưu cấu hình nhóm sản phẩm trên máy.', 'success'); });
+    document.getElementById('btnGenerateFromConfig').addEventListener('click', () => {
+      saveCfg();
+      if (slotFiles[activeSlot] && baselines.stock) { if (buildReportFromFiles()) generateAllOutputs(true); }
+      else { reportData = createDemoData(activeSlot); generateAllOutputs(true); }
+    });
+    document.getElementById('btnRebuild').addEventListener('click', () => {
+      if (slotFiles[activeSlot] && baselines.stock) { if (buildReportFromFiles()) generateAllOutputs(true); }
+      else { reportData = createDemoData(activeSlot); generateAllOutputs(true); }
+    });
+    document.getElementById('btnDownloadAll').addEventListener('click', () => renderedPages.forEach((p, i) => setTimeout(() => downloadCanvas(p.canvas, p.name), i * 350)));
+    document.querySelectorAll('.alert-filter').forEach(btn => btn.addEventListener('click', () => {
+      currentAlertFilter = btn.dataset.filter;
+      document.querySelectorAll('.alert-filter').forEach(b => b.className = 'alert-filter px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ' + (b.dataset.filter === currentAlertFilter ? 'bhx-green text-white' : 'bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]'));
+      renderQuickTable();
+    }));
+    document.getElementById('searchStore').addEventListener('input', renderQuickTable);
+    document.getElementById('cfgGeminiKey').value = loadGeminiKey();
+    document.getElementById('btnToggleKey').addEventListener('click', () => { const i = document.getElementById('cfgGeminiKey'), b = document.getElementById('btnToggleKey'); if (i.type === 'password') { i.type = 'text'; b.textContent = 'Ẩn'; } else { i.type = 'password'; b.textContent = 'Hiện'; } });
+    document.getElementById('btnSaveKey').addEventListener('click', () => { saveGeminiKey(document.getElementById('cfgGeminiKey').value); showBanner('Đã lưu Gemini API Key.', 'success'); });
+
+    populateCfgUI();
+    hydrateFromStorage();
+  </script>
+</body>
+</html>
