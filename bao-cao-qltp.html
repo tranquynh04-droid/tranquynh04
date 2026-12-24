@@ -640,9 +640,26 @@
         res.push(cur.trim()); return res;
       };
       const rows = lines.map(parseLine);
-      let hIdx = 0; for (let i = 0; i < Math.min(5, rows.length); i++) if (rows[i].filter(Boolean).length >= 2) { hIdx = i; break; }
+      const hIdx = detectHeaderRow(rows);
       const headers = rows[hIdx].map((h, i) => h || `Col_${i + 1}`);
       return { headers, rows: rows.slice(hIdx + 1).map(r => { const o = {}; headers.forEach((h, i) => o[h] = r[i] ?? ''); return o; }) };
+    }
+    function detectHeaderRow(rows) {
+      const kws = ['ma sieu thi', 'ten sieu thi', 'sieu thi', 'ma st', 'ten st', 'ma kho', 'ten kho', 'qltp', 'model', 'san pham', 'so luong', 'sl ban', 'ton kho', 'ton thuc te', 'ton', 'sku', 'doanh thu'];
+      let bestIdx = 0, bestScore = -1;
+      for (let i = 0; i < Math.min(15, rows.length); i++) {
+        const cells = rows[i].map(c => norm(c)).filter(Boolean);
+        if (cells.length < 2) continue;
+        let score = cells.length * 0.2;
+        for (const c of cells) {
+          for (const kw of kws) {
+            if (c === kw) score += 6;
+            else if (c.includes(kw)) score += 3;
+          }
+        }
+        if (score > bestScore) { bestScore = score; bestIdx = i; }
+      }
+      return bestIdx;
     }
     async function parseXlsx(arrayBuffer) {
       if (typeof DecompressionStream === 'undefined') throw new Error('Trình duyệt quá cũ để đọc .xlsx. Vui lòng lưu sang .csv.');
@@ -684,42 +701,114 @@
         if (arr.some(Boolean)) rawRows.push(arr);
       }
       if (!rawRows.length) throw new Error('Sheet trống.');
-      const headers = rawRows[0].map((h, i) => h || `Col_${i + 1}`);
-      const maxLen = Math.max(headers.length, ...rawRows.slice(1, 30).map(r => r.length));
+      const hIdx = detectHeaderRow(rawRows);
+      const headers = rawRows[hIdx].map((h, i) => h || `Col_${i + 1}`);
+      const bodyRows = rawRows.slice(hIdx + 1);
+      const maxLen = Math.max(headers.length, ...bodyRows.slice(0, 30).map(r => r.length));
       while (headers.length < maxLen) headers.push(`Col_${headers.length + 1}`);
-      return { headers, rows: rawRows.slice(1).map(r => { const o = {}; headers.forEach((h, i) => o[h] = r[i] ?? ''); return o; }) };
+      return { headers, rows: bodyRows.map(r => { const o = {}; headers.forEach((h, i) => o[h] = r[i] ?? ''); return o; }) };
     }
 
     // =========================================================================
     // 5. COLUMN AUTO-DETECTION & DYNAMIC MULTI-GROUP AGGREGATION
     // =========================================================================
-    function guessCol(headers, patterns) {
-      const normed = headers.map(h => ({ h, n: norm(h) }));
-      for (const p of patterns) { const ex = normed.find(x => x.n === p); if (ex) return ex.h; }
-      for (const p of patterns) { const f = normed.find(x => x.n.includes(p)); if (f) return f.h; }
+    function hasWord(text, word) {
+      const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp(`(^|\\s|[_\\-/])${escaped}($|\\s|[_\\-/])`).test(text);
+    }
+    function guessCol(headers, patterns, excludes = []) {
+      const normed = headers
+        .map(h => ({ h, n: norm(h) }))
+        .filter(x => !excludes.some(ex => hasWord(x.n, ex) || (ex.length >= 4 && x.n.includes(ex))));
+      for (const p of patterns) {
+        const ex = normed.find(x => x.n === p);
+        if (ex) return ex.h;
+      }
+      for (const p of patterns) {
+        const f = normed.find(x => p.length <= 3 ? hasWord(x.n, p) : x.n.includes(p));
+        if (f) return f.h;
+      }
       return '';
     }
     function autoMapHeaders(type, headers) {
+      const idExcl = ['stt', 'san pham', 'model', 'sku', 'hang', 'stock', 'status', 'nhan vien', 'khach'];
+      const nameExcl = ['ma sieu thi', 'ma st', 'ma kho', 'san pham', 'model', 'hang', 'nhan vien'];
+      const qltpExcl = ['san pham', 'model', 'ten hang', 'ma hang', 'sku', 'nam', 'tam', 'phat', 'chiet khau'];
+      const qtyExcl = ['gia', 'tien', 'doanh thu', 'ngay', 'gio', 'stt', 'ton', 'ty le', 'phan tram', '%', 'chiet khau'];
       if (type === 'sales') return {
-        storeId: guessCol(headers, ['ma sieu thi', 'ma st', 'store id', 'ma kho', 'st']),
-        storeName: guessCol(headers, ['ten sieu thi', 'ten st', 'sieu thi', 'store name', 'ten kho']),
-        qltp: guessCol(headers, ['qltp', 'quan ly', 'am', 'ten qltp']),
-        model: guessCol(headers, ['model', 'ma san pham', 'ten san pham', 'sku', 'san pham', 'ten model', 'ten hang']),
-        qty: guessCol(headers, ['sl ban', 'so luong ban', 'so luong', 'sl', 'qty', 'quantity', 'ban'])
+        storeId: guessCol(headers, ['ma sieu thi', 'ma st', 'ma kho', 'store id', 'store code', 'ma cua hang', 'ma chi nhanh', 'ma diem ban', 'sieu thi', 'kho'], idExcl),
+        storeName: guessCol(headers, ['ten sieu thi', 'ten st', 'ten kho', 'store name', 'ten cua hang', 'ten chi nhanh', 'sieu thi', 'kho'], nameExcl),
+        qltp: guessCol(headers, ['qltp', 'ten qltp', 'quan ly thanh pham', 'quan ly', 'nguoi quan ly', 'area manager', 'am'], qltpExcl),
+        model: guessCol(headers, ['ten san pham', 'ten model', 'ten hang', 'model', 'san pham', 'mat hang', 'ten sp', 'ma san pham', 'sku']),
+        qty: guessCol(headers, ['sl ban', 'so luong ban', 'so luong', 'sl', 'qty', 'quantity', 'tong ban', 'tong sl'], qtyExcl)
       };
       if (type === 'stock') return {
-        storeId: guessCol(headers, ['ma sieu thi', 'ma st', 'store id', 'ma kho', 'st']),
-        storeName: guessCol(headers, ['ten sieu thi', 'ten st', 'sieu thi', 'store name', 'ten kho']),
-        qltp: guessCol(headers, ['qltp', 'quan ly', 'am', 'ten qltp']),
-        model: guessCol(headers, ['model', 'ma san pham', 'ten san pham', 'sku', 'san pham', 'ten model', 'ten hang']),
-        stock: guessCol(headers, ['ton thuc te', 'ton kho', 'so luong ton', 'sl ton', 'ton', 'stock']),
+        storeId: guessCol(headers, ['ma sieu thi', 'ma st', 'ma kho', 'store id', 'store code', 'ma cua hang', 'ma chi nhanh', 'sieu thi', 'kho'], idExcl),
+        storeName: guessCol(headers, ['ten sieu thi', 'ten st', 'ten kho', 'store name', 'ten cua hang', 'ten chi nhanh', 'sieu thi', 'kho'], nameExcl),
+        qltp: guessCol(headers, ['qltp', 'ten qltp', 'quan ly thanh pham', 'quan ly', 'nguoi quan ly', 'area manager', 'am'], qltpExcl),
+        model: guessCol(headers, ['ten san pham', 'ten model', 'ten hang', 'model', 'san pham', 'mat hang', 'ten sp', 'ma san pham', 'sku']),
+        stock: guessCol(headers, ['ton thuc te', 'ton kho', 'sl ton', 'so luong ton', 'ton cuoi', 'ton', 'stock'], ['gia', 'tien', 'ngay', 'stt', 'di duong', 'dang ve']),
         transit: guessCol(headers, ['hang di duong', 'di duong', 'dang ve', 'transit'])
       };
       return {
-        storeId: guessCol(headers, ['ma sieu thi', 'ma st', 'store id', 'ma kho', 'st']),
-        storeName: guessCol(headers, ['ten sieu thi', 'ten st', 'sieu thi', 'store name']),
-        qltp: guessCol(headers, ['qltp', 'quan ly', 'am', 'ten qltp'])
+        storeId: guessCol(headers, ['ma sieu thi', 'ma st', 'ma kho', 'store id', 'sieu thi', 'kho'], idExcl),
+        storeName: guessCol(headers, ['ten sieu thi', 'ten st', 'ten kho', 'store name', 'sieu thi'], nameExcl),
+        qltp: guessCol(headers, ['qltp', 'ten qltp', 'quan ly thanh pham', 'quan ly', 'area manager', 'am'], qltpExcl)
       };
+    }
+
+    function repairBadColMap(rec, type) {
+      if (!rec || !rec.headers || !rec.colMap) return rec;
+      const cm = rec.colMap;
+      const badQltp = cm.qltp && /san pham|ten hang|ma hang|model|sku|\bnam\b/i.test(norm(cm.qltp));
+      const badId = cm.storeId && /\bstt\b|san pham|model|sku/i.test(norm(cm.storeId));
+      const badQty = type === 'sales' && (!cm.qty || /gia|tien|doanh thu|ngay|stt|ton/i.test(norm(cm.qty)));
+      if (badQltp || badId || badQty) {
+        const fresh = autoMapHeaders(type, rec.headers);
+        rec.colMap = fresh;
+        return rec;
+      }
+      return rec;
+    }
+
+    function extractStoreInfo(rawId, rawName) {
+      let idStr = String(rawId ?? '').trim();
+      let nameStr = String(rawName ?? '').trim();
+      if (!idStr && !nameStr) return null;
+      const low = norm(idStr + ' ' + nameStr);
+      // Skip total / subtotal / metadata / filter rows
+      if (/^(tong|tong cong|cong|total|grand total|subtotal|tu ngay|den ngay|ngay xuat|bao cao|bo loc|chu thich|ghi chu|stt)\b/.test(norm(idStr))) return null;
+      if (/\b(tong cong|grand total|subtotal)\b/.test(low)) return null;
+
+      // Strip trailing ".0" from numeric Excel IDs
+      if (/^\d+\.0+$/.test(idStr)) idStr = idStr.replace(/\.0+$/, '');
+      // Handle "36113 - Đồng Bàng" or "36113 Đồng Bàng" inside storeId column
+      const m = idStr.match(/^(\d{3,7})\s*[-–:]?\s*(.*)$/);
+      if (m) {
+        const numId = m[1];
+        const restName = m[2].trim();
+        if (!nameStr && restName) nameStr = restName;
+        idStr = numId;
+      } else if (!/^\d{3,7}$/.test(idStr)) {
+        // Fallback: check if nameStr starts with store code like "36113 Đồng Bàng"
+        const m2 = nameStr.match(/^(\d{3,7})\s*[-–:]?\s*(.*)$/);
+        if (m2) {
+          idStr = m2[1];
+          nameStr = m2[2].trim();
+        } else {
+          // Reject random text/metadata rows that are NOT valid store IDs
+          return null;
+        }
+      }
+      return { sid: idStr, name: nameStr };
+    }
+
+    function cleanQltp(rawQltp) {
+      const q = String(rawQltp ?? '').trim();
+      if (!q) return '';
+      const qn = norm(q);
+      if (/^(tong|tong cong|total|null|none|n\/a|-|\d+)$/.test(qn)) return '';
+      return q;
     }
 
     function renderColMapUI() {
@@ -771,51 +860,68 @@
         showBanner(`Cần có file Tồn kho cố định (322) và file bán Khung ${activeSlot}h (126).`, 'error');
         return false;
       }
+      // Auto-repair any stale/bad colMaps from older app versions
+      repairBadColMap(today, 'sales');
+      repairBadColMap(baselines.stock, 'stock');
+      if (baselines.prev) repairBadColMap(baselines.prev, 'sales');
+      if (baselines.map) repairBadColMap(baselines.map, 'map');
+
       const gCount = cfg.groups.length;
       const storeMap = new Map();
       const qltpLookup = new Map();
+      let skippedRows = 0;
+
       if (baselines.map) {
         const cm = baselines.map.colMap;
         baselines.map.rows.forEach(r => {
-          const id = String(r[cm.storeId] || '').trim();
-          if (id) qltpLookup.set(id, { qltp: String(r[cm.qltp] || 'Chưa phân QLTP').trim(), name: String(r[cm.storeName] || '').trim() });
+          const info = extractStoreInfo(r[cm.storeId], r[cm.storeName]);
+          if (!info) return;
+          const q = cleanQltp(r[cm.qltp]);
+          if (q) qltpLookup.set(info.sid, { qltp: q, name: info.name });
         });
       }
-      function ensure(id, name, qltp) {
-        const sid = String(id || '').trim(); if (!sid) return null;
+      function ensure(rawId, rawName, rawQltp) {
+        const info = extractStoreInfo(rawId, rawName);
+        if (!info) { skippedRows++; return null; }
+        const sid = info.sid;
+        const q = cleanQltp(rawQltp);
+        const lk = qltpLookup.get(sid);
+        const def = (typeof DEFAULT_STORE_QLTP_MAP !== 'undefined') ? DEFAULT_STORE_QLTP_MAP[sid] : null;
         if (!storeMap.has(sid)) {
-          const lk = qltpLookup.get(sid);
-          const def = (typeof DEFAULT_STORE_QLTP_MAP !== 'undefined') ? DEFAULT_STORE_QLTP_MAP[sid] : null;
           storeMap.set(sid, {
             id: sid,
-            name: (name && String(name).trim()) || lk?.name || (def ? def[1] : sid),
-            qltp: (qltp && String(qltp).trim()) || lk?.qltp || (def ? def[0] : 'Chưa phân QLTP'),
+            name: info.name || lk?.name || (def ? def[1] : sid),
+            qltp: q || lk?.qltp || (def ? def[0] : 'Chưa phân QLTP'),
             g: Array.from({ length: gCount }, () => ({ today: 0, prev: 0, hasPrev: false, stock: 0 }))
           });
         } else {
           const st = storeMap.get(sid);
-          const def = (typeof DEFAULT_STORE_QLTP_MAP !== 'undefined') ? DEFAULT_STORE_QLTP_MAP[sid] : null;
-          if ((!st.name || st.name === sid) && name) st.name = String(name).trim();
+          if ((!st.name || st.name === sid) && info.name) st.name = info.name;
           if (st.qltp === 'Chưa phân QLTP') {
-            if (qltp) st.qltp = String(qltp).trim();
+            if (q) st.qltp = q;
+            else if (lk?.qltp) st.qltp = lk.qltp;
             else if (def) st.qltp = def[0];
           }
         }
         return storeMap.get(sid);
       }
 
+      let todayMatched = 0, prevMatched = 0, stockMatched = 0;
       const ct = today.colMap;
       today.rows.forEach(r => {
         const gi = ct.model ? matchGroupIdx(r[ct.model]) : 0; if (gi < 0) return;
         const st = ensure(r[ct.storeId], r[ct.storeName], r[ct.qltp]); if (!st) return;
         st.g[gi].today += parseNumber(r[ct.qty]);
+        todayMatched++;
       });
       if (baselines.prev) {
         const cp = baselines.prev.colMap;
         baselines.prev.rows.forEach(r => {
           const gi = cp.model ? matchGroupIdx(r[cp.model]) : 0; if (gi < 0) return;
           const st = ensure(r[cp.storeId], r[cp.storeName], r[cp.qltp]); if (!st) return;
-          st.g[gi].prev += parseNumber(r[cp.qty]); st.g[gi].hasPrev = true;
+          st.g[gi].prev += parseNumber(r[cp.qty]);
+          st.g[gi].hasPrev = true;
+          prevMatched++;
         });
       }
       const cs = baselines.stock.colMap;
@@ -823,15 +929,26 @@
         const gi = cs.model ? matchGroupIdx(r[cs.model]) : 0; if (gi < 0) return;
         const st = ensure(r[cs.storeId], r[cs.storeName], r[cs.qltp]); if (!st) return;
         st.g[gi].stock += parseNumber(r[cs.stock]) - (cs.transit ? parseNumber(r[cs.transit]) : 0);
+        stockMatched++;
       });
 
       const slotTotals = TIME_SLOTS.map(s => {
         const sf = slotFiles[s]; if (!sf) return { slot: s, total: null };
-        let sum = 0; sf.rows.forEach(r => { if (!sf.colMap.model || matchGroupIdx(r[sf.colMap.model]) >= 0) sum += parseNumber(r[sf.colMap.qty]); });
+        let sum = 0;
+        sf.rows.forEach(r => {
+          if (!extractStoreInfo(r[sf.colMap.storeId], r[sf.colMap.storeName])) return;
+          if (!sf.colMap.model || matchGroupIdx(r[sf.colMap.model]) >= 0) sum += parseNumber(r[sf.colMap.qty]);
+        });
         return { slot: s, total: sum };
       });
       reportData = aggregateByQltp(Array.from(storeMap.values()), false, Boolean(baselines.prev), activeSlot, slotTotals);
-      showBanner(`Đã tổng hợp Khung ${activeSlot}h (${gCount} nhóm SP): ${reportData.totals.storeCount} ST · ${reportData.qltps.length} QLTP!`, 'success');
+
+      const skipNote = skippedRows > 0 ? ` · Đã lọc bỏ ${skippedRows} dòng tổng/rác` : '';
+      if (baselines.prev && prevMatched === 0) {
+        showBanner(`⚠️ File tuần trước khớp 0 dòng! Hãy kiểm tra Tab 2 mục "Ghép cột dữ liệu" (cột Mã ST / Model / SL bán của file tuần trước) hoặc từ khóa lọc model.${skipNote}`, 'error');
+      } else {
+        showBanner(`✓ Khung ${activeSlot}h: ${reportData.totals.storeCount} ST · ${reportData.qltps.length} QLTP (khớp: nay ${todayMatched}, trước ${prevMatched}, tồn ${stockMatched})${skipNote}`, 'success');
+      }
       return true;
     }
 
