@@ -134,6 +134,12 @@ a.dl.neg,a.dl .neg{color:var(--r)}a.dl.warn,a.dl .warn{color:var(--o)}a.dl.pos,a
 .ct-u{text-decoration:underline;font-weight:700;cursor:pointer;color:#0a7a3a}
 .ct-miss{color:#b91c1c;font-weight:600}
 .ct-over{color:#1d4ed8;font-weight:600}
+.tbl-cap-bar{display:flex;justify-content:flex-end;align-items:center;margin:6px 0 4px;gap:8px}
+.tbl-cap-btn{appearance:none;display:inline-flex;align-items:center;gap:5px;border:1px solid #bcd3c4;background:#eef7f0;color:#0b3d23;font-size:12px;font-weight:700;padding:5px 11px;min-height:30px;border-radius:999px;cursor:pointer;line-height:1;transition:background .15s,border-color .15s}
+.tbl-cap-btn:hover{background:#dcfce7;border-color:#0a7a3a}
+.tbl-cap-btn:active{transform:scale(.97)}
+.tbl-cap-btn[disabled]{opacity:.65;cursor:wait}
+.tbl-cap-btn.ok{background:#0a7a3a;border-color:#0a7a3a;color:#fff}
 </style></head><body>
 <header><h1>BÁCH HÓA XANH · Điều hành khu vực</h1><div class="sub"><span id="areaSub">Hoàng Quỳnh – 18307 · 4 siêu thị</span> · <a href="bao-cao-bhx-v8.html" style="color:#fff">Mở bản chi tiết v8</a></div>
 <div class="bar1"><label class="btn" for="pick">Nạp file Excel</label><input id="pick" type="file" multiple accept=".xlsx"><select id="amSel" aria-label="Chọn quản lý tiên phong" hidden></select><select id="shopSel" aria-label="Chọn siêu thị"><option value="">Cả khu vực</option></select><button id="png" type="button">Lưu ảnh gửi LINE</button><button id="guide" type="button" class="ghost">Cần gửi file gì?</button><span id="when"></span></div></header><nav id="tabs" hidden></nav>
@@ -1728,7 +1734,350 @@ const IND_ALIAS={'hoa pham cac loai':'cham soc nha cua','dung cu gia dinh':'cham
 function indKey(name){const f=freshFamily(name);if(f)return 'F:'+f;const n=norm(name);return IND_ALIAS[n]||n;}
 function snapMatch(group,text){const n=norm(text);if(group==='Trái cây nhập khẩu')return n.includes('trai cay nhap');if(group==='Trái cây tập trung')return n.includes('trai cay tap trung');return freshFamily(text)===group;}
 const shopLabel=(R,id)=>esc(shortName(R.shops.find(s=>s.id===id)?.name||id));
-function openDetail(title,html){$('dlgT').textContent=title;$('dlgBody').innerHTML=html;$('dlg').hidden=false;document.body.classList.add('noscroll');$('dlgBody').scrollTop=0;}
+/* ---------- Chụp riêng từng bảng báo cáo ra ảnh PNG nét (thuần Canvas, không cần CDN) ---------- */
+function capSlug(s){return norm(s||'bang').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'bang';}
+function capTitleForTable(tableEl,fallback){
+ if(fallback)return String(fallback).trim();
+ const tw=tableEl.closest('.tw')||tableEl;
+ let p=tw.previousElementSibling;
+ while(p){
+  if(p.classList?.contains('tbl-cap-bar')){p=p.previousElementSibling;continue;}
+  const tag=p.tagName;
+  if(tag==='H2'||tag==='H3'||tag==='SUMMARY')return p.textContent.replace(/\s+/g,' ').trim();
+  const h=p.querySelector?.('h2,h3,summary');
+  if(h)return h.textContent.replace(/\s+/g,' ').trim();
+  p=p.previousElementSibling;
+ }
+ const card=tw.closest('section.card,details');
+ const h=card?.querySelector('summary,h2,h3');
+ return h?h.textContent.replace(/\s+/g,' ').trim():'Bảng báo cáo BHX';
+}
+function capParseCellLines(cell){
+ const lines=[];
+ const pushLine=(txt,isSub)=>{
+  const t=String(txt||'').replace(/\s+/g,' ').trim();
+  if(t)lines.push({text:t,sub:!!isSub});
+ };
+ const walk=(node,inSub)=>{
+  if(!node)return;
+  if(node.nodeType===3){
+   const t=node.nodeValue||'';
+   if(t.trim())pushLine(t,inSub);
+   return;
+  }
+  if(node.nodeType!==1)return;
+  const tag=node.tagName;
+  if(tag==='INPUT'||tag==='BUTTON'||tag==='SELECT'||tag==='SCRIPT'||tag==='STYLE')return;
+  if(tag==='BR'){return;}
+  const sub=inSub||tag==='SMALL'||node.classList?.contains('sub');
+  if(sub){
+   pushLine(node.textContent,true);
+   return;
+  }
+  const hasBlock=[...node.childNodes].some(n=>n.nodeType===1&&(n.tagName==='SMALL'||n.tagName==='BR'||n.tagName==='DIV'||n.classList?.contains('sub')));
+  if(hasBlock){
+   let buf='';
+   const flush=()=>{if(buf.trim()){pushLine(buf,false);buf='';}};
+   for(const ch of node.childNodes){
+    if(ch.nodeType===1&&(ch.tagName==='SMALL'||ch.tagName==='BR'||ch.tagName==='DIV'||ch.classList?.contains('sub'))){
+     flush();
+     walk(ch,ch.tagName==='SMALL'||ch.classList?.contains('sub'));
+    }else{
+     buf+=(ch.textContent||'');
+    }
+   }
+   flush();
+  }else{
+   pushLine(node.textContent,false);
+  }
+ };
+ walk(cell,false);
+ return lines.length?lines:[{text:'',sub:false}];
+}
+function capWrapText(ctx,text,maxW){
+ if(!text||ctx.measureText(text).width<=maxW)return [text||''];
+ const words=text.split(/\s+/),out=[];
+ let cur='';
+ for(const w of words){
+  const cand=cur?cur+' '+w:w;
+  if(ctx.measureText(cand).width<=maxW)cur=cand;
+  else{
+   if(cur)out.push(cur);
+   cur=w;
+  }
+ }
+ if(cur)out.push(cur);
+ return out.length?out:[text];
+}
+function capReadGrid(tableEl){
+ const rows=[];
+ const collect=trList=>{
+  for(const tr of trList){
+   const st=getComputedStyle(tr);
+   if(st.display==='none'||st.visibility==='hidden')continue;
+   rows.push(tr);
+  }
+ };
+ if(tableEl.tHead)collect(tableEl.tHead.rows);
+ for(const tb of tableEl.tBodies)collect(tb.rows);
+ if(tableEl.tFoot)collect(tableEl.tFoot.rows);
+ const grid=[],occ=new Map();
+ let maxCols=0;
+ rows.forEach((tr,ri)=>{
+  const trBg=getComputedStyle(tr).backgroundColor;
+  const isHead=tr.parentElement?.tagName==='THEAD';
+  const rowCells=[];
+  let ci=0;
+  for(const cell of tr.cells){
+   while(occ.has(ri+','+ci))ci++;
+   const cs=getComputedStyle(cell);
+   if(cs.display==='none'){continue;}
+   const colSpan=Math.max(1,+cell.colSpan||1);
+   const rowSpan=Math.max(1,+cell.rowSpan||1);
+   for(let dr=0;dr<rowSpan;dr++)for(let dc=0;dc<colSpan;dc++)occ.set((ri+dr)+','+(ci+dc),true);
+   let bg=cs.backgroundColor;
+   if(!bg||bg==='rgba(0, 0, 0, 0)'||bg==='transparent')bg=trBg;
+   if(!bg||bg==='rgba(0, 0, 0, 0)'||bg==='transparent')bg=isHead?'#0b6a3a':(ri%2===0?'#ffffff':'#f8fbf9');
+   const fw=parseInt(cs.fontWeight,10)||400;
+   const isBold=isHead||fw>=600||!!cell.querySelector('b,strong');
+   const link=cell.querySelector('a.ct-u,a.dl');
+   const lcs=link?getComputedStyle(link):null;
+   const color=(lcs&&cell.textContent.trim()===link.textContent.trim())?lcs.color:cs.color;
+   const underline=!!cell.querySelector('a.ct-u')||cs.textDecorationLine?.includes('underline');
+   const align=cs.textAlign==='right'?'right':cs.textAlign==='center'?'center':'left';
+   const lines=capParseCellLines(cell);
+   rowCells.push({ri,ci,colSpan,rowSpan,isHead,isBold,bg,color:color||'#1c2520',underline,align,lines,isTot:tr.classList.contains('ct-tot')});
+   ci+=colSpan;
+  }
+  if(ci>maxCols)maxCols=ci;
+  grid.push({isHead,isTot:tr.classList.contains('ct-tot'),cells:rowCells});
+ });
+ return {grid,maxCols};
+}
+function capIsOpaque(c){return c&&c!=='transparent'&&!c.endsWith(', 0)');}
+function captureTableToPng(tableEl,btn,titleOverride){
+ const origLabel=btn?btn.innerHTML:'';
+ if(btn){btn.disabled=true;btn.textContent='Đang tạo…';}
+ setTimeout(()=>{
+  try{
+   const {grid,maxCols}=capReadGrid(tableEl);
+   if(!grid.length||!maxCols)throw new Error('Bảng chưa có dữ liệu');
+   const title=capTitleForTable(tableEl,titleOverride);
+   const areaTxt=$('areaSub')?.textContent?.trim()||'';
+   const whenTxt=$('when')?.textContent?.trim()||'';
+   const fontFam='-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+   const compact=maxCols>=10;
+   const headFs=compact?12.5:13.5;
+   const bodyFs=compact?12.5:13.5;
+   const subFs=10.5;
+   const padX=compact?8:11;
+   const padY=compact?7:8;
+   const lineH=compact?16:17;
+   const subLineH=13;
+   const outerPad=16;
+   const headerH=64;
+   const footH=30;
+
+   const mCanvas=document.createElement('canvas');
+   const mCtx=mCanvas.getContext('2d');
+   const colW=Array(maxCols).fill(compact?56:72);
+   const maxColW=compact?190:270;
+
+   // Pass 1: measure natural column widths (skip multi-col spans)
+   for(const row of grid){
+    for(const c of row.cells){
+     if(c.colSpan>1)continue;
+     let maxLine=0;
+     for(const ln of c.lines){
+      mCtx.font=(ln.sub?'500 '+subFs:(c.isBold?'700 ':'500 ')+(c.isHead?headFs:bodyFs))+'px '+fontFam;
+      maxLine=Math.max(maxLine,mCtx.measureText(ln.text).width);
+     }
+     const need=Math.min(maxColW,Math.ceil(maxLine)+padX*2+2);
+     if(need>colW[c.ci])colW[c.ci]=need;
+    }
+   }
+   // Ensure minimum comfortable mobile width
+   const tableW=colW.reduce((a,b)=>a+b,0);
+   const W=Math.max(tableW+outerPad*2,560);
+   const extraW=W-outerPad*2-tableW;
+   if(extraW>0)colW[0]+=extraW;
+
+   const colX=[outerPad];
+   for(let i=0;i<maxCols;i++)colX.push(colX[i]+colW[i]);
+
+   // Pass 2: wrap text and compute exact row heights
+   const rowH=grid.map(row=>{
+    let h=cMaxHeight(row);
+    function cMaxHeight(r){
+     let best=r.isHead?38:34;
+     for(const c of r.cells){
+      const spanW=colX[c.ci+c.colSpan]-colX[c.ci];
+      const innerW=Math.max(24,spanW-padX*2);
+      const wrapped=[];
+      for(const ln of c.lines){
+       mCtx.font=(ln.sub?'500 '+subFs:(c.isBold?'700 ':'500 ')+(c.isHead?headFs:bodyFs))+'px '+fontFam;
+       for(const part of capWrapText(mCtx,ln.text,innerW))wrapped.push({text:part,sub:ln.sub});
+      }
+      c.wrapped=wrapped;
+      if(c.rowSpan>1)continue;
+      const th=wrapped.reduce((a,w)=>a+(w.sub?subLineH:lineH),0)+padY*2;
+      if(th>best)best=th;
+     }
+     return best;
+    }
+    return h;
+   });
+
+   const tableH=rowH.reduce((a,b)=>a+b,0);
+   const H=outerPad+headerH+tableH+footH+outerPad;
+
+   // Crisp 2x DPR, safely capped for mobile Safari canvas limit (~15MP)
+   let scale=2;
+   const maxPx=15000000;
+   if(W*H*scale*scale>maxPx)scale=Math.max(1,Math.sqrt(maxPx/(W*H)));
+
+   const cv=document.createElement('canvas');
+   cv.width=Math.round(W*scale);
+   cv.height=Math.round(H*scale);
+   const ctx=cv.getContext('2d');
+   ctx.scale(scale,scale);
+
+   // Outer background
+   ctx.fillStyle='#f4f7f5';
+   ctx.fillRect(0,0,W,H);
+
+   // Card frame
+   const cx=outerPad,cy=outerPad,cw=W-outerPad*2,ch=headerH+tableH+footH;
+   ctx.fillStyle='#ffffff';
+   ctx.fillRect(cx,cy,cw,ch);
+
+   // BHX Green title header
+   const grad=ctx.createLinearGradient(cx,cy,cx+cw,cy);
+   grad.addColorStop(0,'#0b3d23');
+   grad.addColorStop(1,'#0a7a3a');
+   ctx.fillStyle=grad;
+   ctx.fillRect(cx,cy,cw,headerH);
+
+   ctx.fillStyle='#ffffff';
+   ctx.font='700 18px '+fontFam;
+   ctx.textAlign='left';
+   ctx.textBaseline='middle';
+   const maxTitleW=cw-28;
+   const titleLines=capWrapText(ctx,title,maxTitleW);
+   ctx.fillText(titleLines[0]||'Bảng báo cáo BHX',cx+14,cy+23);
+
+   ctx.fillStyle='rgba(255,255,255,.86)';
+   ctx.font='500 12px '+fontFam;
+   const subMeta=[areaTxt,whenTxt].filter(Boolean).join(' · ')||'Bách Hóa Xanh · Điều hành khu vực';
+   ctx.fillText(subMeta,cx+14,cy+46);
+
+   // Draw table cells
+   const rowY=[cy+headerH];
+   for(let i=0;i<rowH.length;i++)rowY.push(rowY[i]+rowH[i]);
+
+   for(let ri=0;ri<grid.length;ri++){
+    const row=grid[ri];
+    for(const c of row.cells){
+     const x=colX[c.ci],y=rowY[ri];
+     const w=colX[c.ci+c.colSpan]-x;
+     const h=rowY[Math.min(grid.length,ri+c.rowSpan)]-y;
+     ctx.fillStyle=capIsOpaque(c.bg)?c.bg:(c.isHead?'#0b6a3a':'#ffffff');
+     ctx.fillRect(x,y,w,h);
+     ctx.strokeStyle=c.isHead?'rgba(255,255,255,.22)':'#dce4df';
+     ctx.lineWidth=1;
+     ctx.strokeRect(x+0.5,y+0.5,w-1,h-1);
+
+     const totalTextH=c.wrapped.reduce((a,ln)=>a+(ln.sub?subLineH:lineH),0);
+     let ty=y+(h-totalTextH)/2;
+     const tx=c.align==='right'?x+w-padX:(c.align==='center'?x+w/2:x+padX);
+     ctx.textAlign=c.align;
+     ctx.textBaseline='middle';
+     for(const ln of c.wrapped){
+      const lh=ln.sub?subLineH:lineH;
+      const fs=ln.sub?subFs:(c.isHead?headFs:bodyFs);
+      ctx.font=(ln.sub?'500 ':(c.isBold?'700 ':'500 '))+fs+'px '+fontFam;
+      ctx.fillStyle=ln.sub?(c.isHead?'rgba(255,255,255,.78)':'#5c6b63'):(c.isHead?'#ffffff':c.color);
+      const midY=ty+lh/2;
+      ctx.fillText(ln.text,tx,midY);
+      if(c.underline&&!ln.sub&&ln.text&&ln.text!=='—'&&ln.text!=='-'){
+       const tw=ctx.measureText(ln.text).width;
+       const ux=c.align==='right'?tx-tw:(c.align==='center'?tx-tw/2:tx);
+       ctx.fillRect(ux,midY+fs*0.52,tw,1.2);
+      }
+      ty+=lh;
+     }
+    }
+   }
+
+   // Footer strip
+   const fy=cy+headerH+tableH;
+   ctx.fillStyle='#f8fbf9';
+   ctx.fillRect(cx,fy,cw,footH);
+   ctx.strokeStyle='#dce4df';
+   ctx.beginPath();ctx.moveTo(cx,fy+0.5);ctx.lineTo(cx+cw,fy+0.5);ctx.stroke();
+   ctx.fillStyle='#5c6b63';
+   ctx.font='500 11px '+fontFam;
+   ctx.textAlign='left';
+   ctx.textBaseline='middle';
+   const dataRows=grid.filter(r=>!r.isHead).length;
+   const footLeft=tableEl.classList.contains('ct-tbl')
+    ?'Màu %: Xanh ≥ 90% · Vàng 50–89% · Cam < 50% · Đỏ 0% · '+dataRows+' dòng'
+    :'BHX Điều hành · '+dataRows+' dòng';
+   ctx.fillText(footLeft,cx+12,fy+footH/2);
+   ctx.textAlign='right';
+   ctx.fillText('Xuất lúc '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' '+new Date().toLocaleDateString('vi-VN'),cx+cw-12,fy+footH/2);
+
+   // Border around card
+   ctx.strokeStyle='#c9d6ce';
+   ctx.lineWidth=1;
+   ctx.strokeRect(cx+0.5,cy+0.5,cw-1,ch-1);
+
+   const stamp=($('when')?.textContent||'').match(/\d{2}\/\d{2}\/\d{4}/)?.[0]?.replace(/\//g,'-')||new Date().toISOString().slice(0,10);
+   const fileName='BHX_'+capSlug(title)+'_'+stamp+'.png';
+   cv.toBlob(blob=>{
+    if(!blob){if(btn){btn.disabled=false;btn.innerHTML=origLabel;}return;}
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download=fileName;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},3000);
+    if(btn){
+     btn.disabled=false;
+     btn.classList.add('ok');
+     btn.textContent='✓ Đã lưu ảnh';
+     setTimeout(()=>{btn.classList.remove('ok');btn.innerHTML=origLabel;},2200);
+    }
+   },'image/png');
+  }catch(err){
+   if(btn){
+    btn.disabled=false;
+    btn.textContent='Lỗi: '+(err.message||'thử lại');
+    setTimeout(()=>{btn.innerHTML=origLabel;},2600);
+   }
+  }
+ },20);
+}
+function attachTableCaptureButtons(root,titleOverride){
+ if(!root)return;
+ root.querySelectorAll('.tw').forEach(tw=>{
+  const tblEl=tw.querySelector('table');
+  if(!tblEl)return;
+  if(tw.previousElementSibling?.classList?.contains('tbl-cap-bar'))return;
+  const bar=document.createElement('div');
+  bar.className='tbl-cap-bar';
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.className='tbl-cap-btn';
+  btn.title='Lưu riêng bảng này dạng ảnh PNG nét rõ';
+  btn.innerHTML='📷 Lưu ảnh bảng';
+  btn.addEventListener('click',e=>{e.stopPropagation();captureTableToPng(tblEl,btn,titleOverride);});
+  bar.appendChild(btn);
+  tw.parentNode.insertBefore(bar,tw);
+ });
+}
+function openDetail(title,html){$('dlgT').textContent=title;$('dlgBody').innerHTML=html;$('dlg').hidden=false;document.body.classList.add('noscroll');$('dlgBody').scrollTop=0;attachTableCaptureButtons($('dlgBody'),title);}
 function closeDetail(){$('dlg').hidden=true;document.body.classList.remove('noscroll');}
 const actTag={stop:'<span class="tag t-stop">Giảm/dừng nhập</span>',fix:'<span class="tag t-fix">Sửa giá / hao hụt</span>',more:'<span class="tag t-more">Nhập thêm</span>','':'<span class="tag t-ok">Theo dõi</span>'};
 const mHead2=['Sản phẩm','Siêu thị','SL bán LK','DT LK','Tồn','Đủ bán'];
@@ -1922,6 +2271,7 @@ function wireApp(R){
  const q=$('q');if(q)q.oninput=()=>search(R,q.value);
  const tp=$('tdPick');if(tp)tp.onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)tdOnFiles(f);};
  document.querySelectorAll('.tdDel').forEach(b=>b.onclick=async()=>{if(!src?.thidua)return;delete src.thidua[b.dataset.k];await saveLocal(src);render();});
+ attachTableCaptureButtons($('app'));
 }
 /* ---------- Hướng dẫn nạp dữ liệu ---------- */
 function sourcesGuide(R){
