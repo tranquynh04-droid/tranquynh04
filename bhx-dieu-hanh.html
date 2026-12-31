@@ -563,7 +563,7 @@ function compute(S,shopId){
   const lk=sum(c.map(r=>r.value)), bills=sum(c.map(r=>r.bills)), online=sum(c.map(r=>r.online));
   const pSame=p.filter(r=>+r.date.slice(8,10)<=n);
   const openPrev=s.open&&s.open.startsWith(pym)?+s.open.slice(8,10):s.open&&s.open>pym+'-31'?99:1;
-  const sameOk=openPrev===1&&pSame.length===n;
+  const sameOk=openPrev===1&&pSame.length===Math.min(n,pDays);
   const pLK=sameOk?sum(pSame.map(r=>r.value)):null, pBills=sameOk?sum(pSame.map(r=>r.bills)):null;
   const apv=bills?lk/bills:null, pApv=pBills?pLK/pBills:null;
   const g=pLK>0?lk/pLK-1:null;
